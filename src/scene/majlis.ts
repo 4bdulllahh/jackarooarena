@@ -266,7 +266,7 @@ export interface Majlis {
 /** A brass floor lantern with glowing amber panes, in each corner. Returns their lights (none on Low). */
 function lanterns(group: THREE.Group, lit: boolean): THREE.PointLight[] {
   const frame = metal();
-  const pane = glowing('#ffb45a', 2);
+  const pane = glowing('#ffb45a', 4);
   const lights: THREE.PointLight[] = [];
   const corner = ROOM / 2 - 0.35;
   for (const [x, z] of [

@@ -19,8 +19,8 @@ how things move (marbles, cards, hands). Edit this file freely: it is the wish l
 
 | # | What it does | Size | Status |
 | --- | --- | --- | --- |
-| R1 | Marbles clockwise, turns to the right; X-shaped track layout (`src/scene/layout.ts`), shown on the 2D debug board and the 3D board | S | done, waiting for approval |
-| R2 | 3D board look: dark wood, light edge, drilled holes, engraved numbers, start rings, curved base slots, card well; CRT filter out, bloom down | M | next |
+| R1 | Marbles clockwise, turns to the right; X-shaped track layout (`src/scene/layout.ts`), shown on the 2D debug board and the 3D board | S | done |
+| R2 | 3D board look: dark wood, light edge, drilled holes, engraved numbers, start rings, curved base slots, card well; CRT filter out, bloom down | M | done, waiting for the user's look |
 
 ## Decided so far
 

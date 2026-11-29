@@ -136,7 +136,7 @@ renderer.setAnimationLoop((t) => {
   players.ownDrop = phone.shown * 0.4;
   players.update(t, turn);
   placeBubbles(t);
-  retro.render(t);
+  retro.render();
   fps?.(t);
 });
 

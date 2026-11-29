@@ -1,8 +1,8 @@
 // The round wooden Jackaroo board on the table, and the marbles that hop from groove to groove.
-// Grooves are painted into one texture plus a matching height map that carves them in (cheap),
-// and marbles sit sunk into them.
+// Holes, numbers and base slots are painted into one texture plus a matching height map that carves
+// them in (cheap); the card well in the middle is real geometry. Marbles sit sunk into the holes.
 import * as THREE from 'three';
-import { blobTexture } from './textures';
+import { blobTexture, wood as woodTexture } from './textures';
 import { BASE, HOME, PLAYERS, type Player, TRACK, entranceOf, ownerOf, startOf } from '../domain/board';
 import { baseHole, holeAt, homeHole, trackDir, trackHole } from './layout';
 import { TABLE_HEIGHT } from './majlis';
@@ -13,12 +13,16 @@ export const BOARD_TOP = TABLE_HEIGHT + THICKNESS;
 const TEX = 512; // drawing units; the canvas is SHARP times larger
 const SHARP = 4;
 const HOLE = 0.028; // groove radius, as a fraction of the board radius
+/** Card well radius (fraction of the board radius) and depth in metres. */
+export const WELL = 0.36;
+const WELL_DEPTH = 0.006;
 const MARBLE = HOLE * BOARD_RADIUS * 0.85;
 export const PLAYER_COLORS = ['#d63a3a', '#3a72d6', '#e0b52a', '#2f9e55'];
 
 /**
- * The board's face. With `height` it draws the matching bump map instead: mid grey wood, grooves
- * deep in the middle, numbers and the outer ring lightly engraved.
+ * The board's face: dark wood veneer with light holes drilled through, engraved numbers, start
+ * rings and base slots. With `height` it draws the matching bump map instead (mid grey wood,
+ * holes and slots deep, engravings shallow).
  */
 function boardTexture(height = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -27,96 +31,124 @@ function boardTexture(height = false): THREE.CanvasTexture {
   g.scale(SHARP, SHARP);
   const px = (n: number) => ((n + 1) / 2) * TEX;
   const size = (n: number) => (n / 2) * TEX;
-  const engraved = '#5c5c5c';
-
-  // Dark wood with wavy grain.
-  g.fillStyle = height ? '#808080' : '#3b2415';
-  g.fillRect(0, 0, TEX, TEX);
+  const engraved = height ? '#606060' : '#d8b07a';
   let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let y = 0; y < TEX; y += 0.7 + rnd() * 2.5) {
-    g.strokeStyle = height ? `rgba(0,0,0,${rnd() * 0.08})` : `rgba(0,0,0,${0.05 + rnd() * 0.15})`;
-    g.lineWidth = 0.3 + rnd() * 0.9;
-    const wave = rnd() * 2;
+
+  // Dark rosewood veneer: long straight grain with reddish streaks, in two book-matched halves.
+  g.fillStyle = height ? '#808080' : '#2e1a10';
+  g.fillRect(0, 0, TEX, TEX);
+  if (!height)
+    for (let i = 0; i < 40; i++) {
+      g.fillStyle = `rgba(${rnd() < 0.5 ? '90,40,22' : '20,10,6'},${0.15 + rnd() * 0.3})`;
+      g.fillRect(rnd() * TEX, 0, 2 + rnd() * 14, TEX);
+    }
+  for (let x = 0; x < TEX; x += 0.6 + rnd() * 2.2) {
+    g.strokeStyle = height
+      ? `rgba(0,0,0,${rnd() * 0.06})`
+      : `rgba(${rnd() < 0.3 ? '120,60,30' : '0,0,0'},${0.06 + rnd() * 0.18})`;
+    g.lineWidth = 0.25 + rnd() * 0.8;
+    const wave = rnd() * 1.5;
     const phase = rnd() * 6;
     g.beginPath();
-    for (let x = 0; x <= TEX; x += 8) g.lineTo(x, y + Math.sin(x / 40 + phase) * wave);
+    for (let y = 0; y <= TEX; y += 8) g.lineTo(x + Math.sin(y / 70 + phase) * wave, y);
     g.stroke();
   }
-  g.strokeStyle = height ? engraved : '#8a5a30';
-  g.lineWidth = 3;
+  g.fillStyle = height ? '#787878' : 'rgba(0,0,0,0.35)'; // the seam between the two halves
+  g.fillRect(TEX / 2 - 0.3, 0, 0.6, TEX);
+
+  // An engraved line just inside the rim.
+  g.strokeStyle = engraved;
+  g.lineWidth = 0.6;
   g.beginPath();
-  g.arc(TEX / 2, TEX / 2, size(0.985), 0, Math.PI * 2);
+  g.arc(TEX / 2, TEX / 2, size(0.975), 0, Math.PI * 2);
   g.stroke();
 
-  const groove = ([x, z]: [number, number], ring?: string) => {
+  // A hole drilled through the veneer into the light wood below.
+  const hole = ([x, z]: [number, number], r = size(HOLE)) => {
     const cx = px(x);
     const cy = px(z);
-    const r = size(HOLE);
     if (height) {
-      const dish = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      const dish = g.createRadialGradient(cx, cy, r * 0.55, cx, cy, r);
       dish.addColorStop(0, '#000000');
-      dish.addColorStop(0.75, '#303030');
+      dish.addColorStop(0.85, '#101010');
       dish.addColorStop(1, '#808080');
       g.fillStyle = dish;
-      g.beginPath();
-      g.arc(cx, cy, r, 0, Math.PI * 2);
-      g.fill();
-      return;
+    } else {
+      const lit = g.createRadialGradient(cx + r * 0.25, cy + r * 0.25, r * 0.2, cx, cy, r);
+      lit.addColorStop(0, '#e6c594');
+      lit.addColorStop(0.8, '#c9a06a');
+      lit.addColorStop(1, '#7a5532'); // the wall in shadow
+      g.fillStyle = lit;
     }
-    const grad = g.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
-    grad.addColorStop(0, '#6b4628'); // shadowed far side of the dish
-    grad.addColorStop(0.7, '#c99a64'); // lighter wood exposed by drilling
-    grad.addColorStop(1, '#e0b47a');
-    g.fillStyle = grad;
     g.beginPath();
     g.arc(cx, cy, r, 0, Math.PI * 2);
     g.fill();
-    if (ring) {
-      g.strokeStyle = ring;
-      g.lineWidth = 2.5;
-      g.stroke();
-    }
+  };
+  const ring = ([x, z]: [number, number], r: number, color = engraved) => {
+    g.strokeStyle = color;
+    g.lineWidth = 0.7;
+    g.beginPath();
+    g.arc(px(x), px(z), size(r), 0, Math.PI * 2);
+    g.stroke();
   };
 
-  g.fillStyle = '#d9a46a';
-  g.font = `bold ${Math.round(size(0.034))}px system-ui, sans-serif`;
+  // Numbers, upright for the player whose section they are in.
+  g.font = `300 ${Math.round(size(0.04))}px "Segoe UI", system-ui, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   for (let t = 0; t < TRACK; t++) {
-    const owner = PLAYERS.find((p) => startOf(p) === t);
     const [x, z] = trackHole(t);
-    groove([x, z], owner === undefined ? undefined : PLAYER_COLORS[owner]);
-    const [dx, dz] = trackDir(t);
-    const [lx, lz] = [x + dz * 0.052, z - dx * 0.052];
-    g.fillStyle = height ? engraved : '#d9a46a';
-    g.fillText(String((t % 18) + 1), px(lx), px(lz));
-  }
-  for (let p = 0; p < 4; p++) {
-    for (let h = 0; h < 4; h++) groove(homeHole(p as Player, h), PLAYER_COLORS[p]);
-    for (let b = 0; b < 4; b++) groove(baseHole(p as Player, b), PLAYER_COLORS[p] + '88');
-  }
-
-  // Centre medallion: an eight-point star.
-  const star = (r: number, color: string) => {
-    g.fillStyle = color;
-    for (const rot of [0, Math.PI / 4]) {
-      g.save();
-      g.translate(TEX / 2, TEX / 2);
-      g.rotate(rot);
-      g.fillRect(-size(r), -size(r), size(r) * 2, size(r) * 2);
-      g.restore();
+    hole([x, z]);
+    const owner = PLAYERS.find((p) => startOf(p) === t);
+    if (owner !== undefined) {
+      ring([x, z], HOLE * 1.55);
+      if (!height) ring([x, z], HOLE * 1.25, PLAYER_COLORS[owner] + 'aa');
     }
-  };
-  star(0.2, height ? '#8c8c8c' : '#8a5a30'); // a raised inlay
-  star(0.16, height ? '#707070' : '#2a180d');
-  star(0.08, height ? '#909090' : '#c99a64');
+    const [dx, dz] = trackDir(t);
+    g.save();
+    g.translate(px(x + dz * 0.056), px(z - dx * 0.056));
+    g.rotate((Math.floor(t / 18) * Math.PI) / 2);
+    g.fillStyle = engraved;
+    g.fillText(String((t % 18) + 1), 0, 0);
+    g.restore();
+  }
+  for (const p of PLAYERS) {
+    for (let h = 0; h < 4; h++) hole(homeHole(p, h), size(HOLE * 0.9));
+    // The base: a curved slot along the rim that holds four marbles in a row, framed by a line.
+    const [ax, az] = baseHole(p, 0);
+    const [bx, bz] = baseHole(p, 3);
+    const r = size(Math.hypot(ax, az));
+    const a0 = Math.atan2(az, ax);
+    const a1 = a0 + Math.acos((ax * bx + az * bz) / (ax * ax + az * az)); // no wrap at ±180°
+    g.lineCap = 'round';
+    g.strokeStyle = height ? '#000000' : '#c9a06a';
+    g.lineWidth = size(HOLE) * 1.9;
+    g.beginPath();
+    g.arc(TEX / 2, TEX / 2, r, a0, a1);
+    g.stroke();
+    g.strokeStyle = engraved;
+    g.lineWidth = 0.6;
+    const pad = size(HOLE) * 1.9;
+    const spread = pad / r;
+    g.beginPath();
+    g.arc(TEX / 2, TEX / 2, r + pad, a0 - spread, a1 + spread);
+    g.arc(TEX / 2, TEX / 2, r - pad, a1 + spread, a0 - spread, true);
+    g.closePath();
+    g.stroke();
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   if (!height) tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
   return tex;
 }
+
+const lightWood = () => {
+  const tex = woodTexture('#c49a68', 5);
+  tex.repeat.set(3, 3);
+  return tex;
+};
 
 /** A glass marble's colour with two pale swirls through it. */
 function marbleTexture(color: string): THREE.CanvasTexture {
@@ -186,7 +218,8 @@ export class Board {
 
   /** `blobs`: soft fake shadows under the marbles, for Low graphics where real shadows are off. */
   constructor(blobs: boolean) {
-    const wood = new THREE.MeshStandardMaterial({ color: '#4a2c18', roughness: 0.45 });
+    // The light core wood shows on the edge and in the card well, like a veneered board.
+    const wood = new THREE.MeshStandardMaterial({ map: lightWood(), roughness: 0.7 });
     const top = new THREE.MeshStandardMaterial({
       map: boardTexture(),
       bumpMap: boardTexture(true),
@@ -203,10 +236,20 @@ export class Board {
       [R, BOARD_TOP - 0.0005],
     ].map(([x, y]) => new THREE.Vector2(x, y));
     const body = new THREE.Mesh(new THREE.LatheGeometry(edge, 96), wood);
-    const face = new THREE.Mesh(new THREE.CircleGeometry(BOARD_RADIUS, 96), top);
+    const face = new THREE.Mesh(new THREE.RingGeometry(WELL * BOARD_RADIUS, BOARD_RADIUS, 96, 1), top);
     face.rotation.x = -Math.PI / 2;
     face.position.y = BOARD_TOP; // the cylinder is open-ended so the face cannot z-fight with its cap
-    this.group.add(body, face);
+    // The card well: a shallow round recess in the middle where played cards land.
+    const wellR = WELL * BOARD_RADIUS;
+    const wellWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(wellR, wellR, WELL_DEPTH, 96, 1, true),
+      new THREE.MeshStandardMaterial({ map: wood.map, roughness: 0.7, side: THREE.BackSide }),
+    );
+    wellWall.position.y = BOARD_TOP - WELL_DEPTH / 2;
+    const wellFloor = new THREE.Mesh(new THREE.CircleGeometry(wellR, 96), wood);
+    wellFloor.rotation.x = -Math.PI / 2;
+    wellFloor.position.y = BOARD_TOP - WELL_DEPTH;
+    this.group.add(body, face, wellWall, wellFloor);
 
     const geometry = new THREE.SphereGeometry(MARBLE, 32, 20);
     const swirls = PLAYER_COLORS.map(marbleTexture);
