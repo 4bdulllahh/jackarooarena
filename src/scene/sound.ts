@@ -37,6 +37,28 @@ function start(): void {
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  ambience();
+}
+
+/** The room: a very quiet warm air hum, and the incense coal crackling now and then. */
+function ambience(): void {
+  if (!ctx || !buses || !noise) return;
+  const air = ctx.createBufferSource();
+  air.buffer = noise;
+  air.loop = true;
+  const warm = ctx.createBiquadFilter();
+  warm.type = 'lowpass';
+  warm.frequency.value = 320;
+  const gain = ctx.createGain();
+  gain.gain.value = 0.05;
+  air.connect(warm).connect(gain).connect(buses.effects);
+  air.start();
+  const crackle = () => {
+    for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++)
+      hiss(vary(2600, 0.3), 5, 0.012, 0.025, 2600, i * (0.03 + Math.random() * 0.08));
+    setTimeout(crackle, 1500 + Math.random() * 4000);
+  };
+  setTimeout(crackle, 2000);
 }
 addEventListener('pointerdown', start, { once: true });
 addEventListener('keydown', start, { once: true });
