@@ -10,6 +10,7 @@ import { Phone } from './scene/phone';
 import { Players } from './scene/players';
 import { PRESETS, QUALITIES, getQuality, setQuality } from './scene/quality';
 import { Retro } from './scene/retro';
+import { Pile } from './scene/pile';
 import { type Channel, getVolume, isMuted, setMuted, setVolume, sounds } from './scene/sound';
 import { TAUNTS, type TauntId, killed, tauntLabel } from './domain/taunts';
 
@@ -31,7 +32,8 @@ const majlis = buildMajlis(preset);
 const board = new Board(!preset.shadows);
 const players = new Players(camera);
 const phone = new Phone(camera, canvas, document.querySelector('#lobby')!);
-scene.add(majlis.group, board.group, players.group, rig);
+const pile = new Pile();
+scene.add(majlis.group, board.group, players.group, pile.group, rig);
 const retro = new Retro(renderer, scene, camera, preset);
 if (preset.shadows) setShadows(scene);
 // Reflections: the room itself, rendered once from above the table, shows in shiny things.
@@ -57,6 +59,21 @@ addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.key.toLowerCase() !== 'm') return;
   toggleMute();
 });
+
+/** A newly played card flies from the hand it left (or the last player's) onto the pile. */
+let shownDiscard: number | null = null;
+let sizesBefore: number[] = [];
+let turnBefore = 0;
+function throwPlayed(discard: number | null, handSizes: number[], turnNow: number) {
+  if (discard === null) pile.clear();
+  else if (discard !== shownDiscard) {
+    const from = handSizes.findIndex((n, s) => n === (sizesBefore[s] ?? 0) - 1);
+    pile.throw(discard, players.handWorld(from >= 0 ? from : turnBefore));
+  }
+  shownDiscard = discard;
+  sizesBefore = handSizes;
+  turnBefore = turnNow;
+}
 
 /** Card flicks when cards leave hands or get dealt, and a chime when it becomes your turn. */
 let cardsHeld = -1;
@@ -132,6 +149,7 @@ renderer.setAnimationLoop((t) => {
   camera.lookAt(rig.localToWorld(look.copy(target)));
   majlis.update(t);
   board.update(t);
+  pile.update(t);
   phone.update(t);
   players.ownDrop = phone.shown * 0.4;
   players.update(t, turn);
@@ -220,6 +238,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     controls.setState(view.marbles, seat, view.plays);
     turn = view.winner === null ? view.turn : null;
     cardSounds(view.handSizes, view.plays.length > 0);
+    throwPlayed(view.lastDiscard, view.handSizes, view.turn);
   },
   onTaunt: showTaunt,
 });
@@ -267,6 +286,11 @@ if (params.has('demo')) {
     cardSounds(
       game.hands.map((h) => h.length),
       plays.length > 0,
+    );
+    throwPlayed(
+      game.discard.at(-1) ?? null,
+      game.hands.map((h) => h.length),
+      game.turn,
     );
   };
   sendPlay = (play) => {

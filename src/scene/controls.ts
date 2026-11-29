@@ -1,4 +1,5 @@
-// Playing with the mouse in 3D: click a card, the marbles it can move glow, click a marble,
+// Playing with the mouse in 3D: hover a card and it pops out of the hand; click it. A card with
+// only one possible play is played at once. Otherwise the marbles it can move glow, click a marble,
 // glowing rings show where it can go, click a ring to play. A small panel lists the same
 // choices as buttons, so everything also works by keyboard (number keys pick a card).
 import * as THREE from 'three';
@@ -67,6 +68,7 @@ export class Controls {
   ) {
     board.group.add(this.rings);
     canvas.addEventListener('click', (e) => this.click(e));
+    canvas.addEventListener('pointermove', (e) => this.hover(e));
     addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement) return;
       const n = Number(e.key);
@@ -96,6 +98,8 @@ export class Controls {
 
   private pickCard(card: Card): void {
     if (this.card === card) return this.reset();
+    const only = this.plays.filter((p) => 'card' in p && p.card === card);
+    if (only.length === 1) return this.send(only[0]!);
     this.card = card;
     this.marble = null;
     this.narrowed = null;
@@ -157,14 +161,28 @@ export class Controls {
     );
   }
 
-  private click(event: MouseEvent): void {
-    if (this.plays.length === 0) return;
+  private aim(event: MouseEvent): void {
     const rect = this.canvas.getBoundingClientRect();
     const pointer = new THREE.Vector2(
       ((event.clientX - rect.left) / rect.width) * 2 - 1,
       -((event.clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(pointer, this.camera);
+  }
+
+  /** Pop out the card under the mouse when it can be played. */
+  private hover(event: MouseEvent): void {
+    this.aim(event);
+    const card = this.raycaster.intersectObjects(this.players.ownCards(), false)[0]?.object.userData.card as
+      Card | undefined;
+    const playable = card !== undefined && this.plays.some((p) => 'card' in p && p.card === card);
+    this.players.hover(playable ? card : null);
+    this.canvas.style.cursor = playable ? 'pointer' : '';
+  }
+
+  private click(event: MouseEvent): void {
+    if (this.plays.length === 0) return;
+    this.aim(event);
     // A glowing target wins over a marble sitting on it (that's how you click a kill).
     const hits = this.raycaster.intersectObjects(
       [...this.players.ownCards(), ...this.rings.children, ...this.board.marbleMeshes()],

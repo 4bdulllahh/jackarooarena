@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { type Card, cardName, isRed } from '../domain/cards';
 
 const SEAT_RADIUS = 1.25;
-const OWN_Y = -0.25; // camera space: your cards sit low in your view so the board stays clear
+const OWN_Y = -0.21; // camera space: your cards sit low in your view so the board stays clear
 const OTHER_Y = 0.6;
 
 const lambert = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
@@ -264,7 +264,7 @@ export function istikana(): THREE.Group {
 
 const cardTextures = new Map<Card | 'back', THREE.CanvasTexture>();
 
-function cardTexture(card: Card | 'back'): THREE.CanvasTexture {
+export function cardTexture(card: Card | 'back'): THREE.CanvasTexture {
   const cached = cardTextures.get(card);
   if (cached) return cached;
   const canvas = document.createElement('canvas');
@@ -298,7 +298,7 @@ function cardTexture(card: Card | 'back'): THREE.CanvasTexture {
   return tex;
 }
 
-const CARD_GEOMETRY = new THREE.PlaneGeometry(0.06, 0.08);
+export const CARD_GEOMETRY = new THREE.PlaneGeometry(0.06, 0.08);
 
 /** A fan of cards; faces +z (toward whoever holds it). */
 function fan(cards: (Card | 'back')[]): THREE.Group {
@@ -311,7 +311,7 @@ function fan(cards: (Card | 'back')[]): THREE.Group {
       new THREE.MeshStandardMaterial({ map: cardTexture(card), side: THREE.DoubleSide }),
     );
     mesh.position.set(t * spread * Math.min(1, cards.length / 4), -Math.abs(t) * 0.02, i * 0.002);
-    mesh.userData = { card, baseY: mesh.position.y };
+    mesh.userData = { card, baseY: mesh.position.y, baseZ: mesh.position.z };
     mesh.rotation.z = -t * 0.5;
     group.add(mesh);
   });
@@ -392,6 +392,7 @@ export class Players {
   private seats: Seat[] = [];
   private me = 0;
   private selected: Card | null = null;
+  private hovered: Card | null = null;
   /** How far your own cards sit below their place (while the phone menu is up). */
   ownDrop = 0;
 
@@ -464,14 +465,32 @@ export class Players {
     return this.seats[this.me]!.cards.children[0]?.children ?? [];
   }
 
-  /** Lift the chosen card out of the fan (or none). */
+  /** The chosen card stays popped out of the fan (or none). */
   select(card: Card | null): void {
     this.selected = card;
-    for (const mesh of this.ownCards())
-      mesh.position.y = mesh.userData.baseY + (mesh.userData.card === card ? 0.025 : 0);
+  }
+
+  /** The card under the mouse pops out and glows. */
+  hover(card: Card | null): void {
+    this.hovered = card;
+  }
+
+  /** Where a player's cards are in the world, for throwing a played card from. */
+  handWorld(seat: number): THREE.Vector3 {
+    return this.seats[seat]!.cards.getWorldPosition(new THREE.Vector3());
   }
 
   update(time: number, turn: number | null): void {
+    // Hovered and chosen cards slide up, forward and a little bigger, with a warm glow.
+    for (const mesh of this.ownCards() as THREE.Mesh[]) {
+      const card = mesh.userData.card as Card;
+      const up = card === this.selected || card === this.hovered ? 1 : 0;
+      const pop = (mesh.userData.pop = THREE.MathUtils.lerp(mesh.userData.pop ?? 0, up, 0.25));
+      mesh.position.y = mesh.userData.baseY + pop * 0.035;
+      mesh.position.z = mesh.userData.baseZ + pop * 0.02;
+      mesh.scale.setScalar(1 + pop * 0.12);
+      (mesh.material as THREE.MeshStandardMaterial).emissive.setRGB(0.35, 0.22, 0.05).multiplyScalar(pop);
+    }
     this.seats.forEach((s, i) => {
       const bob = Math.sin(time / 900 + i * 1.3) * 0.006;
       s.head.position.y = 0.92 + bob;

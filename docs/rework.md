@@ -20,7 +20,9 @@ how things move (marbles, cards, hands). Edit this file freely: it is the wish l
 | # | What it does | Size | Status |
 | --- | --- | --- | --- |
 | R1 | Marbles clockwise, turns to the right; X-shaped track layout (`src/scene/layout.ts`), shown on the 2D debug board and the 3D board | S | done |
-| R2 | 3D board look: dark wood, light edge, drilled holes, engraved numbers, start rings, curved base slots, card well; CRT filter out, bloom down | M | done, waiting for the user's look |
+| R2 | 3D board look: dark wood, light edge, drilled holes, engraved numbers, start rings, curved base slots, card well; CRT filter out, bloom down | M | done |
+| R3 | Cards in play: fan higher, hover pops a card out with a glow, click plays it (one-option cards at once), played cards fly into the well and pile up (`src/scene/pile.ts`) | M | done |
+| R4 | Card faces and backs, own unique design | M | next, needs the user's choices |
 
 ## Decided so far
 
