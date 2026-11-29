@@ -182,7 +182,8 @@ interface Hop {
   height: number;
 }
 
-const HOP_MS = 110;
+const HOP_MS = 240; // per hole: slow enough to follow, like a hand stepping the marble
+const JUMP_MS = 700; // leaving base, kills and swaps
 /** World position of a marble sitting in a hole. */
 export const holeWorld = (pos: number, marble: number) => toWorld(holeAt(pos, marble));
 const toWorld = ([x, z]: [number, number]) =>
@@ -306,8 +307,8 @@ export class Board {
     let start = Math.max(after, this.ends[m]!);
     for (const pos of steps ?? [to]) {
       const target = toWorld(holeAt(pos, m));
-      const duration = steps ? HOP_MS : HOP_MS * 4;
-      queue.push({ from: at, to: target, start, duration, height: steps ? 0.02 : 0.12 });
+      const duration = steps ? HOP_MS : JUMP_MS;
+      queue.push({ from: at, to: target, start, duration, height: steps ? 0.025 : 0.12 });
       at = target;
       start += duration;
     }
@@ -338,7 +339,8 @@ export class Board {
     this.hops.forEach((queue, m) => {
       const hop = queue[0];
       if (!hop || now < hop.start) return;
-      const t = Math.min(1, (now - hop.start) / hop.duration);
+      const linear = Math.min(1, (now - hop.start) / hop.duration);
+      const t = linear * linear * (3 - 2 * linear); // ease in and out of every hole
       const mesh = this.marbles[m]!;
       mesh.position.lerpVectors(hop.from, hop.to, t);
       mesh.position.y += Math.sin(t * Math.PI) * hop.height;

@@ -315,10 +315,10 @@ export function buildMajlis(preset: Preset): Majlis {
 
   // A low warm fill, the chandelier lighting the room, and a spotlight from the chandelier onto
   // the table: the brightest place in the room, and the only light that casts real shadows.
-  const fill = new THREE.HemisphereLight('#ffe0b0', '#5a3018', 0.55);
-  const lamp = new THREE.PointLight('#ffc070', 5, 9, 1.4);
+  const fill = new THREE.HemisphereLight('#ffe0b0', '#5a3018', 0.9);
+  const lamp = new THREE.PointLight('#ffc070', 3, 9, 1.4);
   lamp.position.set(0, 2.1, 0);
-  const spot = new THREE.SpotLight('#ffd49a', 9, 5, 0.78, 0.6, 1.6);
+  const spot = new THREE.SpotLight('#ffd49a', 4, 5, 0.78, 0.8, 1.6);
   spot.position.set(0, 1.95, 0);
   spot.target.position.set(0, TABLE_HEIGHT, 0);
   if (preset.shadows) {
@@ -335,8 +335,8 @@ export function buildMajlis(preset: Preset): Majlis {
     group,
     update(time) {
       const flicker = 1 + Math.sin(time * 0.011) * 0.03 + Math.sin(time * 0.037) * 0.02;
-      lamp.intensity = 5 * flicker;
-      spot.intensity = 9 * flicker;
+      lamp.intensity = 3 * flicker;
+      spot.intensity = 4 * flicker;
       glows.forEach((l, i) => (l.intensity = 1.6 * (1 + Math.sin(time * 0.013 + i * 2.1) * 0.08)));
       bulbs.forEach((b, i) => b.scale.setScalar(1 + Math.sin(time * 0.02 + i * 1.7) * 0.08));
     },

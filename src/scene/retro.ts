@@ -18,7 +18,7 @@ export class Retro {
     private preset: Preset,
   ) {
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.05;
     renderer.shadowMap.enabled = preset.shadows > 0;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: preset.samples });
