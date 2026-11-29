@@ -69,7 +69,7 @@ function throwPlayed(discard: number | null, handSizes: number[], turnNow: numbe
   if (discard === null) pile.clear();
   else if (discard !== shownDiscard) {
     const from = handSizes.findIndex((n, s) => n === (sizesBefore[s] ?? 0) - 1);
-    pile.throw(discard, players.handWorld(from >= 0 ? from : turnBefore));
+    pile.throw(discard, players.reach(from >= 0 ? from : turnBefore));
   }
   shownDiscard = discard;
   sizesBefore = handSizes;

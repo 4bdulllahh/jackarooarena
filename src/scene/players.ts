@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { type Card, cardName, isRed } from '../domain/cards';
+import { CARD_MS } from '../domain/timing';
 
 const SEAT_RADIUS = 1.25;
 const OWN_Y = -0.21; // camera space (top-down view): your cards sit low in your view
@@ -184,39 +185,106 @@ function head(look: Look): THREE.Group {
   return group;
 }
 
-const FINGER = new THREE.CapsuleGeometry(0.0068, 0.008, 4, 10);
+const sleeveMaterial = new THREE.MeshStandardMaterial({ color: '#f1ece2', roughness: 0.85 }); // a white thobe
+
+/** A tapered capsule for one finger bone: `r0` at the knuckle, `r1` at the tip end, `length` long, along +y. */
+function bone(r0: number, r1: number, length: number, mat: THREE.Material): THREE.Mesh {
+  const geometry = new THREE.CapsuleGeometry(1, 1, 6, 16);
+  const p = geometry.attributes.position!;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i); // -1.5 .. 1.5
+    const along = THREE.MathUtils.clamp((y + 1.5) / 3, 0, 1);
+    const r = THREE.MathUtils.lerp(r0, r1, along);
+    // A finger is a little flatter on the palm side than round.
+    p.setXYZ(i, p.getX(i) * r, along * length, p.getZ(i) * r * (p.getZ(i) > 0 ? 0.82 : 1));
+  }
+  geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry, mat);
+}
 
 /**
- * A hand: a rounded palm, four fingers with two joints and a thumb. Fingers point +y and bend by
- * `curl` (positive toward +z, in front of the palm; negative behind it).
+ * A hand: a sculpted palm, four fingers with three bones each, a two-bone thumb, nails, the wrist
+ * and a white sleeve cuff. Fingers point +y and bend by `curl` (positive toward +z, in front of
+ * the palm; negative behind it). Faces +z (palm side) for a right hand held up.
  */
 export function hand(skin: string, left: boolean, curl = -0.9): THREE.Group {
   const group = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.6 });
-  group.add(new THREE.Mesh(new RoundedBoxGeometry(0.055, 0.06, 0.022, 3, 0.009), mat));
-  const side = left ? 1 : -1; // the thumb's side
-  [0.03, 0.033, 0.031, 0.026].forEach((length, i) => {
-    const base = new THREE.Group();
-    base.position.set(side * (0.0195 - i * 0.013), 0.027, 0);
-    base.rotation.x = curl * 0.5;
-    const near = new THREE.Mesh(FINGER, mat);
-    near.scale.y = (length * 0.55) / 0.022;
-    near.position.y = length * 0.275;
-    const joint = new THREE.Group();
-    joint.position.y = length * 0.55;
-    joint.rotation.x = curl * 0.8;
-    const far = new THREE.Mesh(FINGER, mat);
-    far.scale.set(0.92, (length * 0.45) / 0.022, 0.92);
-    far.position.y = length * 0.2;
-    joint.add(far);
-    base.add(near, joint);
-    group.add(base);
+  const mat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.55 });
+  const nailMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(skin).lerp(new THREE.Color('#f3d6c8'), 0.55),
+    roughness: 0.3,
   });
-  const thumb = new THREE.Mesh(FINGER, mat);
-  thumb.scale.set(1.15, 1.4, 1.15);
-  thumb.position.set(side * 0.031, -0.004, 0.009);
-  thumb.rotation.z = -side * 0.75;
-  group.add(thumb);
+  const side = left ? 1 : -1; // the thumb's side
+
+  // Palm: narrower at the wrist, cupped a little, with the fleshy pad below the thumb.
+  const palmGeometry = new RoundedBoxGeometry(0.056, 0.062, 0.022, 6, 0.0095);
+  const p = palmGeometry.attributes.position!;
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+    const up = (y + 0.031) / 0.062; // 0 at the wrist, 1 at the knuckles
+    const thumbSide = (x * side) / 0.028; // -1 .. 1
+    const pad = Math.max(0, thumbSide) * Math.max(0, 1 - up * 1.6) * 0.006;
+    const cup = (1 - thumbSide * thumbSide) * 0.0025;
+    p.setXYZ(i, x * (0.82 + 0.18 * up), y, z + (z > 0 ? pad - cup : 0));
+  }
+  palmGeometry.computeVertexNormals();
+  group.add(new THREE.Mesh(palmGeometry, mat));
+
+  // Wrist and sleeve.
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.017, 0.05, 20), mat);
+  wrist.scale.z = 0.75;
+  wrist.position.y = -0.052;
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.033, 0.07, 24, 1, true), sleeveMaterial);
+  cuff.position.y = -0.095;
+  const cuffEnd = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.003, 8, 24), sleeveMaterial);
+  cuffEnd.rotation.x = Math.PI / 2;
+  cuffEnd.position.y = -0.06;
+  group.add(wrist, cuff, cuffEnd);
+
+  // Fingers, index to little: lengths of the three bones, thickness, and a slight fan.
+  const fingers = [
+    { bones: [0.022, 0.014, 0.011], r: 0.0072, at: 0.0195, fan: 0.07 },
+    { bones: [0.024, 0.016, 0.012], r: 0.0074, at: 0.0065, fan: 0.0 },
+    { bones: [0.023, 0.015, 0.011], r: 0.007, at: -0.0065, fan: -0.06 },
+    { bones: [0.018, 0.012, 0.0095], r: 0.006, at: -0.0185, fan: -0.13 },
+  ];
+  for (const f of fingers) {
+    let parent: THREE.Object3D = group;
+    let y = 0.028;
+    f.bones.forEach((length, b) => {
+      const joint = new THREE.Group();
+      joint.position.set(b === 0 ? side * f.at : 0, y, 0);
+      joint.rotation.x = curl * [0.45, 0.8, 0.55][b]!;
+      if (b === 0) joint.rotation.z = -side * f.fan;
+      const r0 = f.r * (1 - b * 0.1);
+      joint.add(bone(r0, r0 * 0.9, length, mat));
+      if (b === 2) {
+        const nail = new THREE.Mesh(new THREE.SphereGeometry(r0 * 0.75, 12, 8), nailMat);
+        nail.scale.set(1, 1.3, 0.35);
+        nail.position.set(0, length * 0.62, -r0 * 0.72);
+        joint.add(nail);
+      }
+      parent.add(joint);
+      parent = joint;
+      y = length;
+    });
+  }
+
+  // Thumb: a bone from the base of the palm, then the tip bone with its nail.
+  const thumbBase = new THREE.Group();
+  thumbBase.position.set(side * 0.024, -0.016, 0.006);
+  thumbBase.rotation.set(0.35, 0, -side * 0.7);
+  thumbBase.add(bone(0.0095, 0.0085, 0.026, mat));
+  const thumbTip = new THREE.Group();
+  thumbTip.position.y = 0.026;
+  thumbTip.rotation.set(Math.abs(curl) * 0.35, 0, side * 0.15);
+  thumbTip.add(bone(0.0085, 0.0078, 0.02, mat));
+  const thumbNail = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 12, 8), nailMat);
+  thumbNail.scale.set(1, 1.3, 0.35);
+  thumbNail.position.set(0, 0.014, -0.006);
+  thumbTip.add(thumbNail);
+  thumbBase.add(thumbTip);
+  group.add(thumbBase);
   return group;
 }
 
@@ -458,6 +526,8 @@ interface Seat {
   head: THREE.Group;
   hands: THREE.Group;
   cards: THREE.Group;
+  right: THREE.Group; // the throwing hand
+  reachAt: number; // when it last reached out to throw a card
   shown: string; // what the fan currently shows, to rebuild only on change
 }
 
@@ -496,7 +566,7 @@ export class Players {
       tray.position.set(0.62, 0.008, SEAT_RADIUS - 0.05);
       group.add(h, hands, tray);
       this.group.add(group);
-      this.seats.push({ group, head: h, hands, cards, shown: '' });
+      this.seats.push({ group, head: h, hands, cards, right, reachAt: -1e9, shown: '' });
     }
     this.setSeat(0);
   }
@@ -567,12 +637,21 @@ export class Players {
     this.hovered = card;
   }
 
-  /** Where a player's cards are in the world, for throwing a played card from. */
-  handWorld(seat: number): THREE.Vector3 {
-    return this.seats[seat]!.cards.getWorldPosition(new THREE.Vector3());
+  /** The player's right hand reaches out to throw a card; returns where the card leaves from. */
+  reach(seat: number, now = performance.now()): THREE.Vector3 {
+    const s = this.seats[seat]!;
+    s.reachAt = now;
+    return s.cards.getWorldPosition(new THREE.Vector3());
   }
 
   update(time: number, turn: number | null): void {
+    // A throw: the right hand sweeps toward the table and back, a quick ease out and in.
+    for (const s of this.seats) {
+      const t = (time - s.reachAt) / (CARD_MS * 1.5);
+      const k = t >= 0 && t <= 1 ? Math.sin(t * Math.PI) ** 2 : 0;
+      s.right.position.set(0.09 - 0.05 * k, -0.02 - 0.03 * k, 0.01 - 0.2 * k);
+      s.right.rotation.x = -0.7 * k;
+    }
     // Hovered and chosen cards slide up, forward and a little bigger, with a warm glow.
     for (const mesh of this.ownCards() as THREE.Mesh[]) {
       const card = mesh.userData.card as Card;
