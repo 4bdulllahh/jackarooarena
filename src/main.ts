@@ -139,6 +139,20 @@ addEventListener('resize', resize);
 resize();
 
 const look = new THREE.Vector3();
+// Free look while seated: the middle of the screen keeps the table still (so clicking stays easy),
+// moving toward a side edge turns your head that way, the top edge looks up. The bottom quarter of
+// the screen is where your cards are: there your hands lift them up to choose from.
+const pointer = { x: 0, y: 0, inside: false };
+canvas.addEventListener('pointermove', (e) => {
+  pointer.x = (e.clientX / innerWidth) * 2 - 1;
+  pointer.y = (e.clientY / innerHeight) * 2 - 1;
+  pointer.inside = true;
+});
+canvas.addEventListener('pointerleave', () => (pointer.inside = false));
+const edge = (v: number, from: number) => Math.sign(v) * Math.max(0, (Math.abs(v) - from) / (1 - from)) ** 2;
+let yaw = 0;
+let pitch = 0;
+let cardsUp = 0;
 let turn: number | null = null;
 let last = 0;
 renderer.setAnimationLoop((t) => {
@@ -152,12 +166,19 @@ renderer.setAnimationLoop((t) => {
     eye.y + Math.sin(t / 1900) * 0.008 * sway,
     eye.z,
   );
-  camera.lookAt(rig.localToWorld(look.copy(target)));
+  const free = pose === 'seat' && phone.shown < 0.5 && pointer.inside;
+  yaw += ((free ? -edge(pointer.x, 0.45) * 1.1 : 0) - yaw) * ease;
+  pitch += ((free ? edge(Math.min(0, pointer.y), 0.6) * -0.5 : 0) - pitch) * ease;
+  const raise = pose !== 'seat' || (pointer.inside && pointer.y > 0.5) || !pointer.inside ? 1 : 0;
+  cardsUp += (raise - cardsUp) * ease * 0.8;
+  look.copy(target).sub(eye).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
+  look.y += pitch * look.length();
+  camera.lookAt(rig.localToWorld(look.add(eye)));
   majlis.update(t);
   board.update(t);
   pile.update(t);
   phone.update(t);
-  players.ownDrop = phone.shown * 0.4;
+  players.ownDrop = phone.shown * 0.4 + (1 - cardsUp) * 0.14; // cards rest low until you reach for them
   players.update(t, turn);
   placeBubbles(t);
   retro.render();
