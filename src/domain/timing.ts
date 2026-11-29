@@ -1,0 +1,31 @@
+// How long the table takes to show a move, so nobody (human or bot) plays before the marbles
+// stop, and how long a bot "thinks". Shared by the 3D board, the server and offline play.
+import { BASE, HOME, TRACK, entranceOf, ownerOf } from './board';
+
+export const HOP_MS = 240; // one hole: slow enough to follow, like a hand stepping the marble
+export const JUMP_MS = 700; // leaving base, going back to base, swaps
+export const CARD_MS = 520; // a played card flying to the pile
+
+/** Time until every marble that changed between `before` and `after` has settled. */
+export function animationMs(before: readonly number[], after: readonly number[]): number {
+  let longest = 0;
+  let killed = false;
+  before.forEach((from, m) => {
+    const to = after[m]!;
+    if (from === to) return;
+    if (to === BASE) killed = true;
+    else if (from === BASE) longest = Math.max(longest, JUMP_MS);
+    else if (from >= HOME) longest = Math.max(longest, (to - from) * HOP_MS);
+    else if (to >= HOME) {
+      const steps = ((entranceOf(ownerOf(m)) - from + TRACK) % TRACK) + 1 + (to - HOME);
+      longest = Math.max(longest, steps * HOP_MS);
+    } else {
+      const steps = Math.min((to - from + TRACK) % TRACK, (from - to + TRACK) % TRACK);
+      longest = Math.max(longest, steps <= 13 ? steps * HOP_MS : JUMP_MS);
+    }
+  });
+  return Math.max(CARD_MS, longest + (killed ? JUMP_MS : 0));
+}
+
+/** A human-looking pause before a bot plays: about one to two and a half seconds. */
+export const thinkMs = (random: () => number): number => 900 + random() * random() * 1600;

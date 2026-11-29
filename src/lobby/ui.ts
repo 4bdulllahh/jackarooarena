@@ -1,5 +1,6 @@
 // The menu and lobby as a plain HTML form. It is visually hidden: the phone (scene/phone.ts) draws
 // its `data-row` elements on its screen, so keyboard and screen readers still use real controls.
+import type { Level } from '../domain/bot';
 import { cardName } from '../domain/cards';
 import type { Play } from '../domain/game';
 import { MAX_NAME } from '../domain/lobby';
@@ -36,21 +37,36 @@ export interface TableHooks {
   onGame(view: GameView): void;
   /** Someone threw a taunt. */
   onTaunt(seat: number, id: TauntId): void;
+  /** Start (or restart) a game against bots on this device. */
+  onBots(level: Level): void;
 }
 
 export function startLobbyUi(
   root: HTMLElement,
   hooks: TableHooks,
-): { play(play: Play): void; taunt(id: TauntId): void; menu(): void } {
+): {
+  play(play: Play): void;
+  taunt(id: TauntId): void;
+  menu(): void;
+  local(view: GameView): void;
+} {
   const codeFromUrl = location.pathname.slice(1).toUpperCase();
   root.innerHTML = `
     <section id="home">
       <h1 data-row="title">JackarooArena</h1>
-      <button type="button" data-row data-go="entry" id="go-play">Play</button>
+      <button type="button" data-row data-go="entry" id="go-play">Play online</button>
+      <button type="button" data-row data-go="bots" id="go-bots">Play with bots</button>
       <button type="button" data-row disabled id="chaos">Chaos (coming soon)</button>
       <button type="button" data-row id="go-rules">How to play</button>
       <button type="button" data-row data-go="settings">Settings</button>
       <button type="button" data-row id="resume" hidden>Back to the game</button>
+    </section>
+    <section id="bots" hidden>
+      <h2 data-row="title">Play with bots</h2>
+      <button type="button" data-row data-level="easy">Easy</button>
+      <button type="button" data-row data-level="medium">Medium</button>
+      <button type="button" data-row data-level="hard">Hard</button>
+      <button type="button" data-row data-go="home">Back</button>
     </section>
     <section id="rules" hidden>
       <h2 data-row="title" id="rules-title"></h2>
@@ -84,7 +100,7 @@ export function startLobbyUi(
     <p id="message" data-row role="alert"></p>`;
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-  const SCREENS = ['home', 'entry', 'settings', 'rules', 'room'];
+  const SCREENS = ['home', 'entry', 'bots', 'settings', 'rules', 'room'];
   let screen = 'home';
   function show(next: string) {
     screen = next;
@@ -187,7 +203,7 @@ export function startLobbyUi(
   function renderGame(view: GameView) {
     $('game').hidden = false;
     // In a game the phone is a pause menu: no Play or Chaos, a way back to the table instead.
-    $('go-play').hidden = $('chaos').hidden = true;
+    $('go-play').hidden = $('go-bots').hidden = $('chaos').hidden = true;
     $('resume').hidden = false;
     $('rematch').hidden = view.winner === null || lobby?.you !== lobby?.hostSeat;
     renderTurn();
@@ -243,7 +259,11 @@ export function startLobbyUi(
     else say(body.error ?? 'Could not create a room.');
   };
   $('start').onclick = () => send({ t: 'start' });
-  $('rematch').onclick = () => send({ t: 'rematch' });
+  // Offline there is no server: the levels and Rematch start a new local game.
+  let level: Level | null = null;
+  for (const button of root.querySelectorAll<HTMLElement>('[data-level]'))
+    button.onclick = () => hooks.onBots((level = button.dataset.level as Level));
+  $('rematch').onclick = () => (level ? hooks.onBots(level) : send({ t: 'rematch' }));
   // Coming back to a room link you were already in: rejoin your seat straight away.
   if (isRoomCode(codeFromUrl) && nameInput.value && localStorage.getItem(`id:${codeFromUrl}`))
     void roomExists(codeFromUrl).then((ok) => ok && connect(codeFromUrl));
@@ -252,5 +272,10 @@ export function startLobbyUi(
     play: (play) => send({ t: 'play', play }),
     taunt: (id) => send({ t: 'taunt', id }),
     menu: () => show('home'),
+    local: (view) => {
+      lobby ??= { seats: [{ name: 'You', you: true }, null, null, null], hostSeat: 0, you: 0, started: true };
+      renderGame((game = view));
+      hooks.onGame(view);
+    },
   };
 }

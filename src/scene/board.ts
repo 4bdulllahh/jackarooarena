@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { blobTexture, wood as woodTexture } from './textures';
 import { BASE, HOME, PLAYERS, type Player, TRACK, entranceOf, ownerOf, startOf } from '../domain/board';
+import { HOP_MS, JUMP_MS } from '../domain/timing';
 import { baseHole, holeAt, homeHole, trackDir, trackHole } from './layout';
 import { TABLE_HEIGHT } from './majlis';
 
@@ -182,8 +183,6 @@ interface Hop {
   height: number;
 }
 
-const HOP_MS = 240; // per hole: slow enough to follow, like a hand stepping the marble
-const JUMP_MS = 700; // leaving base, kills and swaps
 /** World position of a marble sitting in a hole. */
 export const holeWorld = (pos: number, marble: number) => toWorld(holeAt(pos, marble));
 const toWorld = ([x, z]: [number, number]) =>
@@ -349,5 +348,10 @@ export class Board {
         this.onLand(m, queue.length === 0);
       }
     });
+  }
+
+  /** True while any marble is still on its way. */
+  get moving(): boolean {
+    return this.hops.some((queue) => queue.length > 0);
   }
 }

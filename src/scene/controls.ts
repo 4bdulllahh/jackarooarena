@@ -75,7 +75,7 @@ export class Controls {
       const hand = [...new Set(this.plays.map((p) => ('card' in p ? p.card : null)))].filter(
         (c) => c !== null,
       );
-      if (n >= 1 && n <= hand.length) this.pickCard(hand[n - 1]!);
+      if (n >= 1 && n <= hand.length && !this.board.moving) this.pickCard(hand[n - 1]!);
       if (e.key === 'Escape') this.reset();
     });
   }
@@ -155,7 +155,7 @@ export class Controls {
       ...plays.map((play) => {
         const button = document.createElement('button');
         button.textContent = describePlay(play).replace(label, '');
-        button.onclick = () => this.send(play);
+        button.onclick = () => this.board.moving || this.send(play);
         return button;
       }),
     );
@@ -175,13 +175,14 @@ export class Controls {
     this.aim(event);
     const card = this.raycaster.intersectObjects(this.players.ownCards(), false)[0]?.object.userData.card as
       Card | undefined;
-    const playable = card !== undefined && this.plays.some((p) => 'card' in p && p.card === card);
+    const playable =
+      card !== undefined && !this.board.moving && this.plays.some((p) => 'card' in p && p.card === card);
     this.players.hover(playable ? card : null);
     this.canvas.style.cursor = playable ? 'pointer' : '';
   }
 
   private click(event: MouseEvent): void {
-    if (this.plays.length === 0) return;
+    if (this.plays.length === 0 || this.board.moving) return; // wait for the last move to finish
     this.aim(event);
     // A glowing target wins over a marble sitting on it (that's how you click a kill).
     const hits = this.raycaster.intersectObjects(

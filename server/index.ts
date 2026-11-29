@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { Player } from '../src/domain/board';
 import { botPlay } from '../src/domain/bot';
+import { animationMs, thinkMs } from '../src/domain/timing';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from '../src/domain/game';
 import { type Lobby, join, leave, lobbyView, newLobby, sit, start } from '../src/domain/lobby';
 import { isRoomCode, newRoomCode } from '../src/domain/roomCode';
@@ -23,7 +24,6 @@ interface Match {
 
 const IDLE_MS = 60 * 60 * 1000; // an empty room is deleted after an hour
 const TURN_MS = 15_000; // then a bot plays the turn for the human
-const BOT_MS = 900; // bots wait a moment so people can follow
 const MAX_MESSAGE = 2000;
 const TAUNT_GAP_MS = 2000; // one taunt per player every 2 seconds
 const ID_PATTERN = /^[0-9a-f-]{36}$/;
@@ -39,6 +39,7 @@ export class Room extends DurableObject<Env> {
   private lobby: Lobby | null = null;
   private match: Match | null = null;
   private lastTaunt = new Map<string, number>(); // in memory only: losing it on hibernation is harmless
+  private botAt = 0; // when the current bot plays; in memory only: after hibernation it just plays at once
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -171,17 +172,19 @@ export class Room extends DurableObject<Env> {
     this.advance(this.match.game);
   }
 
-  /** Store the new game state and restart the turn clock. */
+  /** Store the new game state and restart the turn clock once the table has shown the move. */
   private advance(game: Game): void {
+    const shown = animationMs(this.match!.game.marbles, game.marbles);
     this.match!.game = game;
-    this.match!.deadline = Date.now() + TURN_MS;
+    this.botAt = Date.now() + shown + thinkMs(random);
+    this.match!.deadline = Date.now() + shown + TURN_MS;
   }
 
   private async schedule(): Promise<void> {
     const match = this.match;
     if (!match || match.game.winner !== null) return;
     const bot = match.bots[actorOf(match.game)];
-    await this.ctx.storage.setAlarm(bot ? Date.now() + BOT_MS : match.deadline);
+    await this.ctx.storage.setAlarm(bot ? this.botAt : match.deadline);
   }
 
   private tauntAll(seat: number, id: TauntId): void {

@@ -5,7 +5,9 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { type Card, cardName, isRed } from '../domain/cards';
 
 const SEAT_RADIUS = 1.25;
-const OWN_Y = -0.21; // camera space: your cards sit low in your view so the board stays clear
+const OWN_Y = -0.21; // camera space (top-down view): your cards sit low in your view
+// Seated, your hands rest in front of you on the table's edge and don't follow the camera's sway.
+const SEATED = { y: 0.636, z: 1.025, tilt: -0.586 };
 const OTHER_Y = 0.6;
 
 const lambert = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
@@ -473,6 +475,7 @@ export class Players {
   private hovered: Card | null = null;
   /** How far your own cards sit below their place (while the phone menu is up). */
   ownDrop = 0;
+  private topView = false;
 
   /** Your own hands ride on the camera, so your cards stay at the bottom of the view in every camera mode. */
   constructor(private camera: THREE.Camera) {
@@ -503,11 +506,16 @@ export class Players {
     this.me = seat;
     this.seats.forEach((s, i) => {
       s.head.visible = i !== seat;
-      if (i === seat) {
-        this.camera.add(s.hands);
+      if (i === seat && this.topView) {
+        this.camera.add(s.hands); // looking straight down, the cards ride along at the bottom of the view
         s.hands.position.set(0, OWN_Y, -0.4);
         s.hands.scale.setScalar(0.75);
         s.hands.rotation.set(-0.3, 0, 0);
+      } else if (i === seat) {
+        s.group.add(s.hands);
+        s.hands.position.set(0, SEATED.y, SEATED.z);
+        s.hands.scale.setScalar(0.75);
+        s.hands.rotation.set(SEATED.tilt, 0, 0);
       } else {
         s.group.add(s.hands);
         s.hands.position.set(0, OTHER_Y, SEAT_RADIUS - 0.3);
@@ -515,6 +523,12 @@ export class Players {
         s.hands.rotation.set(-0.35, 0, 0); // cards tilted toward their owner
       }
     });
+  }
+
+  /** Top-down camera (cards follow the view) or seated (hands stay on the table). */
+  setTopView(top: boolean): void {
+    this.topView = top;
+    this.setSeat(this.me);
   }
 
   /** Show everyone's cards: yours face up, the others face down. */
@@ -575,7 +589,7 @@ export class Players {
       s.head.lookAt(0, 0.4, 0); // everyone watches the board
       s.head.rotateY(Math.PI); // our heads are built facing -z; lookAt points +z
       s.hands.position.y =
-        (i === this.me ? OWN_Y : OTHER_Y) +
+        (i !== this.me ? OTHER_Y : this.topView ? OWN_Y : SEATED.y) +
         bob * (i === this.me ? 0.3 : 1) +
         (turn === i && i !== this.me ? 0.03 : 0) -
         (i === this.me ? this.ownDrop : 0);

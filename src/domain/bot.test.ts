@@ -50,3 +50,18 @@ test('bots beat random players most of the time', () => {
   }
   expect(botWins).toBeGreaterThanOrEqual(games * 0.8);
 });
+
+test('hard bots beat easy bots most of the time', () => {
+  let hardWins = 0;
+  const games = 12;
+  for (let seed = 1; seed <= games; seed++) {
+    const random = seeded(seed * 7);
+    let g = newGame(random, (seed % 4) as Player);
+    for (let turn = 0; turn < 5000 && g.winner === null; turn++) {
+      const actor = (g.pending?.kind === 'pick' ? g.pending.by : g.turn) as Player;
+      g = applyPlay(g, actor, botPlay(g, actor, random, actor % 2 === 0 ? 'hard' : 'easy'), random)!;
+    }
+    if (g.winner === 0) hardWins++;
+  }
+  expect(hardWins).toBeGreaterThan(games * 0.6);
+});

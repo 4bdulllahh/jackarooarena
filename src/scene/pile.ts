@@ -2,10 +2,10 @@
 // turns face up and lands flat at a slight random angle on top of the pile.
 import * as THREE from 'three';
 import type { Card } from '../domain/cards';
+import { CARD_MS } from '../domain/timing';
 import { BOARD_RADIUS, BOARD_TOP, WELL } from './board';
 import { CARD_GEOMETRY, cardTexture } from './players';
 
-const FLY_MS = 520;
 const KEEP = 24; // older cards underneath are dropped; nobody sees them
 const SCALE = 1.25; // table cards are a bit bigger than the ones held near the camera
 
@@ -61,7 +61,7 @@ export class Pile {
 
   update(now: number): void {
     this.flights = this.flights.filter((f) => {
-      const t = Math.min(1, Math.max(0, (now - f.start) / FLY_MS));
+      const t = Math.min(1, Math.max(0, (now - f.start) / CARD_MS));
       const e = 1 - (1 - t) ** 3; // fast out of the hand, gentle landing
       f.mesh.position.lerpVectors(f.from, f.to, e);
       f.mesh.position.y += Math.sin(t * Math.PI) * 0.08;

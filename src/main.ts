@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Player } from './domain/board';
-import { botPlay } from './domain/bot';
-import { type Game, type Play, applyPlay, legalPlays, newGame } from './domain/game';
+import { type Level, botPlay } from './domain/bot';
+import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
+import { thinkMs } from './domain/timing';
 import { startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board } from './scene/board';
 import { Controls } from './scene/controls';
@@ -100,9 +101,11 @@ const startPose = params.get('cam');
 let pose: keyof typeof POSES = startPose === 'overview' || startPose === 'top' ? startPose : 'seat';
 const eye = POSES[pose].eye.clone();
 const target = POSES[pose].target.clone();
+players.setTopView(pose === 'top');
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.key.toLowerCase() !== 'v' || phone.shown > 0.5) return;
   pose = pose === 'top' ? 'seat' : 'top';
+  players.setTopView(pose === 'top');
   sounds.whoosh();
 });
 
@@ -241,6 +244,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     throwPlayed(view.lastDiscard, view.handSizes, view.turn);
   },
   onTaunt: showTaunt,
+  onBots: (level) => startOffline(level),
 });
 sendPlay = ui.play;
 sendTaunt = ui.taunt;
@@ -272,41 +276,39 @@ addEventListener('keydown', (e) => {
   }
 });
 
-if (params.has('demo')) {
-  const auto = params.get('demo') === 'auto';
+// Playing against bots on this device (the phone's "Play with bots", or `?demo` / `?demo=auto`
+// in development). Bots wait for the marbles to stop, then think for a human-looking moment.
+let offline: ReturnType<typeof setInterval> | undefined;
+function startOffline(level: Level, auto = false) {
+  clearInterval(offline);
   phone.setUp(false);
   inGame = true;
+  pile.clear();
   let game: Game = newGame(Math.random);
-  const show = () => {
-    board.setPositions(game.marbles);
-    players.setCards({ hand: game.hands[0]!, handSizes: game.hands.map((h) => h.length), turn: game.turn });
-    const plays = auto ? [] : legalPlays(game, 0);
-    controls.setState(game.marbles, 0, plays);
-    turn = game.turn;
-    cardSounds(
-      game.hands.map((h) => h.length),
-      plays.length > 0,
-    );
-    throwPlayed(
-      game.discard.at(-1) ?? null,
-      game.hands.map((h) => h.length),
-      game.turn,
-    );
-  };
+  const show = () =>
+    ui.local({ ...viewFor(game, 0), deadline: null, plays: auto ? [] : legalPlays(game, 0) });
   sendPlay = (play) => {
     game = applyPlay(game, 0, play, Math.random) ?? game;
     show();
   };
   sendTaunt = (id) => showTaunt(0, id);
   show();
-  setInterval(() => {
-    if (game.winner !== null) game = newGame(Math.random);
+  let botAt = 0;
+  offline = setInterval(() => {
+    if (game.winner !== null) {
+      if (auto) [game, botAt] = [newGame(Math.random), 0];
+      return auto ? show() : undefined;
+    }
     const actor = (game.pending?.kind === 'pick' ? game.pending.by : game.turn) as Player;
-    if (actor === 0 && !auto) return; // your move: waiting for a click
+    if ((actor === 0 && !auto) || board.moving) return; // your move, or the table is still moving
+    if (!botAt) botAt = performance.now() + thinkMs(Math.random);
+    if (performance.now() < botAt) return;
+    botAt = 0;
     const before = game.marbles;
-    game = applyPlay(game, actor, botPlay(game, actor, Math.random), Math.random)!;
+    game = applyPlay(game, actor, botPlay(game, actor, Math.random, level), Math.random)!;
     show();
     if (killed(before, game.marbles) && Math.random() < 0.5)
       showTaunt(actor, Math.random() < 0.5 ? 'laugh' : 'fire');
-  }, 700);
+  }, 100);
 }
+if (params.has('demo')) startOffline('hard', params.get('demo') === 'auto');

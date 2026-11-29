@@ -1,4 +1,4 @@
-import { BASE, HOME, type Player, TRACK, ownerOf, sameTeam, startOf } from './board';
+import { BASE, HOME, PLAYERS, type Player, TRACK, isTrack, ownerOf, sameTeam, startOf } from './board';
 import { type Card, rankOf } from './cards';
 import { type Game, type Play, applyPlay, legalPlays } from './game';
 
@@ -23,14 +23,34 @@ function keepValue(card: Card): number {
   return [0, 6, 1, 1, 3, 5, 1, 4, 1, 1, 2, 2, 2, 6][rankOf(card)]!;
 }
 
+export type Level = 'easy' | 'medium' | 'hard';
+export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard'];
+
+/** Our marbles an opponent could land on next turn (1 to 12 tiles behind them), not safe on a start. */
+function danger(game: Game, player: Player): number {
+  let risk = 0;
+  game.marbles.forEach((pos, m) => {
+    const owner = ownerOf(m);
+    if (!sameTeam(owner, player) || !isTrack(pos) || pos === startOf(owner)) return;
+    for (const enemy of PLAYERS.filter((p) => !sameTeam(p, player)))
+      for (const e of game.marbles.slice(enemy * 4, enemy * 4 + 4))
+        if (isTrack(e) && (pos - e + TRACK) % TRACK >= 1 && (pos - e + TRACK) % TRACK <= 12) risk += 1;
+  });
+  return risk;
+}
+
 /**
- * Pick a play for a bot: the one that leaves our team furthest ahead, saving good cards on ties.
+ * Pick a play for a bot. Easy mostly plays whatever, medium plays well but sloppily, hard also
+ * keeps its marbles out of reach of the opponents.
+ *
+ * Scoring: the play that leaves our team furthest ahead wins, saving good cards on ties.
  * Burning a card from an opponent's hand counts as a small win; from our partner's, a loss.
  */
-export function botPlay(game: Game, player: Player, random: () => number): Play {
+export function botPlay(game: Game, player: Player, random: () => number, level: Level = 'hard'): Play {
   const plays = legalPlays(game, player);
   if (plays.length === 0) throw new Error(`Player ${player} has nothing to play`);
-  if (plays[0]!.kind === 'pickBurn') return plays[Math.floor(random() * plays.length)]!;
+  const any = () => plays[Math.floor(random() * plays.length)]!;
+  if (plays[0]!.kind === 'pickBurn' || (level === 'easy' && random() < 0.6)) return any();
 
   let best: Play = plays[0]!;
   let bestValue = -Infinity;
@@ -42,7 +62,8 @@ export function botPlay(game: Game, player: Player, random: () => number): Play 
       value += sameTeam(victim, player) ? -8 : 8;
     }
     value -= 'card' in play ? keepValue(play.card) : 0;
-    value += random() * 0.5; // break ties so bots don't all play the same way
+    if (level === 'hard') value -= danger(after, player) * 1.5;
+    value += random() * (level === 'hard' ? 0.5 : 12); // ties broken at random; lower levels misjudge
     if (value > bestValue) [best, bestValue] = [play, value];
   }
   return best;
