@@ -1,0 +1,159 @@
+# JackarooArena: the big rework
+
+Started 2026-11-29, after 0.1.0. The 0.1.0 game is a template: every part gets redone from the
+ground up, one section at a time. Order: board, cards, environment, then everything else, then
+how things move (marbles, cards, hands). Edit this file freely: it is the wish list.
+
+## Rules for the whole rework
+
+- **Never use the word "UNO"** anywhere in the game, code, docs or store pages (legal). The
+  card feel is inspired by a popular card game on Steam; call it "the card-game reference" if
+  it has to be named.
+- **Make it unique.** The goal is a game that feels like nothing else, not a board-game clone.
+- **Calm, zen vibe.** The CRT filter goes. Reference for the mood: the user's own
+  https://github.com/4bdulllahh/typencut.
+- **Natural feel everywhere:** smooth motion, nothing instant, nothing robotic.
+- House rules stay exactly as in [braindump.md](braindump.md).
+
+## Rework milestones
+
+| # | What it does | Size | Status |
+| --- | --- | --- | --- |
+| R1 | Marbles clockwise, turns to the right; X-shaped track layout (`src/scene/layout.ts`), shown on the 2D debug board and the 3D board | S | done, waiting for approval |
+| R2 | 3D board look: dark wood, light edge, drilled holes, engraved numbers, start rings, curved base slots, card well; CRT filter out, bloom down | M | next |
+
+## Decided so far
+
+| # | What | Decision |
+| --- | --- | --- |
+| 1 | Direction | Marbles travel **clockwise**; turns pass **anticlockwise** (to the right). Check what the code does now before changing it |
+| 2 | Board track | Rebuild like the real boards (references below), not a circle of holes |
+| 3 | Bots mode | A real "Play with bots" mode in the menu, Easy / Medium / Hard. Needed for testing |
+| 4 | Bot thinking | Bots and autoplay wait a **random** human-like time (about 1 s, varied) before playing |
+| 5 | Marble motion | Smooth and natural, with easing; no fast linear hops |
+| 6 | Card hover | Hovering a card makes it pop out of the hand and glow; clicking plays it |
+| 7 | Card play | The played card flies to the middle of the board onto a pile, like the card-game reference |
+
+## A. Board
+
+**Now:** round dark-wood disc, 72 holes in a perfect circle, numbers 1-18 per player, coloured
+start rings, home lanes pointing to the centre, see-through base holes, 8-point star in the middle.
+
+**Wanted:** looks and feels like a real, natural board. Take the layout from these references:
+
+| Reference | What to take from it |
+| --- | --- |
+| [board-x-wood.png](reference/rework/board-x-wood.png) | Dark wood veneer, light wood edge, X-shaped track, light-wood holes, engraved light numbers, circled start hole, curved slot at the rim for each base (4 marbles in a row), round recessed card area in the centre |
+| [board-x-closeup.png](reference/rework/board-x-closeup.png) | Close up: hole depth, engraved numbers next to each hole, ring around the start hole, marbles sitting in holes, recessed centre |
+| [board-x-black.png](reference/rework/board-x-black.png) | Black board, same X track; base as a 4-marble cluster near each start |
+| [board-x-black-cards.png](reference/rework/board-x-black-cards.png) | Cards played onto the centre pile, deck beside it |
+
+Chosen (2026-11-29): **dark wood** finish with a light edge and light holes, each base is a
+**curved slot at the rim** holding 4 marbles in a row, and the centre is a **recessed card well**
+where played cards land, with the deck beside it.
+
+Track shape (from the photos): each player's 18 holes run in straight lines, not a circle. The
+lines turn by 90 and 45 degrees, giving the X (cross) shape with arms pointing at the corners.
+Exact hole counts per straight line, home lane position and base position get drawn as a 2D
+preview for approval before the 3D board is built.
+
+## B. Marbles
+
+**Now:** 16 glass marbles with a swirl, hole-by-hole hops (0.11 s each), bigger jump for exits,
+kills and swaps, killed marble flies home, pulsing glow on movable marbles, gold discs on
+destinations, blob shadows on Low.
+
+**Wanted:** smooth, natural movement (item 5). Look: to decide.
+
+## C. Cards
+
+**Now:** plain text faces, red back with gold dots, fan held at the bottom of the screen, others
+face down, click or 1-9 to pick, active player lifts their cards, side panel of buttons.
+
+**Wanted:**
+- **C1-C2 Faces and backs:** to decide.
+- **C3 Hand position:** the fan a little higher.
+- **C4 Hands:** full rework, natural and higher poly, because hands will animate (for example
+  the other hand throwing a card into the middle).
+- **C5 Picking:** clicking (keep number keys only as a backup).
+- **C6 Active player lift:** keep.
+- **Hover and play:** items 6 and 7.
+
+## D. Turn flow and UI
+
+**Now:** card, then marble, then destination; 7 splits and burns in a button panel; turn text
+line, 15 s timer, last card text, winner text, host-only Rematch.
+
+**Wanted:** the whole UI redone. Professional, every option there, smooth animations. Looks
+low effort now.
+
+## E. Bots
+
+**Now:** one level, bots fill empty seats, bots taunt after kills, offline play only through dev
+links (`?demo`).
+
+**Wanted:** yes to a bots mode with Easy to Hard (items 3 and 4).
+
+## F. Characters
+
+**Now:** faceless heads (skull, jaw, ears), 4 skin tones, beards, shemagh or hair, floating
+hands, idle bob.
+
+**Wanted:** heads much higher poly and a lot more detailed. Hands: see C4.
+
+## G. Majlis
+
+**Now:** plaster walls with arch niches, star frieze, wood ceiling and beams, rug, Sadu wall
+seating, floor cushions, low table, brass chandelier, 4 lanterns, snack trays.
+
+**Wanted:** the room layout is fine; it needs more detail. Reflections bloom far too strongly.
+
+## H. Lighting
+
+**Now:** warm hemisphere fill, flickering chandelier light, table spotlight (the only shadow),
+4 lantern lights (off on Low), room reflections.
+
+**Wanted:** a little softer.
+
+## I. Effects and graphics
+
+**Now:** CRT filter (scanlines, dither, grain, fringing, vignette), bloom, ACES tone mapping,
+Low / Medium / High presets.
+
+**Wanted:** the CRT filter goes. Calmer, zen look (see typencut). Bloom toned down (see G).
+
+## J. Camera
+
+**Now:** first person from your seat with a slight sway, V for top-down, no free look.
+
+**Wanted:**
+- **Free look** with the mouse.
+- **Cards on demand:** moving the mouse to the bottom of the screen makes the hands lift the
+  cards up to choose from.
+
+## K. Phone menu
+
+**Now:** low-poly phone in the left hand, tea in the right, clock and battery, screens for
+home, play, room, settings, how to play, Esc as pause.
+
+**Wanted:** a real phone menu with the logo, rounder buttons.
+
+## L. Sound
+
+**Now:** marble tick, drop and clack, card flick, turn chime, camera whoosh, taunt sounds, three
+volume channels and mute. No music or ambience.
+
+**Wanted:** fix whatever needs fixing.
+
+## M. Taunts
+
+**Now:** 6 preset taunts (T key), a bubble over the head for 2.5 s, one every 2 s, no chat.
+
+**Wanted:** later, hand animations for taunts.
+
+## N. Online and O. Branding
+
+**Now:** 4-letter rooms and links, seat picking, reconnect, empty rooms deleted after 1 hour;
+meme logo, favicon, share image.
+
+**Wanted:** no changes asked yet.

@@ -29,9 +29,9 @@ test("doesn't kill its partner", () => {
 
 test('uses a 5 to push an opponent past their home', () => {
   const FIVE = cardOf(5, 'clubs');
-  // Player 1's marble waits at 14, two tiles before its entrance (16).
-  const play = botPlay(game([[FIVE], [], [], []], { 0: 40, 4: 14 }), 0, seeded(1));
-  expect(play).toEqual({ kind: 'move', card: FIVE, marble: 4, steps: 5 });
+  // Player 3's marble waits at 14, two tiles before its entrance (16).
+  const play = botPlay(game([[FIVE], [], [], []], { 0: 40, 12: 14 }), 0, seeded(1));
+  expect(play).toEqual({ kind: 'move', card: FIVE, marble: 12, steps: 5 });
 });
 
 test('bots beat random players most of the time', () => {

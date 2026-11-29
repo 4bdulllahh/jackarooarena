@@ -12,9 +12,9 @@ function board(placed: Record<number, number>): number[] {
 
 describe('board layout', () => {
   test('starts and home entrances', () => {
-    expect([0, 1, 2, 3].map((p) => startOf(p as 0))).toEqual([0, 18, 36, 54]);
+    expect([0, 1, 2, 3].map((p) => startOf(p as 0))).toEqual([0, 54, 36, 18]);
     expect(entranceOf(0)).toBe(70); // tile 17 of the section before red's start
-    expect(entranceOf(1)).toBe(16);
+    expect(entranceOf(1)).toBe(52);
   });
 });
 
@@ -40,11 +40,11 @@ describe('jumping', () => {
 });
 
 describe('invincible start tile', () => {
-  // Player 1's marble sits on its own start (18).
-  const blocked = board({ 0: 15, 4: 18 });
+  // Player 3's marble sits on its own start (18).
+  const blocked = board({ 0: 15, 12: 18 });
   test("can't jump it", () => expect(moveMarble(blocked, 0, 5)).toBeNull());
   test("can't land on it", () => expect(moveMarble(blocked, 0, 3)).toBeNull());
-  test("can't be killed by a K", () => expect(kingMove(board({ 0: 8, 4: 18 }), 0)).toBeNull());
+  test("can't be killed by a K", () => expect(kingMove(board({ 0: 8, 12: 18 }), 0)).toBeNull());
   test("a marble on someone else's start is not protected", () =>
     expect(moveMarble(board({ 0: 15, 8: 18 }), 0, 3)).toEqual(board({ 0: 18 })));
 });
@@ -55,7 +55,7 @@ describe('K', () => {
     expect(kingMove(crowded, 0)).toEqual(board({ 0: 13 }));
   });
   test('9 to an invincible start 10 steps away: K not playable', () =>
-    expect(kingMove(board({ 0: 8, 4: 18, 12: 10 }), 0)).toBeNull());
+    expect(kingMove(board({ 0: 8, 12: 18, 4: 10 }), 0)).toBeNull());
 });
 
 describe('leaving base', () => {

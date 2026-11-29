@@ -42,7 +42,8 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 | Folder | What's in it |
 | --- | --- |
 | `src/domain/` | Pure game logic shared by client and server, fully tested (`*.test.ts` next to the code) |
-| `src/domain/board.ts` | Board constants: track 0..71, start = p*18, home entrance = start - 2 (tile 17), positions (`BASE` = -1, `HOME` + 0..3) |
+| `src/domain/board.ts` | Board constants: track 0..71, marbles go clockwise and turns go right, so start = ((4 - p) % 4) * 18; home entrance = start - 2 (tile 17), positions (`BASE` = -1, `HOME` + 0..3) |
+| `src/scene/layout.ts` | Where every hole sits on the X-shaped board (track, home lanes, base slots, seat angles), pure maths shared by the 3D board and the debug page; tested |
 | `src/domain/move.ts` | `moveMarble` (normal and backward moves), `kingMove`, `exitMarble`, `fiveEntersHome`. Each returns new positions or `null` when illegal |
 | `src/domain/cards.ts` | Cards as ids 0..51 (`rankOf`, `suitOf`, `isRed`, `cardName`), shuffling |
 | `src/domain/bot.ts` | `botPlay(game, player, random)`: tries every legal play, keeps the one that leaves its team furthest ahead (kills, home, sabotage fall out of the score), saves A/K/5/7 on ties |
@@ -147,7 +148,7 @@ browser and take a screenshot.
 ## Current state
 
 - **Released:** 0.1.0 is live at https://jackarooarena.abdullahkamran823.workers.dev (free workers.dev, chosen by the user; a custom domain later = a `routes` entry in `wrangler.jsonc` plus updating `og:image` in `index.html` and the README link). Release notes `docs/releases/v0.1.0.md`. Wrangler is logged in on the user's PC. `npm run deploy` only when the user says so.
-- **Milestone plan:** finished (M1-M17 and G1-G5). Next work comes from the user; ideas are in [docs/roadmap.md](docs/roadmap.md) (last move log, Chaos mode, more player counts, board shapes, Steam).
+- **The big rework (from 2026-11-29):** 0.1.0 is a template; every part is being redone section by section. The wish list and every decision is in [docs/rework.md](docs/rework.md): read it first. Never write the word UNO anywhere (legal). R1 done (direction fix + X-shaped layout, waiting for the user's OK on the 2D preview at `/debug.html`). Next: R2, the 3D board look.
 - **The look (decided after M14, overrides the old 240-line PS1 plan):** full screen resolution with a soft CRT filter at every level; Low/Medium/High change pixel ratio cap, shadows, bloom and MSAA (`quality.ts`), not pixels. Real shadows from the table spotlight on Med/High, blob shadows on Low. No vertex wobble. Detailed models; players stay faceless. Target 60 fps.
 - **How the pieces fit (details in the file table above):**
   - Lights (`majlis.ts`): hemisphere fill, chandelier point light, a spotlight from the chandelier onto the table (the only shadow caster), 4 corner lanterns with point lights (not on Low). `setShadows(root)` skips transparent/basic meshes and anything under `userData.noShadow`. Glowing things are `MeshBasicMaterial` brighter than white; bloom threshold is 1, so only they glow. `scene.environment` is the room rendered once with PMREM.

@@ -3,7 +3,8 @@
 // and marbles sit sunk into them.
 import * as THREE from 'three';
 import { blobTexture } from './textures';
-import { BASE, HOME, type Player, TRACK, entranceOf, ownerOf, startOf } from '../domain/board';
+import { BASE, HOME, PLAYERS, type Player, TRACK, entranceOf, ownerOf, startOf } from '../domain/board';
+import { baseHole, holeAt, homeHole, trackDir, trackHole } from './layout';
 import { TABLE_HEIGHT } from './majlis';
 
 export const BOARD_RADIUS = 0.7;
@@ -14,24 +15,6 @@ const SHARP = 4;
 const HOLE = 0.028; // groove radius, as a fraction of the board radius
 const MARBLE = HOLE * BOARD_RADIUS * 0.85;
 export const PLAYER_COLORS = ['#d63a3a', '#3a72d6', '#e0b52a', '#2f9e55'];
-
-// Seat p sits on the side the board's angle p*90° points at, so your own start is right in
-// front of you. Tiles run from your start toward the player on your right.
-const tileAngle = (tile: number) => Math.PI / 2 - (tile / TRACK) * Math.PI * 2;
-const polar = (angle: number, r: number): [number, number] => [Math.cos(angle) * r, Math.sin(angle) * r];
-
-/** Where a marble sits, in board units (-1..1 on x and z). */
-export function holeAt(pos: number, marble: number): [number, number] {
-  const owner = ownerOf(marble);
-  if (pos >= HOME) return polar(tileAngle(entranceOf(owner)), 0.77 - (pos - HOME) * 0.09);
-  if (pos === BASE) return baseHole(owner, marble % 4);
-  return polar(tileAngle(pos), 0.86);
-}
-
-function baseHole(owner: Player, i: number): [number, number] {
-  const a = tileAngle(startOf(owner)) - 0.13 - (i % 2) * 0.11;
-  return polar(a, i < 2 ? 0.7 : 0.6);
-}
 
 /**
  * The board's face. With `height` it draws the matching bump map instead: mid grey wood, grooves
@@ -101,14 +84,16 @@ function boardTexture(height = false): THREE.CanvasTexture {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   for (let t = 0; t < TRACK; t++) {
-    const owner = [0, 1, 2, 3].find((p) => startOf(p as Player) === t);
-    groove(polar(tileAngle(t), 0.86), owner === undefined ? undefined : PLAYER_COLORS[owner]);
-    const [lx, lz] = polar(tileAngle(t), 0.945);
+    const owner = PLAYERS.find((p) => startOf(p) === t);
+    const [x, z] = trackHole(t);
+    groove([x, z], owner === undefined ? undefined : PLAYER_COLORS[owner]);
+    const [dx, dz] = trackDir(t);
+    const [lx, lz] = [x + dz * 0.052, z - dx * 0.052];
     g.fillStyle = height ? engraved : '#d9a46a';
     g.fillText(String((t % 18) + 1), px(lx), px(lz));
   }
   for (let p = 0; p < 4; p++) {
-    for (let h = 0; h < 4; h++) groove(holeAt(HOME + h, p * 4), PLAYER_COLORS[p]);
+    for (let h = 0; h < 4; h++) groove(homeHole(p as Player, h), PLAYER_COLORS[p]);
     for (let b = 0; b < 4; b++) groove(baseHole(p as Player, b), PLAYER_COLORS[p] + '88');
   }
 
