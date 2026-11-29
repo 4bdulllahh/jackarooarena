@@ -128,6 +128,20 @@ export const sounds = {
     hiss(vary(4200), 1.2, 0.06, 0.3, 1500, delay);
     tone(vary(180), 0.04, 0.08, 'sine', 0.7, delay);
   },
+  /** A thrown card landing on the pile: a soft papery slap. */
+  land(delay = 0) {
+    hiss(vary(1400), 0.9, 0.09, 0.22, 500, delay);
+    tone(vary(110), 0.07, 0.12, 'sine', 0.7, delay);
+  },
+  /** Your team won: a warm rising four-note chime. */
+  win() {
+    [587, 740, 880, 1175].forEach((f, i) => tone(f, 0.9 - i * 0.1, 0.12, 'sine', 1, i * 0.14));
+  },
+  /** Your team lost: two soft notes going down. */
+  lose() {
+    tone(440, 0.6, 0.1, 'sine', 1);
+    tone(330, 0.9, 0.1, 'sine', 1, 0.22);
+  },
   /** Your turn: a soft two-note chime. */
   ping() {
     tone(880, 0.6, 0.12, 'sine', 1);

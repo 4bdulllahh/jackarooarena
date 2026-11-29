@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Player } from './domain/board';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
-import { thinkMs } from './domain/timing';
+import { CARD_MS, thinkMs } from './domain/timing';
 import { startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board } from './scene/board';
 import { Controls } from './scene/controls';
@@ -62,6 +62,8 @@ addEventListener('keydown', (e) => {
   toggleMute();
 });
 
+let wonBefore: 0 | 1 | null = null;
+
 /** A newly played card flies from the hand it left (or the last player's) onto the pile. */
 let shownDiscard: number | null = null;
 let sizesBefore: number[] = [];
@@ -71,6 +73,7 @@ function throwPlayed(discard: number | null, handSizes: number[], turnNow: numbe
   else if (discard !== shownDiscard) {
     const from = handSizes.findIndex((n, s) => n === (sizesBefore[s] ?? 0) - 1);
     pile.throw(discard, players.reach(from >= 0 ? from : turnBefore));
+    sounds.land((CARD_MS / 1000) * 0.9);
   }
   shownDiscard = discard;
   sizesBefore = handSizes;
@@ -266,6 +269,8 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     turn = view.winner === null ? view.turn : null;
     cardSounds(view.handSizes, view.plays.length > 0);
     throwPlayed(view.lastDiscard, view.handSizes, view.turn);
+    if (view.winner !== null && wonBefore === null) (view.winner === seat % 2 ? sounds.win : sounds.lose)();
+    wonBefore = view.winner;
   },
   onTaunt: showTaunt,
   onBots: (level) => startOffline(level),
