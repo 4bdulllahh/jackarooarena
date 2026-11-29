@@ -212,12 +212,16 @@ export function startLobbyUi(
   function renderTurn() {
     if (!game) return;
     const last = game.lastDiscard === null ? '' : ` · last card: ${cardName(game.lastDiscard)}`;
+    const bar = $('game');
     if (game.winner !== null) {
-      $('turn').textContent =
-        `${game.winner === (lobby?.you ?? 0) % 2 ? 'Your team wins!' : 'The other team wins.'}`;
+      const won = game.winner === (lobby?.you ?? 0) % 2;
+      bar.dataset.state = won ? 'won' : 'lost';
+      $('turn').textContent = won ? 'Your team wins!' : 'The other team wins.';
       return;
     }
     const actor = game.pending?.kind === 'pick' ? game.pending.by! : game.turn;
+    bar.dataset.state = actor === lobby?.you ? 'mine' : 'other';
+    bar.style.setProperty('--seat', `var(--${COLOR[actor]})`);
     const left = game.deadline ? Math.max(0, Math.ceil((game.deadline - Date.now()) / 1000)) : null;
     $('turn').textContent =
       `${actor === lobby?.you ? 'Your turn' : `${nameOf(actor)} is playing`}${left === null ? '' : ` · ${left}s`}${last}`;

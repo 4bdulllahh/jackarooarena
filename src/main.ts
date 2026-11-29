@@ -48,7 +48,8 @@ board.onKill = () => sounds.clack();
 
 const muteButton = document.querySelector<HTMLButtonElement>('#mute')!;
 const showMute = () => {
-  muteButton.textContent = isMuted() ? 'Sound: off (M)' : 'Sound: on (M)';
+  muteButton.textContent = isMuted() ? 'Sound off' : 'Sound on';
+  muteButton.title = 'Mute or unmute (M)';
   muteButton.setAttribute('aria-pressed', String(isMuted()));
 };
 const toggleMute = () => {
@@ -99,7 +100,8 @@ const POSES = {
   head: { eye: new THREE.Vector3(0.22, 0.96, -0.72), target: new THREE.Vector3(0, 0.9, -1.25) }, // close-up of the player opposite
 };
 const startPose = params.get('cam');
-let pose: keyof typeof POSES = startPose === 'overview' || startPose === 'top' || startPose === 'head' ? startPose : 'seat';
+let pose: keyof typeof POSES =
+  startPose === 'overview' || startPose === 'top' || startPose === 'head' ? startPose : 'seat';
 const eye = POSES[pose].eye.clone();
 const target = POSES[pose].target.clone();
 players.setTopView(pose === 'top');

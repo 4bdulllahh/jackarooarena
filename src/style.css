@@ -1,3 +1,45 @@
+/* The in-game HUD: calm, warm panels that sit over the majlis without competing with it.
+   Dark date-wood glass, cream text, brass for whatever needs you now. */
+
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('/fonts/rubik-latin.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Rubik';
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url('/fonts/rubik-latin-ext.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --ink: #1a0f08;
+  --panel: rgb(30 18 10 / 0.72);
+  --panel-strong: rgb(30 18 10 / 0.88);
+  --edge: rgb(240 210 160 / 0.16);
+  --cream: #f6ead6;
+  --muted: #cdb796;
+  --brass: #e0ad4f;
+  --brass-deep: #b8862f;
+  --radius: 14px;
+  --shadow: 0 10px 30px -12px rgb(0 0 0 / 0.6), 0 2px 6px -2px rgb(0 0 0 / 0.4);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --red: #e2574f;
+  --blue: #5d8fe6;
+  --yellow: #e8c04a;
+  --green: #4fb877;
+}
+
 /* Elements styled with display: flex still have to disappear when hidden. */
 [hidden] {
   display: none !important;
@@ -8,9 +50,16 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #1a0f08;
-  color: #f3e2c4;
-  font-family: system-ui, sans-serif;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--brass);
+  color: var(--ink);
 }
 
 #scene {
@@ -19,11 +68,39 @@ body {
   height: 100%;
 }
 
-#status {
-  position: fixed;
-  left: 1rem;
-  bottom: 1rem;
-  margin: 0;
+/* Every HUD control: one rounded, warm button. */
+button {
+  font: inherit;
+  color: var(--cream);
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  backdrop-filter: blur(10px); /* keeps text readable over the busy 3D room behind it */
+  box-shadow: var(--shadow);
+  transition:
+    background 0.25s var(--ease),
+    border-color 0.25s var(--ease),
+    transform 0.25s var(--ease),
+    color 0.25s var(--ease);
+}
+button:hover {
+  background: var(--panel-strong);
+  border-color: rgb(224 173 79 / 0.55);
+  transform: translateY(-1px);
+}
+button:active {
+  transform: translateY(0) scale(0.98);
+}
+button:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  transform: none;
 }
 
 /* The menu form is drawn on the phone's screen; the real controls stay in the page, unseen. */
@@ -38,118 +115,193 @@ body {
   white-space: nowrap;
 }
 
+/* Turn bar, top centre. Brass when it is your move; a big card when the game is won. */
 #game {
   position: fixed;
   top: 1rem;
   left: 50%;
-  transform: translateX(-50%);
+  translate: -50% 0;
   display: flex;
-  gap: 0.6rem;
+  gap: 0.75rem;
   align-items: center;
-  padding: 0.3rem 0.8rem;
-  background: #1a0f08dd;
-  border-radius: 0.3rem;
+  padding: 0.55rem 0.6rem 0.55rem 1.1rem;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shadow);
+  animation: drop-in 0.6s var(--ease);
+  transition:
+    border-color 0.4s var(--ease),
+    box-shadow 0.4s var(--ease),
+    padding 0.4s var(--ease);
+}
+#game::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--seat, var(--muted));
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 0.25);
+}
+#game[data-state='mine'] {
+  border-color: var(--brass);
+  box-shadow:
+    var(--shadow),
+    0 0 24px -6px rgb(224 173 79 / 0.55);
+}
+#game[data-state='mine'] #turn {
+  color: #fff3dc;
+  font-weight: 500;
+}
+#game[data-state='won'],
+#game[data-state='lost'] {
+  top: 30%;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.6rem 2.4rem;
+  border-radius: calc(var(--radius) * 1.6);
+  background: var(--panel-strong);
+  animation: rise 0.8s var(--ease);
+}
+#game[data-state='won']::before,
+#game[data-state='lost']::before {
+  display: none;
+}
+#game[data-state='won'] #turn,
+#game[data-state='lost'] #turn {
+  font-size: 1.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+#game[data-state='won'] #turn {
+  color: var(--brass);
 }
 
 #turn {
   margin: 0;
+  padding-right: 0.5rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
+#rematch {
+  background: var(--brass);
+  color: var(--ink);
+  border-color: var(--brass);
+  font-weight: 600;
+  padding: 0.6rem 1.6rem;
+}
+#rematch:hover {
+  background: #edc06a;
+}
+
+/* Your options for the chosen card, bottom right, sliding in one after another. */
 #choices {
   position: fixed;
-  right: 1.5rem;
-  bottom: 3rem;
+  right: 1.25rem;
+  bottom: 3.5rem;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.3rem;
-  max-height: 60vh;
+  gap: 0.4rem;
+  max-height: 55vh;
   overflow: auto;
+  padding: 0.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brass-deep) transparent;
 }
-
 #choices button {
-  padding: 0.35rem 0.7rem;
-  background: #1a0f08dd;
-  color: #f3e2c4;
-  border: 1px solid #d9a441;
-  border-radius: 0.3rem;
-  font: inherit;
-  cursor: pointer;
+  border-radius: var(--radius);
+  text-align: right;
+  animation: slide-in 0.45s var(--ease) backwards;
+}
+#choices button:nth-child(2) {
+  animation-delay: 40ms;
+}
+#choices button:nth-child(3) {
+  animation-delay: 80ms;
+}
+#choices button:nth-child(n + 4) {
+  animation-delay: 120ms;
 }
 
-#disclaimer {
-  position: fixed;
-  right: 1rem;
-  bottom: 0.75rem;
-  font-size: 0.75rem;
-  opacity: 0.7;
-}
-
-#mute {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  padding: 0.35rem 0.7rem;
-  background: #1a0f08dd;
-  color: #f3e2c4;
-  border: 1px solid #d9a441;
-  border-radius: 0.3rem;
-  font: inherit;
-  cursor: pointer;
-}
-
+/* Sound and taunt, top right. */
+#mute,
 #taunt {
   position: fixed;
-  top: 3.6rem;
   right: 1rem;
+  font-size: 0.9rem;
+}
+#mute {
+  top: 1rem;
+}
+#taunt {
+  top: 3.8rem;
 }
 
 #taunts {
   position: fixed;
-  top: 6.2rem;
+  top: 6.8rem;
   right: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  align-items: flex-end;
+  gap: 0.35rem;
 }
-
-#mute,
-#taunt,
-#rematch,
 #taunts button {
-  padding: 0.35rem 0.7rem;
-  background: #1a0f08dd;
-  color: #f3e2c4;
-  border: 1px solid #d9a441;
-  border-radius: 0.3rem;
-  font: inherit;
-  cursor: pointer;
+  animation: slide-in 0.4s var(--ease) backwards;
+}
+#taunts button:nth-child(2) {
+  animation-delay: 30ms;
+}
+#taunts button:nth-child(3) {
+  animation-delay: 60ms;
+}
+#taunts button:nth-child(n + 4) {
+  animation-delay: 90ms;
 }
 
+/* A taunt: a cream speech bubble with a tail, over the speaker's head. */
 .bubble {
   position: fixed;
   transform: translate(-50%, -100%);
-  padding: 0.4rem 0.8rem;
-  background: #f4ead6;
-  color: #1b1410;
-  border: 2px solid #1b1410;
-  border-radius: 1rem;
-  font-weight: bold;
+  padding: 0.5rem 1rem;
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 1.2rem;
+  font-weight: 600;
+  box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.6);
   pointer-events: none;
   white-space: nowrap;
-  animation: pop 0.2s ease-out;
+  animation: pop 0.45s var(--ease);
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  background: var(--cream);
+  transform: translateX(-50%) rotate(45deg);
+  border-radius: 2px;
 }
 
-@keyframes pop {
-  from {
-    transform: translate(-50%, -100%) scale(0.6);
-  }
+#status,
+#disclaimer {
+  position: fixed;
+  bottom: 0.8rem;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+  opacity: 0.8;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .bubble {
-    animation: none;
-  }
+#status {
+  left: 1rem;
+}
+#disclaimer {
+  right: 1rem;
 }
 
 #fps {
@@ -159,4 +311,39 @@ body {
   margin: 0;
   font-size: 0.75rem;
   opacity: 0.7;
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    translate: -50% -12px;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    scale: 0.92;
+    filter: blur(6px);
+  }
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    translate: 14px 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -80%) scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

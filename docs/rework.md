@@ -22,6 +22,11 @@ how things move (marbles, cards, hands). Edit this file freely: it is the wish l
 | R1 | Marbles clockwise, turns to the right; X-shaped track layout (`src/scene/layout.ts`), shown on the 2D debug board and the 3D board | S | done |
 | R2 | 3D board look: dark wood, light edge, drilled holes, engraved numbers, start rings, curved base slots, card well; CRT filter out, bloom down | M | done |
 | R3 | Cards in play: fan higher, hover pops a card out with a glow, click plays it (one-option cards at once), played cards fly into the well and pile up (`src/scene/pile.ts`) | M | done |
+| R5 | Fixes: no plays while marbles move (`src/domain/timing.ts`), your hands stay on the table when seated | S | done |
+| E | Play with bots (Easy, Medium, Hard) on the phone menu, bots think 0.9 to 2.5 s after the table settles, online too | M | done |
+| C4 | Hands: sculpted palm, three-bone fingers, nails, wrist, white sleeve; right hand reaches out on every throw | M | done |
+| F | Heads: one sculpted faceless head (skull, cheekbones, brow, soft nose, chin), ears, neck, collar, soft-edged hair, beards and shemagh | M | done |
+| D | HUD: Rubik font, warm glass panels, brass "your turn" state, winner card, sliding choices and taunts, speech bubbles with tails | M | done (phone menu is K, still to do) |
 | R4 | Card faces: cream paper, gold Arabic frame, serif corner index, gold star medallion with the suit or face letter. Backs: Sadu weave with a star medallion | M | done |
 
 ## Decided so far
