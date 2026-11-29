@@ -281,7 +281,7 @@ function bone(r0: number, r1: number, length: number, mat: THREE.Material): THRE
  * and a white sleeve cuff. Fingers point +y and bend by `curl` (positive toward +z, in front of
  * the palm; negative behind it). Faces +z (palm side) for a right hand held up.
  */
-export function hand(skin: string, left: boolean, curl = -0.9): THREE.Group {
+export function hand(skin: string, left: boolean, curl = -0.9, sleeve = true): THREE.Group {
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.55 });
   const nailMat = new THREE.MeshStandardMaterial({
@@ -313,7 +313,8 @@ export function hand(skin: string, left: boolean, curl = -0.9): THREE.Group {
   const cuffEnd = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.003, 8, 24), sleeveMaterial);
   cuffEnd.rotation.x = Math.PI / 2;
   cuffEnd.position.y = -0.06;
-  group.add(wrist, cuff, cuffEnd);
+  group.add(wrist);
+  if (sleeve) group.add(cuff, cuffEnd); // left off right next to the camera, where it fills the view
 
   // Fingers, index to little: lengths of the three bones, thickness, and a slight fan.
   const fingers = [

@@ -16,10 +16,11 @@ const SCREEN_H = (SCREEN_W * SCREEN.h) / SCREEN.w;
 const TOP = 15; // below the status bar
 const GAP = 3;
 
-export type RowKind = 'title' | 'control' | 'text' | 'para';
-const HEIGHT: Record<RowKind, number> = { title: 22, control: 18, text: 13, para: 0 };
+export type RowKind = 'logo' | 'title' | 'control' | 'text' | 'para';
+const HEIGHT: Record<RowKind, number> = { logo: 50, title: 22, control: 18, text: 13, para: 0 };
 const LINE = 10; // paragraph line height
-const PARA_FONT = '8px system-ui, sans-serif';
+const FONT = 'Rubik, system-ui, sans-serif';
+const PARA_FONT = `8px ${FONT}`;
 
 /** Where each row sits on the screen, top to bottom. Paragraphs are as tall as their lines. */
 export function layout(rows: { kind: RowKind; lines?: number }[]): { y: number; h: number }[] {
@@ -109,7 +110,7 @@ export class Phone {
     );
     this.screen.position.z = 0.0036;
     // Held from the bottom left corner, fingers curling up behind the phone.
-    const left = hand(skin, true, -1.1);
+    const left = hand(skin, true, -1.1, false);
     left.scale.setScalar(0.8);
     left.position.set(-SCREEN_W / 2 + 0.002, -SCREEN_H / 2 + 0.004, -0.009);
     left.rotation.z = -0.6;
@@ -120,7 +121,7 @@ export class Phone {
 
     // Right hand holding an istikana from the side, like you would: palm facing the glass,
     // fingers pointing away and wrapping round it, the glass to the left of the hand.
-    const right = hand(skin, false, 1.2);
+    const right = hand(skin, false, 1.2, false);
     right.rotation.set(-Math.PI / 2, 0, Math.PI / 2, 'ZYX');
     this.glass = istikana();
     this.glass.position.set(-0.03, -0.03, -0.022);
@@ -132,6 +133,8 @@ export class Phone {
     camera.add(this.group);
 
     const redraw = () => (this.dirty = true);
+    logoImage(redraw);
+    void document.fonts?.load(`500 9px ${FONT}`).then(redraw);
     new MutationObserver(redraw).observe(root, {
       subtree: true,
       childList: true,
@@ -239,14 +242,29 @@ export class Phone {
     const g = this.g;
     g.setTransform(RES, 0, 0, RES, 0, 0);
     const { w, h } = SCREEN;
-    g.fillStyle = '#1d130d';
+    // Wallpaper: warm dusk gradient with a faint brass star, like a home screen.
+    const sky = g.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#3a2213');
+    sky.addColorStop(1, '#120a05');
+    g.fillStyle = sky;
     g.fillRect(0, 0, w, h);
-    g.fillStyle = '#2b1a10';
-    g.fillRect(0, h / 2, w, h / 2);
+    g.strokeStyle = 'rgb(224 173 79 / 0.07)';
+    g.lineWidth = 1;
+    for (const turn of [0, Math.PI / 4]) {
+      g.save();
+      g.translate(w / 2, h * 0.62);
+      g.rotate(turn);
+      g.strokeRect(-34, -34, 68, 68);
+      g.restore();
+    }
+    g.fillStyle = 'rgb(246 234 214 / 0.5)'; // home indicator
+    g.beginPath();
+    g.roundRect(w / 2 - 16, h - 5, 32, 2, 1);
+    g.fill();
 
     // Status bar: clock and battery.
     g.fillStyle = CREAM;
-    g.font = 'bold 7px system-ui, sans-serif';
+    g.font = `600 7px ${FONT}`;
     g.textBaseline = 'middle';
     g.textAlign = 'left';
     g.fillText(new Date().toTimeString().slice(0, 5), 5, 7);
@@ -255,7 +273,7 @@ export class Phone {
 
     const els = this.visibleRows();
     const kinds = els.map((el): RowKind =>
-      el.dataset.row === 'title' || el.dataset.row === 'para'
+      el.dataset.row === 'title' || el.dataset.row === 'para' || el.dataset.row === 'logo'
         ? el.dataset.row
         : el instanceof HTMLButtonElement || el instanceof HTMLInputElement || el.dataset.seat !== undefined
           ? 'control'
@@ -272,8 +290,12 @@ export class Phone {
       const focused = document.activeElement === el;
       const x = 6;
       const rw = w - 12;
+      if (kind === 'logo') {
+        if (logo?.complete && logo.naturalWidth) g.drawImage(logo, w / 2 - rh / 2, y, rh, rh);
+        continue;
+      }
       if (kind === 'title') {
-        g.font = 'bold 13px system-ui, sans-serif';
+        g.font = `600 13px ${FONT}`;
         g.textAlign = 'center';
         g.fillStyle = GOLD;
         g.fillText(text, w / 2, y + rh / 2, rw);
@@ -287,7 +309,7 @@ export class Phone {
         continue;
       }
       if (kind === 'text') {
-        g.font = '8px system-ui, sans-serif';
+        g.font = `8px ${FONT}`;
         g.textAlign = 'center';
         g.fillStyle = el.getAttribute('role') === 'alert' ? '#ffb38a' : '#c9b597';
         g.fillText(text, w / 2, y + rh / 2, rw);
@@ -298,7 +320,7 @@ export class Phone {
       let left = x + 5;
       if (isSlider(el)) {
         box(g, x, y, rw, rh, GOLD, focused ? '#4e321f' : '#3a2417', focused ? 2 : 1);
-        g.font = 'bold 9px system-ui, sans-serif';
+        g.font = `500 9px ${FONT}`;
         g.textAlign = 'left';
         g.fillStyle = CREAM;
         g.fillText(el.dataset.label ?? '', left, y + rh / 2, BAR.from - left - 3);
@@ -313,7 +335,7 @@ export class Phone {
       }
       if (el instanceof HTMLInputElement) {
         box(g, x, y, rw, rh, focused ? GOLD : '#8a6a3a', '#f4ead6', focused ? 2 : 1);
-        g.font = 'bold 9px system-ui, sans-serif';
+        g.font = `500 9px ${FONT}`;
         g.textAlign = 'left';
         g.fillStyle = text ? '#1b1410' : '#8a7a68';
         g.fillText(text || el.placeholder, left, y + rh / 2, rw - 10);
@@ -332,7 +354,7 @@ export class Phone {
         g.fillRect(left, y + rh / 2 - 3, 6, 6);
         left += 10;
       }
-      g.font = 'bold 9px system-ui, sans-serif';
+      g.font = `500 9px ${FONT}`;
       g.fillStyle = focused ? '#1a0f08' : disabled && seat === undefined ? '#857360' : CREAM;
       if (seat === undefined) {
         g.textAlign = 'center';
@@ -358,7 +380,7 @@ function usable(el: HTMLElement): boolean {
   return el instanceof HTMLInputElement || (el instanceof HTMLButtonElement && !el.disabled);
 }
 
-/** A filled box with a crisp border made of whole pixels. */
+/** A filled pill with a border: buttons and fields are fully round at the ends. */
 function box(
   g: CanvasRenderingContext2D,
   x: number,
@@ -370,7 +392,22 @@ function box(
   width: number,
 ): void {
   g.fillStyle = border;
-  g.fillRect(x, y, w, h);
+  g.beginPath();
+  g.roundRect(x, y, w, h, h / 2);
+  g.fill();
   g.fillStyle = fill;
-  g.fillRect(x + width, y + width, w - width * 2, h - width * 2);
+  g.beginPath();
+  g.roundRect(x + width, y + width, w - width * 2, h - width * 2, h / 2 - width);
+  g.fill();
+}
+
+// Made on first use: tests import this file without a browser.
+let logo: HTMLImageElement | null = null;
+function logoImage(onLoad: () => void): HTMLImageElement {
+  if (!logo) {
+    logo = new Image();
+    logo.src = '/logo.svg';
+  }
+  logo.addEventListener('load', onLoad, { once: true });
+  return logo;
 }

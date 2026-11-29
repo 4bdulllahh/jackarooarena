@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { SCREEN, layout } from './phone';
 
 describe('phone layout', () => {
+  it('fits the home screen: logo and five buttons', () => {
+    const rows = layout([
+      { kind: 'logo' },
+      ...Array.from({ length: 5 }, () => ({ kind: 'control' as const })),
+    ]);
+    expect(rows.at(-1)!.y + rows.at(-1)!.h).toBeLessThanOrEqual(SCREEN.h - 6); // clear of the home indicator
+  });
+
   it('fits the fullest screen (the room: title, copy link, 4 seats, start, message)', () => {
     const kinds = [
       'title',

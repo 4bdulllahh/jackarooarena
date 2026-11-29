@@ -28,6 +28,7 @@ how things move (marbles, cards, hands). Edit this file freely: it is the wish l
 | F | Heads: one sculpted faceless head (skull, cheekbones, brow, soft nose, chin), ears, neck, collar, soft-edged hair, beards and shemagh | M | done |
 | D | HUD: Rubik font, warm glass panels, brass "your turn" state, winner card, sliding choices and taunts, speech bubbles with tails | M | done (phone menu is K, still to do) |
 | J | Free look: side edges of the screen turn your head, the top edge looks up, the middle stays still; cards rest low and lift when the mouse is in the bottom quarter | S | done |
+| K | Phone: logo on the home screen, warm wallpaper with a brass star, pill buttons and fields, Rubik font, home indicator | S | done |
 | R4 | Card faces: cream paper, gold Arabic frame, serif corner index, gold star medallion with the suit or face letter. Backs: Sadu weave with a star medallion | M | done |
 
 ## Decided so far

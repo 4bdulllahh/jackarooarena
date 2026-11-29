@@ -53,7 +53,7 @@ export function startLobbyUi(
   const codeFromUrl = location.pathname.slice(1).toUpperCase();
   root.innerHTML = `
     <section id="home">
-      <h1 data-row="title">JackarooArena</h1>
+      <h1 data-row="logo">JackarooArena</h1>
       <button type="button" data-row data-go="entry" id="go-play">Play online</button>
       <button type="button" data-row data-go="bots" id="go-bots">Play with bots</button>
       <button type="button" data-row disabled id="chaos">Chaos (coming soon)</button>
