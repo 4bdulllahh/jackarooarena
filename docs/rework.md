@@ -22,7 +22,7 @@ how things move (marbles, cards, hands). Edit this file freely: it is the wish l
 | R1 | Marbles clockwise, turns to the right; X-shaped track layout (`src/scene/layout.ts`), shown on the 2D debug board and the 3D board | S | done |
 | R2 | 3D board look: dark wood, light edge, drilled holes, engraved numbers, start rings, curved base slots, card well; CRT filter out, bloom down | M | done |
 | R3 | Cards in play: fan higher, hover pops a card out with a glow, click plays it (one-option cards at once), played cards fly into the well and pile up (`src/scene/pile.ts`) | M | done |
-| R4 | Card faces and backs, own unique design | M | next, needs the user's choices |
+| R4 | Card faces: cream paper, gold Arabic frame, serif corner index, gold star medallion with the suit or face letter. Backs: Sadu weave with a star medallion | M | done |
 
 ## Decided so far
 
@@ -73,7 +73,7 @@ destinations, blob shadows on Low.
 face down, click or 1-9 to pick, active player lifts their cards, side panel of buttons.
 
 **Wanted:**
-- **C1-C2 Faces and backs:** to decide.
+- **C1-C2 Faces and backs:** Arabic-ornate faces and Sadu weave backs (R4).
 - **C3 Hand position:** the fan a little higher.
 - **C4 Hands:** full rework, natural and higher poly, because hands will animate (for example
   the other hand throwing a card into the middle).

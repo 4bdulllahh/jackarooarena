@@ -263,36 +263,114 @@ export function istikana(): THREE.Group {
 }
 
 const cardTextures = new Map<Card | 'back', THREE.CanvasTexture>();
+const GOLD = '#b8862f';
 
+/** An eight-point star (two squares) around (x, y). */
+function star(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  for (const turn of [0, Math.PI / 4]) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(turn);
+    g.strokeRect(-r, -r, r * 2, r * 2);
+    g.restore();
+  }
+}
+
+/** Sadu weave bands: red, black, cream and orange rows with rows of little triangles. */
+function sadu(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  const rows = ['#9c1c1c', '#1b1410', '#e9dcc0', '#9c1c1c', '#d18a2c', '#1b1410', '#e9dcc0', '#9c1c1c'];
+  const band = h / 16;
+  for (let i = 0; i < 16; i++) {
+    g.fillStyle = rows[i % rows.length]!;
+    g.fillRect(x, y + i * band, w, band + 0.05);
+    if (i % 4 === 1) {
+      g.fillStyle = i % 8 === 1 ? '#e9dcc0' : '#9c1c1c';
+      for (let tx = x; tx < x + w; tx += 4) {
+        g.beginPath();
+        g.moveTo(tx, y + i * band);
+        g.lineTo(tx + 2, y + (i + 1) * band);
+        g.lineTo(tx + 4, y + i * band);
+        g.fill();
+      }
+    }
+  }
+}
+
+/** Card art: cream paper with a gold Arabic-style frame; the back is a Sadu weave. 48 x 64 units. */
 export function cardTexture(card: Card | 'back'): THREE.CanvasTexture {
   const cached = cardTextures.get(card);
   if (cached) return cached;
   const canvas = document.createElement('canvas');
-  canvas.width = 48 * 4;
-  canvas.height = 64 * 4;
+  canvas.width = 48 * 6;
+  canvas.height = 64 * 6;
   const g = canvas.getContext('2d')!;
-  g.scale(4, 4); // drawn in 48 x 64 units, 4x sharper
-  g.fillStyle = '#f4ead6';
+  g.scale(6, 6);
+  g.fillStyle = '#f6eddb';
   g.fillRect(0, 0, 48, 64);
+  g.lineWidth = 0.5;
   if (card === 'back') {
-    g.fillStyle = '#8e1f1f';
-    g.fillRect(3, 3, 42, 58);
-    g.fillStyle = '#d9a441';
-    for (let y = 6; y < 60; y += 6)
-      for (let x = 6 + (y % 12 === 0 ? 3 : 0); x < 44; x += 6) g.fillRect(x, y, 2, 2);
+    sadu(g, 3, 3, 42, 58);
+    g.strokeStyle = GOLD;
+    g.strokeRect(3, 3, 42, 58);
+    // A cream medallion with the game's star in the middle.
+    g.fillStyle = '#f6eddb';
+    g.beginPath();
+    g.arc(24, 32, 9, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = GOLD;
+    g.lineWidth = 0.8;
+    g.stroke();
+    star(g, 24, 32, 5);
   } else {
     const name = cardName(card);
-    g.fillStyle = isRed(card) ? '#c0221f' : '#1b1410';
-    g.font = 'bold 16px system-ui, sans-serif';
-    g.textBaseline = 'top';
-    g.fillText(name.slice(0, -1), 4, 3);
-    g.font = '28px system-ui, sans-serif';
+    const rank = name.slice(0, -1);
+    const suit = name.slice(-1);
+    const ink = isRed(card) ? '#b3261e' : '#1d1712';
+    // Gold frame: an outer line, an inner line, and little stars in the corners.
+    g.strokeStyle = GOLD;
+    g.strokeRect(2.5, 2.5, 43, 59);
+    g.lineWidth = 0.3;
+    g.strokeRect(4, 4, 40, 56);
+    for (const [x, y] of [
+      [4, 4],
+      [44, 4],
+      [4, 60],
+      [44, 60],
+    ] as const)
+      star(g, x, y, 1.2);
+    // Corner index, and the same upside down in the opposite corner.
+    for (const flip of [false, true]) {
+      g.save();
+      if (flip) {
+        g.translate(48, 64);
+        g.rotate(Math.PI);
+      }
+      g.fillStyle = ink;
+      g.textAlign = 'center';
+      g.textBaseline = 'top';
+      g.font = `bold ${rank.length > 1 ? 8 : 9}px Georgia, "Times New Roman", serif`;
+      g.fillText(rank, 9, 6.5);
+      g.font = '6px "Segoe UI Symbol", system-ui, sans-serif';
+      g.fillText(suit, 9, 15.5);
+      g.restore();
+    }
+    // Centre medallion: a gold star with the suit (or the face letter) inside.
+    g.strokeStyle = GOLD;
+    g.lineWidth = 0.6;
+    star(g, 24, 32, 9.5);
+    g.lineWidth = 0.3;
+    star(g, 24, 32, 11);
+    g.fillStyle = ink;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText(name.slice(-1), 24, 38);
+    const face = 'AJQK'.includes(rank);
+    g.font = face
+      ? 'bold 15px Georgia, "Times New Roman", serif'
+      : '17px "Segoe UI Symbol", system-ui, sans-serif';
+    g.fillText(face ? rank : suit, 24, face ? 33 : 32.5);
   }
   const tex = new THREE.CanvasTexture(canvas);
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   tex.colorSpace = THREE.SRGBColorSpace;
   cardTextures.set(card, tex);
   return tex;
