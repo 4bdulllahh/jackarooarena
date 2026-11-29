@@ -8,10 +8,10 @@ A loud, chill 4-player Jackaroo party game in the browser. Make a room, share th
 code, and sabotage your friends' marbles around the board, 2 against 2. No account and no
 download: bots fill empty seats, and the server keeps every hand hidden so nobody can cheat.
 
-**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.1.0 · **Plays in:** any modern browser
+**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.2.0 · **Plays in:** any modern browser
 
 [![Check](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml/badge.svg)](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml)
-![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-d9a441.svg)
+![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-d9a441.svg)
 
 <p align="center"><img src="docs/screenshots/table.jpg" alt="The board on a low table in the 3D majlis, with three other players and your cards" width="860" /></p>
 
