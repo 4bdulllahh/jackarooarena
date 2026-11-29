@@ -207,6 +207,7 @@ function showTaunt(from: number, id: TauntId) {
   document.body.append(el);
   bubbles.push({ el, seat: from, until: performance.now() + 2500 });
   sounds.taunt(id);
+  players.gesture(from, id);
 }
 function placeBubbles(now: number) {
   for (let i = bubbles.length - 1; i >= 0; i--) {

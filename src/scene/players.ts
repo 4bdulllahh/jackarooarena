@@ -6,6 +6,7 @@ import { type Card, cardName, isRed } from '../domain/cards';
 import { CARD_MS } from '../domain/timing';
 
 const SEAT_RADIUS = 1.25;
+const GESTURE_MS = 1400;
 const OWN_Y = -0.21; // camera space (top-down view): your cards sit low in your view
 // Seated, your hands rest in front of you on the table's edge and don't follow the camera's sway.
 const SEATED = { y: 0.636, z: 1.025, tilt: -0.586 };
@@ -603,6 +604,8 @@ interface Seat {
   cards: THREE.Group;
   right: THREE.Group; // the throwing hand
   reachAt: number; // when it last reached out to throw a card
+  left: THREE.Group;
+  gesture: { id: string; at: number } | null; // a taunt the hands are acting out
   shown: string; // what the fan currently shows, to rebuild only on change
 }
 
@@ -610,6 +613,53 @@ export interface PlayersView {
   hand: Card[];
   handSizes: number[];
   turn: number;
+}
+
+/**
+ * Taunts acted out by the hands, `t` from 0 to 1 over the gesture. Offsets are in the hands'
+ * own frame: x right, y up, z back toward the player (the head is up and behind the cards).
+ */
+function acted(s: Seat, t: number): void {
+  if (t < 0 || t > 1) {
+    s.gesture = null;
+    return;
+  }
+  const env = Math.sin(t * Math.PI) ** 0.6; // in, hold, out
+  const shake = Math.sin(t * Math.PI * 10);
+  const { left, right } = s;
+  switch (s.gesture!.id) {
+    case 'laugh': // both hands shake with laughter
+      left.position.y += shake * 0.012 * env;
+      right.position.y -= shake * 0.012 * env;
+      break;
+    case 'yalla': // the right hand waves "come on" toward the table, again and again
+      right.position.add(new THREE.Vector3(0.02, 0.06, -0.05).multiplyScalar(env));
+      right.rotation.x -= (0.6 + Math.sin(t * Math.PI * 8) * 0.5) * env;
+      break;
+    case 'facepalm': // the right hand up to the face, and stays there a moment
+      right.position.add(new THREE.Vector3(-0.08, 0.3, 0.22).multiplyScalar(env));
+      right.rotation.x += 1.3 * env;
+      break;
+    case 'khalas': // both hands sweep apart: done, finished
+      left.position.x -= 0.09 * env;
+      right.position.x += 0.09 * env;
+      left.rotation.z = 0.5 * env;
+      right.rotation.z = -0.5 * env;
+      break;
+    case 'clap': {
+      // hands meet in front, three times
+      const meet = env * (0.5 + 0.5 * Math.cos(t * Math.PI * 6));
+      left.position.add(new THREE.Vector3(0.075 * meet, 0.08 * env, -0.04 * env));
+      right.position.add(new THREE.Vector3(-0.075 * meet, 0.08 * env, -0.04 * env));
+      left.rotation.y = -1.2 * env;
+      right.rotation.y = 1.2 * env;
+      break;
+    }
+    case 'fire': // a fist pump
+      right.position.y += (0.14 + Math.abs(shake) * 0.04) * env;
+      right.rotation.x += 0.4 * env;
+      break;
+  }
 }
 
 export class Players {
@@ -641,7 +691,7 @@ export class Players {
       tray.position.set(0.62, 0.008, SEAT_RADIUS - 0.05);
       group.add(h, hands, tray);
       this.group.add(group);
-      this.seats.push({ group, head: h, hands, cards, right, reachAt: -1e9, shown: '' });
+      this.seats.push({ group, head: h, hands, cards, right, left, reachAt: -1e9, gesture: null, shown: '' });
     }
     this.setSeat(0);
   }
@@ -719,13 +769,21 @@ export class Players {
     return s.cards.getWorldPosition(new THREE.Vector3());
   }
 
+  /** Act out a taunt with the hands (ids from domain/taunts). */
+  gesture(seat: number, id: string, now = performance.now()): void {
+    this.seats[seat]!.gesture = { id, at: now };
+  }
+
   update(time: number, turn: number | null): void {
-    // A throw: the right hand sweeps toward the table and back, a quick ease out and in.
     for (const s of this.seats) {
+      // A throw: the right hand sweeps toward the table and back, a quick ease out and in.
       const t = (time - s.reachAt) / (CARD_MS * 1.5);
       const k = t >= 0 && t <= 1 ? Math.sin(t * Math.PI) ** 2 : 0;
       s.right.position.set(0.09 - 0.05 * k, -0.02 - 0.03 * k, 0.01 - 0.2 * k);
-      s.right.rotation.x = -0.7 * k;
+      s.right.rotation.set(-0.7 * k, 0, 0);
+      s.left.position.set(-0.09, -0.02, 0.01);
+      s.left.rotation.set(0, 0, 0);
+      if (s.gesture) acted(s, (time - s.gesture.at) / GESTURE_MS);
     }
     // Hovered and chosen cards slide up, forward and a little bigger, with a warm glow.
     for (const mesh of this.ownCards() as THREE.Mesh[]) {
