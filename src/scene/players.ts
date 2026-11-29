@@ -85,37 +85,127 @@ const hairMaterial = (color: string, opacity = 1) =>
     opacity,
   });
 
-/** A faceless head: skull, jaw and ears, hair or a shemagh on top, and a beard. Faces -z. */
+const HEAD_R = 0.105;
+const bump = (v: number, at: number, width: number) => Math.exp(-(((v - at) / width) ** 2));
+
+/**
+ * The head's shape, from a direction (unit vector; the face looks along -z) to a point on the
+ * skin: a long skull with the bulge at the back, cheekbones, a brow, a soft mannequin nose and a
+ * jaw that narrows to the chin. No eyes or mouth: the players stay faceless.
+ */
+function sculpt(n: THREE.Vector3, out = new THREE.Vector3()): THREE.Vector3 {
+  const front = Math.max(0, -n.z);
+  const back = Math.max(0, n.z);
+  const low = Math.max(0, -n.y - 0.1);
+  let x = n.x * 0.9;
+  let y = n.y * 1.12;
+  let z = n.z;
+  z += back * Math.max(0, n.y + 0.3) * 0.09; // back of the skull
+  x *= 1 - low * 0.38; // jaw narrows
+  if (n.z > 0) z *= 1 - low * 0.45; // under the skull into the neck
+  y -= low * front * 0.14; // chin reaches down
+  x += Math.sign(n.x) * 0.045 * bump(n.y, -0.05, 0.15) * front * Math.abs(n.x) * 2; // cheekbones
+  z -= 0.045 * bump(n.y, 0.2, 0.08) * front ** 4; // brow
+  z -= 0.1 * bump(n.x, 0, 0.07) * bump(n.y, -0.02, 0.13) * front ** 8; // nose
+  return out.set(x * HEAD_R, y * HEAD_R, z * HEAD_R);
+}
+
+const soft = (v: number) => THREE.MathUtils.smoothstep(v, 0, 1);
+
+/**
+ * A layer over part of the head (hair, beard, scarf): `amount(n)` (0..1) says how much of it grows
+ * in each direction and fades its edge out softly; `offset(n)` lifts it off the skin (a fraction of
+ * the radius), thinning toward the edge so it meets the skin.
+ */
+function shell(
+  amount: (n: THREE.Vector3) => number,
+  offset: (n: THREE.Vector3) => number,
+  mat: THREE.MeshStandardMaterial,
+): THREE.Mesh {
+  const geometry = new THREE.SphereGeometry(1, 96, 72);
+  const p = geometry.attributes.position!;
+  const n = new THREE.Vector3();
+  const alpha: number[] = [];
+  const colors: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    n.fromBufferAttribute(p, i).normalize();
+    const a = amount(n);
+    alpha.push(a);
+    colors.push(1, 1, 1, a);
+    const v = sculpt(n).multiplyScalar(1 + offset(n) * (0.4 + 0.6 * a));
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  const index = geometry.index!.array;
+  const kept: number[] = [];
+  for (let i = 0; i < index.length; i += 3)
+    if (Math.max(alpha[index[i]!]!, alpha[index[i + 1]!]!, alpha[index[i + 2]!]!) > 0.01)
+      kept.push(index[i]!, index[i + 1]!, index[i + 2]!);
+  geometry.setIndex(kept);
+  geometry.computeVertexNormals();
+  const layer = mat.clone();
+  layer.vertexColors = true;
+  layer.transparent = true;
+  return new THREE.Mesh(geometry, layer);
+}
+
+const collarMaterial = new THREE.MeshStandardMaterial({ color: '#f1ece2', roughness: 0.85 }); // a white thobe
+
+/** A faceless head: sculpted skull, ears, neck and collar, hair or a shemagh, and a beard. Faces -z. */
 function head(look: Look): THREE.Group {
   const group = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: look.skin, roughness: 0.6 });
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 24), skin);
-  skull.scale.set(0.95, 1.15, 1);
-  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.09, 24, 16), skin);
-  jaw.scale.set(0.95, 0.8, 1);
-  jaw.position.set(0, -0.055, -0.012);
-  group.add(skull, jaw);
+  const skin = new THREE.MeshStandardMaterial({ color: look.skin, roughness: 0.55 });
+  // The skin is a full shell too; it stays opaque so the layers on top sort right.
+  const face = shell(
+    () => 1,
+    () => 0,
+    skin,
+  );
+  (face.material as THREE.Material).transparent = false;
+  group.add(face);
+
   for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 10), skin);
-    ear.scale.set(0.45, 1, 0.75);
-    ear.position.set(side * 0.103, -0.005, 0.01);
+    // An ear: an outer rim with a hollow inside.
+    const ear = new THREE.Group();
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0055, 10, 24), skin);
+    rim.scale.set(0.75, 1.25, 1);
+    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 12), skin);
+    inner.scale.set(0.8, 1.3, 0.35);
+    inner.position.z = -0.002;
+    ear.add(rim, inner);
+    ear.rotation.y = side * (Math.PI / 2 - 0.35);
+    ear.position.set(side * 0.093, -0.012, 0.012);
     group.add(ear);
   }
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.05, 0.12, 32), skin);
+  neck.position.set(0, -0.13, 0.012);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.012, 12, 40), collarMaterial);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.set(0, -0.185, 0.012);
+  group.add(neck, collar);
 
   const hair = hairMaterial(look.hair);
-  const top = look.shemagh ? new THREE.MeshStandardMaterial({ map: shemaghTexture(), roughness: 0.9 }) : hair;
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.117, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2.2), top);
-  cap.scale.set(0.97, 1.17, 1.03);
-  cap.position.y = 0.012;
-  group.add(cap);
+  // Where hair grows: down to the brow at the front, the ears at the sides, the nape at the back.
+  const frontness = (n: THREE.Vector3) => THREE.MathUtils.clamp((-n.z + 0.2) / 0.9, 0, 1);
+  const ears = (n: THREE.Vector3) => soft((Math.abs(n.x) - 0.68) / 0.12) * soft((0.15 - n.y) / 0.12);
+  const hairline = (n: THREE.Vector3) =>
+    soft((n.y - THREE.MathUtils.lerp(-0.5, 0.42, frontness(n))) / 0.1) * (1 - ears(n));
   if (look.shemagh) {
+    const cloth = new THREE.MeshStandardMaterial({ map: shemaghTexture(), roughness: 0.9 });
+    group.add(
+      shell(
+        (n) => soft((n.y - THREE.MathUtils.lerp(-0.3, 0.3, frontness(n))) / 0.06),
+        () => 0.09,
+        cloth,
+      ),
+    );
     // The scarf falls in folds down the back and sides, held by a double black agal.
     const drapeGeometry = new THREE.CylinderGeometry(
-      0.122,
+      0.118,
       0.18,
       0.22,
-      48,
-      6,
+      64,
+      8,
       true,
       Math.PI * 0.2,
       Math.PI * 1.6,
@@ -123,64 +213,48 @@ function head(look: Look): THREE.Group {
     const p = drapeGeometry.attributes.position!;
     for (let i = 0; i < p.count; i++) {
       const lower = 0.5 - p.getY(i) / 0.22; // 0 at the top, 1 at the bottom
-      const fold = 1 + Math.sin(Math.atan2(p.getX(i), p.getZ(i)) * 9) * 0.07 * lower;
+      const fold = 1 + Math.sin(Math.atan2(p.getX(i), p.getZ(i)) * 11) * 0.07 * lower;
       p.setXYZ(i, p.getX(i) * fold, p.getY(i), p.getZ(i) * fold);
     }
     drapeGeometry.computeVertexNormals();
     const drape = new THREE.Mesh(
       drapeGeometry,
-      new THREE.MeshStandardMaterial({ map: top.map, roughness: 0.9, side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({ map: cloth.map, roughness: 0.9, side: THREE.DoubleSide }),
     );
     drape.rotation.y = Math.PI;
-    drape.position.y = -0.05;
+    drape.position.y = -0.06;
     group.add(drape);
     const agal = new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.5 });
-    for (const y of [0.066, 0.084]) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.107, 0.009, 8, 40), agal);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = y;
+    for (const y of [0.07, 0.088]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.106, 0.009, 12, 64), agal);
+      ring.rotation.x = Math.PI / 2 - 0.12; // tilted back a little, like it is worn
+      ring.position.set(0, y, 0.008);
       group.add(ring);
     }
-  } else {
-    // Hair down the back of the head, below the cap.
-    const back = new THREE.Mesh(
-      new THREE.SphereGeometry(0.113, 32, 12, 0, Math.PI, Math.PI * 0.35, Math.PI * 0.3),
-      hair,
-    );
-    back.scale.set(0.97, 1.15, 1.02);
-    group.add(back);
-  }
+  } else group.add(shell(hairline, (n) => 0.035 + Math.max(0, n.y) * 0.05, hair));
 
-  const moustache = (thick: number) => {
-    const m = new THREE.Mesh(new THREE.CapsuleGeometry(thick, 0.045, 4, 10), hair);
-    m.rotation.z = Math.PI / 2;
-    m.position.set(0, -0.058, -0.1);
-    group.add(m);
-  };
-  if (look.beard === 'full') {
-    const beard = new THREE.Mesh(
-      new THREE.SphereGeometry(0.1, 32, 12, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.5, Math.PI * 0.42),
+  // Beards follow the jaw: full is thick and longer at the chin, stubble is a faint shadow.
+  const jaw = (n: THREE.Vector3) =>
+    soft((-0.08 + Math.abs(n.x) * 0.25 - n.y) / 0.12) * soft((0.3 - n.z) / 0.2);
+  if (look.beard === 'full') group.add(shell(jaw, (n) => 0.03 + Math.max(0, -n.y - 0.2) * 0.35, hair));
+  else if (look.beard === 'goatee')
+    group.add(
+      shell(
+        (n) => soft((0.28 - Math.abs(n.x)) / 0.08) * soft((-0.42 - n.y) / 0.08) * soft(-n.z / 0.1),
+        (n) => 0.03 + Math.max(0, -n.y - 0.5) * 0.4,
+        hair,
+      ),
+    );
+  else group.add(shell(jaw, () => 0.012, hairMaterial(look.hair, 0.55)));
+  if (look.beard !== 'stubble') {
+    const m = new THREE.Mesh(
+      new THREE.CapsuleGeometry(look.beard === 'full' ? 0.0085 : 0.007, 0.04, 6, 16),
       hair,
     );
-    beard.rotation.y = Math.PI / 2;
-    beard.scale.set(1.05, 1.3, 1.05);
-    beard.position.set(0, -0.02, -0.012);
-    group.add(beard);
-    moustache(0.009);
-  } else if (look.beard === 'goatee') {
-    const goatee = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.065, 16), hair);
-    goatee.rotation.x = Math.PI;
-    goatee.position.set(0, -0.128, -0.075);
-    group.add(goatee);
-    moustache(0.007);
-  } else {
-    const stubble = new THREE.Mesh(
-      new THREE.SphereGeometry(0.112, 32, 12, Math.PI * 0.15, Math.PI * 0.7, Math.PI * 0.55, Math.PI * 0.35),
-      hairMaterial(look.hair, 0.5),
-    );
-    stubble.rotation.y = Math.PI / 2;
-    stubble.scale.set(1, 1.15, 1);
-    group.add(stubble);
+    m.rotation.z = Math.PI / 2;
+    const at = sculpt(new THREE.Vector3(0, -0.38, -0.92).normalize());
+    m.position.set(0, at.y, at.z - 0.004);
+    group.add(m);
   }
   return group;
 }

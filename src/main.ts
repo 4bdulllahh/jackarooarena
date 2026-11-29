@@ -89,16 +89,17 @@ function cardSounds(handSizes: number[], myTurn: boolean) {
 }
 
 // Camera poses, in your seat's frame. `V` switches between sitting and looking straight down.
-// Development only: `?cam=overview` (corner of the room), `?demo` (play seat 0 against bots
+// Development only: `?cam=overview` (corner of the room), `?cam=head` (the player opposite up close), `?demo` (play seat 0 against bots
 // locally), `?demo=auto` (bots play every seat).
 const params = new URLSearchParams(location.search);
 const POSES = {
   seat: { eye: new THREE.Vector3(0, 0.95, 1.35), target: new THREE.Vector3(0, 0.42, -0.45) },
   top: { eye: new THREE.Vector3(0, BOARD_TOP + 1.45, 0.12), target: new THREE.Vector3(0, BOARD_TOP, 0) },
   overview: { eye: new THREE.Vector3(2.6, 2.3, 2.6), target: new THREE.Vector3(-0.6, 0.9, -0.6) },
+  head: { eye: new THREE.Vector3(0.22, 0.96, -0.72), target: new THREE.Vector3(0, 0.9, -1.25) }, // close-up of the player opposite
 };
 const startPose = params.get('cam');
-let pose: keyof typeof POSES = startPose === 'overview' || startPose === 'top' ? startPose : 'seat';
+let pose: keyof typeof POSES = startPose === 'overview' || startPose === 'top' || startPose === 'head' ? startPose : 'seat';
 const eye = POSES[pose].eye.clone();
 const target = POSES[pose].target.clone();
 players.setTopView(pose === 'top');
