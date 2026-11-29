@@ -29,6 +29,7 @@ how things move (marbles, cards, hands). Edit this file freely: it is the wish l
 | D | HUD: Rubik font, warm glass panels, brass "your turn" state, winner card, sliding choices and taunts, speech bubbles with tails | M | done (phone menu is K, still to do) |
 | J | Free look: side edges of the screen turn your head, the top edge looks up, the middle stays still; cards rest low and lift when the mouse is in the bottom quarter | S | done |
 | K | Phone: logo on the home screen, warm wallpaper with a brass star, pill buttons and fields, Rubik font, home indicator | S | done |
+| G | Room detail: lit mashrabiya lattice in every centre niche, brass vases in the side niches, a dallah coffee set and a wooden incense burner with a glowing coal in the front corners | S | done (more props welcome) |
 | R4 | Card faces: cream paper, gold Arabic frame, serif corner index, gold star medallion with the suit or face letter. Backs: Sadu weave with a star medallion | M | done |
 
 ## Decided so far

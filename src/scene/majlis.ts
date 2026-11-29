@@ -304,12 +304,218 @@ function lanterns(group: THREE.Group, lit: boolean): THREE.PointLight[] {
   return lights;
 }
 
+const lathe = (points: number[][], material: THREE.Material, segments = 32) =>
+  new THREE.Mesh(
+    new THREE.LatheGeometry(
+      points.map(([x, y]) => new THREE.Vector2(x, y)),
+      segments,
+    ),
+    material,
+  );
+
+/** A mashrabiya: a carved wooden lattice of eight-point stars, with warm light coming through. */
+function latticeTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const g = canvas.getContext('2d')!;
+  g.fillStyle = '#5a3418';
+  g.fillRect(0, 0, 256, 256);
+  g.globalCompositeOperation = 'destination-out'; // the holes
+  for (let y = 0; y < 4; y++)
+    for (let x = 0; x < 4; x++) {
+      const cx = x * 64 + 32;
+      const cy = y * 64 + 32;
+      for (const turn of [0, Math.PI / 4]) {
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(turn);
+        g.fillRect(-15, -15, 30, 30);
+        g.restore();
+      }
+    }
+  g.globalCompositeOperation = 'source-over';
+  g.strokeStyle = '#5a3418';
+  g.lineWidth = 3;
+  for (let y = 0; y < 4; y++)
+    for (let x = 0; x < 4; x++) {
+      g.beginPath();
+      g.arc(x * 64 + 32, y * 64 + 32, 9, 0, Math.PI * 2);
+      g.stroke();
+    }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 2); // stars about a hand wide
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** A brass dallah coffee pot: flared foot, round belly, tall neck, pointed lid, beak spout and handle. */
+function dallah(material: THREE.Material): THREE.Group {
+  const pot = new THREE.Group();
+  pot.add(
+    lathe(
+      [
+        [0, 0],
+        [0.07, 0],
+        [0.065, 0.012],
+        [0.05, 0.03],
+        [0.075, 0.07],
+        [0.07, 0.11],
+        [0.04, 0.14],
+        [0.03, 0.2],
+        [0.042, 0.215],
+        [0.045, 0.225],
+        [0.03, 0.25],
+        [0.008, 0.29],
+        [0.012, 0.3],
+        [0, 0.31],
+      ],
+      material,
+    ),
+  );
+  const spout = new THREE.Mesh(
+    new THREE.TubeGeometry(
+      new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.06, 0.09, 0),
+        new THREE.Vector3(0.11, 0.16, 0),
+        new THREE.Vector3(0.13, 0.24, 0),
+        new THREE.Vector3(0.17, 0.27, 0),
+      ]),
+      16,
+      0.009,
+      10,
+    ),
+    material,
+  );
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.006, 8, 24, Math.PI * 1.1), material);
+  handle.rotation.z = Math.PI / 2 + 0.2;
+  handle.position.set(-0.05, 0.15, 0);
+  pot.add(spout, handle);
+  return pot;
+}
+
+/** Coffee in one front corner, incense in the other, and brass vases in the side niches. */
+function props(group: THREE.Group) {
+  const brassMat = metal();
+  const porcelain = new THREE.MeshStandardMaterial({ color: '#f4efe6', roughness: 0.25 });
+  const gold = new THREE.MeshStandardMaterial({ color: '#d9a441', metalness: 0.9, roughness: 0.3 });
+  const half = ROOM / 2;
+
+  // Coffee: a round brass tray with a dallah and small finjan cups.
+  const coffee = new THREE.Group();
+  coffee.add(
+    lathe(
+      [
+        [0, 0],
+        [0.3, 0],
+        [0.32, 0.025],
+        [0.31, 0.03],
+        [0, 0.012],
+      ],
+      brassMat,
+      48,
+    ),
+  );
+  const pot = dallah(brassMat);
+  pot.position.set(-0.06, 0.012, 0.02);
+  pot.rotation.y = -0.6;
+  coffee.add(pot);
+  for (let i = 0; i < 4; i++) {
+    const cup = lathe(
+      [
+        [0, 0],
+        [0.016, 0],
+        [0.02, 0.006],
+        [0.027, 0.032],
+        [0.025, 0.032],
+        [0.004, 0.006],
+      ],
+      porcelain,
+      20,
+    );
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0015, 6, 20), gold);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.032;
+    cup.add(rim);
+    const a = 0.4 + i * 0.5;
+    cup.position.set(Math.cos(a) * 0.19, 0.012, Math.sin(a) * 0.19);
+    coffee.add(cup);
+  }
+  coffee.position.set(1.9, 0, -1.9);
+  group.add(coffee);
+
+  // Incense: a wooden mabkhara with brass trim and a glowing coal on top.
+  const burner = new THREE.Group();
+  const darkWood = new THREE.MeshStandardMaterial({ map: wood('#3a1e0e', 8), roughness: 0.6 });
+  burner.add(
+    lathe(
+      [
+        [0, 0],
+        [0.11, 0],
+        [0.11, 0.03],
+        [0.06, 0.06],
+        [0.05, 0.16],
+        [0.09, 0.2],
+        [0.1, 0.24],
+        [0, 0.24],
+      ],
+      darkWood,
+    ),
+  );
+  for (const y of [0.03, 0.2]) {
+    const band = new THREE.Mesh(new THREE.TorusGeometry(y < 0.1 ? 0.1 : 0.095, 0.006, 8, 32), brassMat);
+    band.rotation.x = Math.PI / 2;
+    band.position.y = y;
+    burner.add(band);
+  }
+  const coal = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 10), glowing('#ff6a2a', 1.6));
+  coal.scale.y = 0.5;
+  coal.position.y = 0.245;
+  burner.add(coal);
+  burner.position.set(-1.9, 0, -1.9);
+  group.add(burner);
+
+  // The centre niche of every wall becomes a lit mashrabiya window; the side niches hold brass vases.
+  const lattice = new THREE.MeshStandardMaterial({ map: latticeTexture(), alphaTest: 0.5, roughness: 0.7 });
+  const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb25e').multiplyScalar(1.3) });
+  const nicheShape = new THREE.ShapeGeometry(archShape(0.97, 1.76, 0.04), 24);
+  for (let side = 0; side < 4; side++) {
+    const wall = new THREE.Group();
+    wall.rotation.y = (side * Math.PI) / 2;
+    const light = new THREE.Mesh(nicheShape, glow);
+    light.position.set(0, 0.75, -half + 0.006);
+    const screen = new THREE.Mesh(nicheShape, lattice);
+    screen.position.set(0, 0.75, -half + 0.03);
+    wall.add(light, screen);
+    for (const x of [-2.2, 2.2]) {
+      const vase = lathe(
+        [
+          [0, 0],
+          [0.06, 0],
+          [0.09, 0.08],
+          [0.08, 0.16],
+          [0.035, 0.24],
+          [0.03, 0.3],
+          [0.05, 0.34],
+          [0, 0.33],
+        ],
+        brassMat,
+      );
+      vase.position.set(x, 0.79, -half + 0.12);
+      wall.add(vase);
+    }
+    group.add(wall);
+  }
+}
+
 export function buildMajlis(preset: Preset): Majlis {
   const group = new THREE.Group();
   walls(group);
   floor(group);
   seating(group);
   table(group);
+  props(group);
   const bulbs = chandelier(group);
   const glows = lanterns(group, preset.shadows > 0);
 
