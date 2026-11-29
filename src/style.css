@@ -146,9 +146,7 @@ button:disabled {
 }
 #game[data-state='mine'] {
   border-color: var(--brass);
-  box-shadow:
-    var(--shadow),
-    0 0 24px -6px rgb(224 173 79 / 0.55);
+  background: rgb(58 36 16 / 0.82); /* a warmer panel, not a glow, says it is your move */
 }
 #game[data-state='mine'] #turn {
   color: #fff3dc;
