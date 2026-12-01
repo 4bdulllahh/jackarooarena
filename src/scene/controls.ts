@@ -189,7 +189,13 @@ export class Controls {
       [...this.players.ownCards(), ...this.rings.children, ...this.board.marbleMeshes()],
       false,
     );
-    const hit = (hits.find((h) => h.object.userData.plays) ?? hits[0])?.object;
+    // Clicking a marble that sits on a target counts as clicking the target (red J swaps, kills).
+    const onTarget = (o: THREE.Object3D) =>
+      this.rings.children.find(
+        (r) => r.position.distanceTo(o.position) < 0.01 && o.userData.marble !== this.marble,
+      );
+    const first = hits[0]?.object;
+    const hit = (hits.find((h) => h.object.userData.plays)?.object ?? (first && onTarget(first))) || first;
     if (!hit) return;
     if (hit.userData.card !== undefined) return this.pickCard(hit.userData.card as Card);
     if (hit.userData.plays) {

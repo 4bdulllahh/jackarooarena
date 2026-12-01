@@ -289,27 +289,32 @@ export class Board {
   setPositions(next: readonly number[], now = performance.now()): void {
     let latest = now;
     const killed: number[] = [];
+    // A red J swap: two marbles trade holes. They float over each other instead of walking.
+    const swapped = (m: number) =>
+      next.some((to, n) => n !== m && to === this.positions[m] && next[m] === this.positions[n]);
     next.forEach((to, m) => {
       if (this.positions[m] === to) return;
       if (to === BASE) killed.push(m);
-      else latest = Math.max(latest, this.queueMove(m, to, now));
+      else latest = Math.max(latest, this.queueMove(m, to, now, swapped(m)));
     });
     for (const m of killed) this.queueMove(m, BASE, latest);
     if (killed.length) setTimeout(() => this.onKill(), latest - now);
   }
 
   /** Queue a marble's hops after `after`; returns when it lands. */
-  private queueMove(m: number, to: number, after: number): number {
-    const steps = route(this.positions[m]!, to, ownerOf(m));
+  private queueMove(m: number, to: number, after: number, swap = false): number {
+    const steps = swap ? null : route(this.positions[m]!, to, ownerOf(m));
     const queue = this.hops[m]!;
     let at = queue.at(-1)?.to ?? this.marbles[m]!.position.clone();
     let start = Math.max(after, this.ends[m]!);
     for (const pos of steps ?? [to]) {
       const target = toWorld(holeAt(pos, m));
       const duration = steps ? HOP_MS : JUMP_MS;
-      queue.push({ from: at, to: target, start, duration, height: steps ? 0.025 : 0.12 });
+      // Swapped marbles arc at different heights so they pass over each other.
+      const height = steps ? 0.025 : swap ? 0.08 + (m % 2) * 0.07 : 0.12;
+      queue.push({ from: at, to: target, start, duration: swap ? duration * 1.4 : duration, height });
       at = target;
-      start += duration;
+      start += swap ? duration * 1.4 : duration;
     }
     this.positions[m] = to;
     this.ends[m] = start;
