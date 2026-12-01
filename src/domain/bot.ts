@@ -1,4 +1,15 @@
-import { BASE, HOME, PLAYERS, type Player, TRACK, isTrack, ownerOf, sameTeam, startOf } from './board';
+import {
+  BASE,
+  HOME,
+  PLAYERS,
+  type Player,
+  TRACK,
+  isTrack,
+  marblesOf,
+  ownerOf,
+  sameTeam,
+  startOf,
+} from './board';
 import { type Card, rankOf } from './cards';
 import { type Game, type Play, applyPlay, legalPlays } from './game';
 
@@ -9,13 +20,15 @@ function progress(pos: number, owner: Player): number {
   return 10 + ((pos - startOf(owner) + TRACK) % TRACK);
 }
 
-/** The board from `player`'s team's side: our progress minus theirs. */
+/**
+ * The board from `player`'s team's side: our progress minus theirs. A team only wins with all
+ * 8 marbles home, so the player lagging behind counts extra: bots help a partner who is behind.
+ */
 function score(game: Game, player: Player): number {
   if (game.winner !== null) return game.winner === player % 2 ? 1e6 : -1e6;
-  return game.marbles.reduce((sum, pos, m) => {
-    const value = progress(pos, ownerOf(m));
-    return sum + (sameTeam(ownerOf(m), player) ? value : -value);
-  }, 0);
+  const each = PLAYERS.map((p) => marblesOf(p).reduce((sum, m) => sum + progress(game.marbles[m]!, p), 0));
+  const team = (t: number) => each[t]! + each[t + 2]! + 0.5 * Math.min(each[t]!, each[t + 2]!);
+  return team(player % 2) - team((player + 1) % 2);
 }
 
 // Cards worth keeping: exits (A, K), the flexible 5 and 7, the red specials.

@@ -34,6 +34,13 @@ test('uses a 5 to push an opponent past their home', () => {
   expect(play).toEqual({ kind: 'move', card: FIVE, marble: 12, steps: 5 });
 });
 
+test('helps a partner who is behind', () => {
+  const FIVE = cardOf(5, 'clubs');
+  // Player 0 has three marbles out; partner 2 has one, 14 holes past its start (36).
+  const play = botPlay(game([[FIVE], [], [], []], { 0: 20, 1: 30, 2: 40, 8: 50 }), 0, seeded(1));
+  expect(play).toEqual({ kind: 'move', card: FIVE, marble: 8, steps: 5 });
+});
+
 test('bots beat random players most of the time', () => {
   let botWins = 0;
   const games = 20;
