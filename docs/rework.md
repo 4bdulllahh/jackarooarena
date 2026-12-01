@@ -59,7 +59,7 @@ to the middle. Match stats: MVP, most kills, most burned, longest move, match ti
 | S12 | Name tags above players, goofy circle heads with expressive eyes and mouth, random blinks | M | done |
 | S13 | Match end: stats in a big pill, Back to start menu on the phone | M | done |
 | S14 | Bots play as a team: sometimes help the partner | S | done |
-| S15 | impeccable polish pass over every pill (natural, not AI-looking) | S | |
+| S15 | impeccable polish pass over every pill (natural, not AI-looking) | S | done |
 
 ## Decided so far
 

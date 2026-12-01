@@ -91,7 +91,7 @@ function head(color: string): { group: THREE.Group; face: Face } {
   return { group, face };
 }
 
-/** A name tag: the name on a dark pill with a dot in the player's colour. */
+/** A name tag: the name on a walnut pill with a brass edge (like the HUD) and a dot in the player's colour. */
 function nameTag(name: string, color: string): THREE.Sprite {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -100,10 +100,16 @@ function nameTag(name: string, color: string): THREE.Sprite {
   g.font = '600 52px Rubik, sans-serif';
   const w = Math.min(500, g.measureText(name).width + 100);
   const x = (512 - w) / 2;
-  g.fillStyle = 'rgba(28, 18, 12, 0.78)';
+  const walnut = g.createLinearGradient(0, 24, 0, 104);
+  walnut.addColorStop(0, '#3a2414');
+  walnut.addColorStop(1, '#24160c');
+  g.fillStyle = walnut;
+  g.strokeStyle = 'rgba(184, 134, 47, 0.75)';
+  g.lineWidth = 3;
   g.beginPath();
   g.roundRect(x, 24, w, 80, 40);
   g.fill();
+  g.stroke();
   g.fillStyle = color;
   g.beginPath();
   g.arc(x + 42, 64, 13, 0, Math.PI * 2);
