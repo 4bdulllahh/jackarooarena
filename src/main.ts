@@ -8,7 +8,7 @@ import { BOARD_TOP, Board } from './scene/board';
 import { Controls } from './scene/controls';
 import { buildMajlis, setShadows } from './scene/majlis';
 import { Phone } from './scene/phone';
-import { Players } from './scene/players';
+import { Players, cardTexture } from './scene/players';
 import { PRESETS, QUALITIES, getQuality, setQuality } from './scene/quality';
 import { Retro } from './scene/retro';
 import { Pile } from './scene/pile';
@@ -441,4 +441,5 @@ function startOffline(level: Level, auto = false) {
 if (params.has('demo')) startOffline('hard', params.get('demo') === 'auto');
 
 // Development only: reach the table from the browser console (and tools/shot.mjs `eval:` steps).
-if (import.meta.env.DEV) Object.assign(window, { dev: { board, controls, players, phone, pile, ui } });
+if (import.meta.env.DEV)
+  Object.assign(window, { dev: { board, controls, players, phone, pile, ui, cardTexture } });

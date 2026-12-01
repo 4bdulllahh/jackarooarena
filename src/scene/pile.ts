@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import type { Card } from '../domain/cards';
 import { CARD_MS } from '../domain/timing';
 import { BOARD_RADIUS, BOARD_TOP, WELL } from './board';
-import { CARD_GEOMETRY, cardTexture } from './players';
+import { CARD_GEOMETRY, cardMaterial } from './players';
 
 const KEEP = 24; // older cards underneath are dropped; nobody sees them
-const SCALE = 1.25; // table cards are a bit bigger than the ones held near the camera
+const SCALE = 1.6; // the board is about twice a real one, so its cards are too
 
 interface Flight {
   mesh: THREE.Mesh;
@@ -25,10 +25,7 @@ export class Pile {
 
   /** Throw `card` from world position `from` onto the pile. */
   throw(card: Card, from: THREE.Vector3, now = performance.now()): void {
-    const mesh = new THREE.Mesh(
-      CARD_GEOMETRY,
-      new THREE.MeshStandardMaterial({ map: cardTexture(card), roughness: 0.8 }),
-    );
+    const mesh = new THREE.Mesh(CARD_GEOMETRY, cardMaterial(card));
     mesh.scale.setScalar(SCALE);
     const spread = WELL * BOARD_RADIUS * 0.25;
     const to = new THREE.Vector3(
