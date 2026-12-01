@@ -1,13 +1,13 @@
-// Playing with the mouse in 3D: hover a card and it pops out of the hand; click it. A card with
-// only one possible play is played at once. Otherwise the marbles it can move glow, click a marble,
-// glowing rings show where it can go, click a ring to play. A small panel lists the same
-// choices as buttons, so everything also works by keyboard (number keys pick a card).
+// Playing with the mouse in 3D. Hover a card and it pops out of the hand; click it. A card with
+// one possible play is played at once. A card that can do different things (a red 10: Move or
+// Burn) shows those as pills at the bottom centre. Choosing a move turns the camera top-down:
+// the marbles that can go glow, click one, rings show where it can land, click a ring to play.
+// After the move the camera goes back to your seat. Number keys pick a card, Esc cancels.
 import * as THREE from 'three';
 import { BASE, HOME, type Player, marblesOf, partnerOf } from '../domain/board';
-import { type Card, cardName, rankOf } from '../domain/cards';
+import { type Card, rankOf } from '../domain/cards';
 import type { Play } from '../domain/game';
 import { exitMarble, fiveEntersHome, kingMove, moveMarble } from '../domain/move';
-import { describePlay } from '../debug/board2d';
 import { type Board, holeWorld } from './board';
 import type { Players } from './players';
 
@@ -40,13 +40,43 @@ export function landing(
   }
 }
 
+/** The pill label for each kind of play (a red 10 offers Move and Burn). */
+const LABEL: Record<Play['kind'], string> = {
+  exit: 'Bring out',
+  move: 'Move',
+  king: 'Move',
+  split: 'Move',
+  swap: 'Swap',
+  burnNext: 'Burn',
+  pickNext: 'Pick a card',
+  burn: 'Burn',
+  pickBurn: 'Burn',
+};
+
+/** A card's plays grouped by what they do, in the order they first appear. */
+export function optionGroups(plays: readonly Play[]): Map<string, Play[]> {
+  const groups = new Map<string, Play[]>();
+  for (const p of plays) groups.set(LABEL[p.kind], [...(groups.get(LABEL[p.kind]) ?? []), p]);
+  return groups;
+}
+
+/** Where the second marble of a 7 split lands. */
+export function splitLanding(marbles: readonly number[], play: Play): { marble: number; pos: number } | null {
+  if (play.kind !== 'split') return null;
+  const half = moveMarble(marbles, play.a.marble, play.a.steps);
+  const after = half && moveMarble(half, play.b.marble, play.b.steps);
+  return after ? { marble: play.b.marble, pos: after[play.b.marble]! } : null;
+}
+
 export class Controls {
   private plays: Play[] = [];
   private marbles: number[] = [];
   private me: Player = 0;
   private card: Card | null = null;
+  /** The plays still in the running once a pill is chosen (narrowed to a 7's first half later). */
+  private open: Play[] = [];
+  private secondHalf = false; // a 7 split: picking the second marble
   private marble: number | null = null;
-  private narrowed: Play[] | null = null; // a ring with several plays (7 splits) narrows the panel to them
   private rings = new THREE.Group();
   private raycaster = new THREE.Raycaster();
   // A filled disc, not a thin ring, so a click anywhere on the hole hits it.
@@ -57,13 +87,15 @@ export class Controls {
     opacity: 0.6,
     depthTest: false,
   });
+  /** True while you pick a marble on the board (main turns the camera top-down). */
+  onChoosing: (choosing: boolean) => void = () => {};
 
   constructor(
     private camera: THREE.Camera,
     private canvas: HTMLCanvasElement,
     private board: Board,
     private players: Players,
-    private panel: HTMLElement,
+    private pills: HTMLElement,
     private send: (play: Play) => void,
   ) {
     board.group.add(this.rings);
@@ -85,49 +117,71 @@ export class Controls {
     this.marbles = marbles;
     this.me = me;
     this.plays = plays;
-    this.reset();
+    this.reset(false); // after a play main waits for the marbles before turning the camera back
   }
 
-  private reset(): void {
+  private reset(toSeat = true): void {
     this.card = null;
+    this.open = [];
+    this.secondHalf = false;
     this.marble = null;
-    this.narrowed = null;
     this.players.select(null);
+    if (toSeat) this.onChoosing(false);
     this.render();
+  }
+
+  /** True from choosing a move until the play is sent and the server answers. */
+  get choosing(): boolean {
+    return this.open.length > 0;
+  }
+
+  private play(play: Play): void {
+    if (!this.board.moving) this.send(play);
   }
 
   private pickCard(card: Card): void {
     if (this.card === card) return this.reset();
-    const only = this.plays.filter((p) => 'card' in p && p.card === card);
-    if (only.length === 1) return this.send(only[0]!);
+    const plays = this.plays.filter((p) => 'card' in p && p.card === card);
+    if (plays.length === 1) return this.play(plays[0]!);
     this.card = card;
-    this.marble = null;
-    this.narrowed = null;
     this.players.select(card);
-    const marbles = new Set(this.cardPlays().map((p) => landing(this.marbles, this.me, p)?.marble));
-    if (marbles.size === 1) this.marble = [...marbles][0] ?? null;
+    this.open = [];
+    if (optionGroups(plays).size === 1) return this.choose(plays);
+    this.onChoosing(false);
     this.render();
   }
 
-  private cardPlays(): Play[] {
-    return this.plays.filter((p) => 'card' in p && p.card === this.card);
+  /** A pill (or a card's only kind of play) was chosen: play it, or go pick a marble on the board. */
+  private choose(plays: Play[]): void {
+    if (plays.length === 1) return this.play(plays[0]!);
+    this.open = plays;
+    this.secondHalf = false;
+    this.marble = this.onlyMarble();
+    this.onChoosing(true);
+    this.render();
   }
 
-  /** Plays shown in the panel: the card's plays, narrowed to the chosen marble; or a red Q pick. */
-  private choices(): Play[] {
-    if (this.plays.length > 0 && this.plays.every((p) => p.kind === 'pickBurn')) return this.plays;
-    if (this.narrowed) return this.narrowed;
-    if (this.card === null) return [];
-    const plays = this.cardPlays();
-    if (this.marble === null) return plays;
-    return plays.filter((p) => landing(this.marbles, this.me, p)?.marble === this.marble);
+  private onlyMarble(): number | null {
+    const movable = new Set(this.open.map((p) => this.landingOf(p)?.marble));
+    return movable.size === 1 ? ([...movable][0] ?? null) : null;
+  }
+
+  private landingOf(play: Play) {
+    return this.secondHalf ? splitLanding(this.marbles, play) : landing(this.marbles, this.me, play);
+  }
+
+  /** The pills: a card's different options, or a red Q's face-down cards to pick from. */
+  private pillGroups(): Map<string, Play[]> {
+    if (this.plays.length > 0 && this.plays.every((p) => p.kind === 'pickBurn'))
+      return new Map(this.plays.map((p, i) => [`Card ${i + 1}`, [p]]));
+    if (this.card === null || this.open.length > 0) return new Map();
+    return optionGroups(this.plays.filter((p) => 'card' in p && p.card === this.card));
   }
 
   private render(): void {
-    const plays = this.choices();
     const movable = new Set<number>();
-    for (const p of this.card === null ? [] : this.cardPlays()) {
-      const land = landing(this.marbles, this.me, p);
+    for (const p of this.open) {
+      const land = this.landingOf(p);
       if (land) movable.add(land.marble);
     }
     this.board.highlight(this.marble === null ? movable : [this.marble]);
@@ -135,9 +189,9 @@ export class Controls {
     this.rings.clear();
     if (this.marble !== null) {
       const byHole = new Map<number, Play[]>();
-      for (const p of plays) {
-        const land = landing(this.marbles, this.me, p);
-        if (land) byHole.set(land.pos, [...(byHole.get(land.pos) ?? []), p]);
+      for (const p of this.open) {
+        const land = this.landingOf(p);
+        if (land?.marble === this.marble) byHole.set(land.pos, [...(byHole.get(land.pos) ?? []), p]);
       }
       for (const [pos, options] of byHole) {
         const ring = new THREE.Mesh(this.ringGeometry, this.ringMaterial);
@@ -149,13 +203,13 @@ export class Controls {
       }
     }
 
-    const label = this.card === null ? '' : `${cardName(this.card)}: `;
-    this.panel.hidden = plays.length === 0;
-    this.panel.replaceChildren(
-      ...plays.map((play) => {
+    const groups = this.pillGroups();
+    this.pills.hidden = groups.size === 0;
+    this.pills.replaceChildren(
+      ...[...groups].map(([label, plays]) => {
         const button = document.createElement('button');
-        button.textContent = describePlay(play).replace(label, '');
-        button.onclick = () => this.board.moving || this.send(play);
+        button.textContent = label;
+        button.onclick = () => this.choose(plays);
         return button;
       }),
     );
@@ -170,15 +224,22 @@ export class Controls {
     this.raycaster.setFromCamera(pointer, this.camera);
   }
 
-  /** Pop out the card under the mouse when it can be played. */
+  private canPick(marble: unknown): boolean {
+    return typeof marble === 'number' && this.open.some((p) => this.landingOf(p)?.marble === marble);
+  }
+
+  /** Pop out the card under the mouse when it can be played; a hand cursor over anything clickable. */
   private hover(event: MouseEvent): void {
     this.aim(event);
     const card = this.raycaster.intersectObjects(this.players.ownCards(), false)[0]?.object.userData.card as
       Card | undefined;
     const playable =
       card !== undefined && !this.board.moving && this.plays.some((p) => 'card' in p && p.card === card);
+    const target = this.raycaster
+      .intersectObjects([...this.rings.children, ...this.board.marbleMeshes()], false)
+      .some((h) => h.object.userData.plays || this.canPick(h.object.userData.marble));
     this.players.hover(playable ? card : null);
-    this.canvas.style.cursor = playable ? 'pointer' : '';
+    this.canvas.style.cursor = playable || target ? 'pointer' : '';
   }
 
   private click(event: MouseEvent): void {
@@ -200,18 +261,17 @@ export class Controls {
     if (hit.userData.card !== undefined) return this.pickCard(hit.userData.card as Card);
     if (hit.userData.plays) {
       const options = hit.userData.plays as Play[];
-      if (options.length === 1) return this.send(options[0]!);
-      this.narrowed = options;
+      if (options.length === 1) return this.play(options[0]!);
+      // A 7: the first marble's spot is chosen, now the second marble and where it goes.
+      this.open = options;
+      this.secondHalf = true;
+      this.marble = this.onlyMarble();
       return this.render();
     }
     const marble = hit.userData.marble as number | undefined;
-    if (marble !== undefined && this.card !== null) {
-      const ok = this.cardPlays().some((p) => landing(this.marbles, this.me, p)?.marble === marble);
-      if (ok) {
-        this.marble = marble;
-        this.narrowed = null;
-        this.render();
-      }
+    if (this.canPick(marble)) {
+      this.marble = marble!;
+      this.render();
     }
   }
 }

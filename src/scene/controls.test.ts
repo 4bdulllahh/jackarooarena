@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { HOME } from '../domain/board';
 import { cardOf } from '../domain/cards';
 import { newMarbles } from '../domain/move';
-import { landing } from './controls';
+import { landing, optionGroups } from './controls';
 
 const board = (placed: Record<number, number>) => {
   const m = newMarbles();
@@ -34,3 +34,14 @@ test('base stays base for exits when the base is empty', () =>
   expect(
     landing(board({ 0: 1, 1: 2, 2: 3, 3: 4 }), 0, { kind: 'exit', card: cardOf(1, 'clubs') }),
   ).toBeNull());
+
+test('a card offers one pill per kind of play (a red 10: Move and Burn)', () => {
+  const ten = cardOf(10, 'hearts');
+  const groups = optionGroups([
+    { kind: 'move', card: ten, marble: 0, steps: 10 },
+    { kind: 'move', card: ten, marble: 1, steps: 10 },
+    { kind: 'burnNext', card: ten },
+  ]);
+  expect([...groups.keys()]).toEqual(['Move', 'Burn']);
+  expect(groups.get('Move')).toHaveLength(2);
+});

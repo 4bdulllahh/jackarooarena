@@ -108,11 +108,20 @@ let pose: keyof typeof POSES =
 const eye = POSES[pose].eye.clone();
 const target = POSES[pose].target.clone();
 players.setTopView(pose === 'top');
+// Choosing a marble turns the camera top-down by itself; it goes back once the move has played.
+let autoTop = false;
+const viewHint = document.querySelector<HTMLElement>('#view-hint span')!;
+function setPose(next: 'seat' | 'top') {
+  if (next === pose) return;
+  pose = next;
+  players.setTopView(pose === 'top');
+  viewHint.textContent = pose === 'top' ? 'Seat view' : 'Top view';
+  sounds.whoosh();
+}
 addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.key.toLowerCase() !== 'v' || phone.shown > 0.5) return;
-  pose = pose === 'top' ? 'seat' : 'top';
-  players.setTopView(pose === 'top');
-  sounds.whoosh();
+  autoTop = false; // your own choice of view stays
+  setPose(pose === 'top' ? 'seat' : 'top');
 });
 
 // Development only: frames per second and the graphics setting, top left.
@@ -177,6 +186,10 @@ renderer.setAnimationLoop((t) => {
   look.copy(target).sub(eye).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
   look.y += pitch * look.length();
   camera.lookAt(rig.localToWorld(look.add(eye)));
+  if (autoTop && !controls.choosing && !board.moving) {
+    autoTop = false;
+    setPose('seat');
+  }
   majlis.update(t);
   board.update(t);
   pile.update(t);
@@ -250,6 +263,7 @@ addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 't') tauntMenu.hidden = !tauntMenu.hidden;
   if (e.key === 'Escape') tauntMenu.hidden = true;
 });
+const viewHintBox = document.querySelector<HTMLElement>('#view-hint')!;
 let sendPlay: (play: Play) => void = () => {};
 // Autoplay: a bot plays your turns. It turns on by hand or after you miss a turn (15 s).
 let sendAuto: (on: boolean) => void = () => {};
@@ -279,6 +293,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
   onGame: (view) => {
     if (!inGame) phone.setUp(false); // the first update of a game puts the phone away
     inGame = true;
+    viewHintBox.hidden = false;
     board.setPositions(view.marbles);
     players.setCards(view);
     showAuto(Boolean(view.auto[seat]));
@@ -292,6 +307,12 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
   onTaunt: showTaunt,
   onBots: (level) => startOffline(level),
 });
+controls.onChoosing = (choosing) => {
+  if (choosing && pose === 'seat') {
+    autoTop = true;
+    setPose('top');
+  }
+};
 sendPlay = ui.play;
 sendTaunt = ui.taunt;
 sendAuto = ui.autoplay;
@@ -361,8 +382,11 @@ function startOffline(level: Level, auto = false) {
     }
     const actor = (game.pending?.kind === 'pick' ? game.pending.by : game.turn) as Player;
     if (actor === 0 && !auto && !mine && !board.moving) {
-      if (deadline === null) [deadline, botAt] = [Date.now() + TURN_MS, 0];
-      if (Date.now() < deadline) return show();
+      if (deadline === null) {
+        [deadline, botAt] = [Date.now() + TURN_MS, 0];
+        show();
+      }
+      if (Date.now() < deadline) return;
       [mine, deadline] = [true, null]; // missed the turn: autoplay takes over until you turn it off
       show();
     }
