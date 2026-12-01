@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import { blobTexture, wood as woodTexture } from './textures';
 import { BASE, HOME, PLAYERS, type Player, TRACK, entranceOf, ownerOf, startOf } from '../domain/board';
-import { HOP_MS, JUMP_MS, SWAP_MS, isSwap } from '../domain/timing';
+import { HOP_MS, JUMP_MS, KILL_MS, SWAP_MS, isSwap } from '../domain/timing';
+
+const FLASH_MS = 500; // the white flash on a killed marble
 import { baseHole, holeAt, homeHole, trackDir, trackHole } from './layout';
 import { TABLE_HEIGHT } from './majlis';
 
@@ -289,27 +291,47 @@ export class Board {
   setPositions(next: readonly number[], now = performance.now()): void {
     let latest = now;
     const before = [...this.positions];
-    const killed: number[] = [];
+    // Hole -> the marble killed there, and when its killer lands on it.
+    const victims = new Map<number, number>();
     next.forEach((to, m) => {
-      if (this.positions[m] === to) return;
-      if (to === BASE) killed.push(m);
-      else latest = Math.max(latest, this.queueMove(m, to, now, isSwap(before, next, m)));
+      if (to === BASE && this.positions[m] !== BASE) victims.set(this.positions[m]!, m);
     });
-    for (const m of killed) this.queueMove(m, BASE, latest);
-    if (killed.length) setTimeout(() => this.onKill(), latest - now);
+    const hits = new Map<number, number>();
+    next.forEach((to, m) => {
+      if (this.positions[m] === to || to === BASE) return;
+      latest = Math.max(latest, this.queueMove(m, to, now, isSwap(before, next, m), victims, hits));
+    });
+    for (const m of victims.values()) {
+      const at = hits.get(m) ?? latest; // the killer jumped too far to match a hole: knock it off at the end
+      this.queueMove(m, BASE, at);
+      setTimeout(() => {
+        this.flashes.set(m, performance.now());
+        this.onKill();
+      }, at - now);
+    }
   }
 
   /** Queue a marble's hops after `after`; returns when it lands. */
-  private queueMove(m: number, to: number, after: number, swap = false): number {
+  private queueMove(
+    m: number,
+    to: number,
+    after: number,
+    swap = false,
+    victims = new Map<number, number>(),
+    hits = new Map<number, number>(),
+  ): number {
     const steps = swap ? null : route(this.positions[m]!, to, ownerOf(m));
     const queue = this.hops[m]!;
     let at = queue.at(-1)?.to ?? this.marbles[m]!.position.clone();
     let start = Math.max(after, this.ends[m]!);
     for (const pos of steps ?? [to]) {
       const target = toWorld(holeAt(pos, m));
-      const duration = steps ? HOP_MS : swap ? SWAP_MS : JUMP_MS;
-      // Swapped marbles arc at different heights so they pass over each other.
-      const height = steps ? 0.025 : swap ? 0.08 + (m % 2) * 0.07 : 0.12;
+      const victim = swap ? undefined : victims.get(pos);
+      // A kill is one slow, high step that lands on the victim; swapped marbles arc at
+      // different heights so they pass over each other.
+      const duration = victim !== undefined ? KILL_MS : steps ? HOP_MS : swap ? SWAP_MS : JUMP_MS;
+      const height = victim !== undefined ? 0.07 : steps ? 0.025 : swap ? 0.08 + (m % 2) * 0.07 : 0.12;
+      if (victim !== undefined) hits.set(victim, start + duration);
       queue.push({ from: at, to: target, start, duration, height });
       at = target;
       start += duration;
@@ -320,6 +342,7 @@ export class Board {
   }
 
   private lit = new Set<number>();
+  private flashes = new Map<number, number>(); // killed marble -> when the flash started
 
   /** Marble meshes, for clicking. Each has `userData.marble`. */
   marbleMeshes(): THREE.Object3D[] {
@@ -338,6 +361,12 @@ export class Board {
     const glow = 0.25 + Math.sin(now / 150) * 0.15;
     for (const m of this.lit)
       (this.marbles[m]!.material as THREE.MeshPhysicalMaterial).emissive.setRGB(glow, glow * 0.8, glow * 0.4);
+    for (const [m, start] of this.flashes) {
+      const fade = 1 - Math.min(1, (now - start) / FLASH_MS);
+      // Bright enough to catch the bloom on Medium and High.
+      (this.marbles[m]!.material as THREE.MeshPhysicalMaterial).emissive.setScalar(3 * fade * fade);
+      if (fade === 0) this.flashes.delete(m);
+    }
     this.hops.forEach((queue, m) => {
       const hop = queue[0];
       if (!hop || now < hop.start) return;

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { BASE, HOME } from './board';
-import { CARD_MS, HOP_MS, JUMP_MS, SWAP_MS, animationMs, isSwap } from './timing';
+import { CARD_MS, HOP_MS, JUMP_MS, KILL_MS, SWAP_MS, animationMs, isSwap } from './timing';
 
 const board = (moves: Record<number, number>) => Array.from({ length: 16 }, (_, m) => moves[m] ?? BASE);
 
@@ -9,8 +9,11 @@ test('a walk takes a hop per hole, backward too', () => {
   expect(animationMs(board({ 0: 2 }), board({ 0: 70 }))).toBe(4 * HOP_MS);
 });
 
-test('a kill waits for the knocked marble to fly home', () =>
-  expect(animationMs(board({ 0: 5, 4: 8 }), board({ 0: 8 }))).toBe(3 * HOP_MS + JUMP_MS));
+test('a kill slows the killing step, then waits for the knocked marble to fly home', () => {
+  expect(animationMs(board({ 0: 5, 4: 8 }), board({ 0: 8 }))).toBe(2 * HOP_MS + KILL_MS + JUMP_MS);
+  // A K killing two on the way: both steps are slow.
+  expect(animationMs(board({ 0: 5, 4: 7, 8: 9 }), board({ 0: 10 }))).toBe(3 * HOP_MS + 2 * KILL_MS + JUMP_MS);
+});
 
 test('walking into home counts the holes up to the entrance and inside', () =>
   expect(animationMs(board({ 0: 68 }), board({ 0: HOME + 1 }))).toBe(4 * HOP_MS)); // 69, 70, then home 0 and 1

@@ -145,6 +145,13 @@ export const sounds = {
     hiss(5000, 1.5, 0.03, 0.2);
     tone(vary(2900), 0.05, 0.18, 'triangle', 0.8, 0.09);
   },
+  /** A kill: a heavy thud, the glass crack of the hit, and the victim whooshing home. */
+  kill() {
+    tone(vary(95, 0.04), 0.35, 0.5, 'sine', 0.45);
+    tone(vary(190), 0.12, 0.25, 'triangle', 0.5);
+    this.clack();
+    hiss(600, 0.7, 0.45, 0.14, 2400, 0.08);
+  },
   /** A card snapped down or dealt. */
   flick(delay = 0) {
     hiss(vary(4200), 1.2, 0.06, 0.3, 1500, delay);

@@ -44,7 +44,7 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(scene, 0.04, 0.
 scene.environmentIntensity = 0.45;
 
 board.onLand = (_marble, final) => (final ? sounds.drop() : sounds.tick());
-board.onKill = () => sounds.clack();
+board.onKill = () => sounds.kill();
 
 const muteButton = document.querySelector<HTMLButtonElement>('#mute')!;
 const showMute = () => {
