@@ -3,7 +3,7 @@ import type { Player } from './domain/board';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
 import { CARD_MS, TURN_MS, thinkMs } from './domain/timing';
-import { startLobbyUi } from './lobby/ui';
+import { type GameView, startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board } from './scene/board';
 import { Controls } from './scene/controls';
 import { buildMajlis, setShadows } from './scene/majlis';
@@ -101,6 +101,7 @@ const POSES = {
   top: { eye: new THREE.Vector3(0, BOARD_TOP + 1.45, 0.12), target: new THREE.Vector3(0, BOARD_TOP, 0) },
   overview: { eye: new THREE.Vector3(2.6, 2.3, 2.6), target: new THREE.Vector3(-0.6, 0.9, -0.6) },
   head: { eye: new THREE.Vector3(0.22, 0.96, -0.72), target: new THREE.Vector3(0, 0.9, -1.25) }, // close-up of the player opposite
+  victim: { eye: new THREE.Vector3(0, 0.95, 1.2), target: new THREE.Vector3() }, // a red 10 or Q: looking at their raised hand
 };
 const startPose = params.get('cam');
 let pose: keyof typeof POSES =
@@ -111,7 +112,7 @@ players.setTopView(pose === 'top');
 // Choosing a marble turns the camera top-down by itself; it goes back once the move has played.
 let autoTop = false;
 const viewHint = document.querySelector<HTMLElement>('#view-hint span')!;
-function setPose(next: 'seat' | 'top') {
+function setPose(next: keyof typeof POSES) {
   if (next === pose) return;
   pose = next;
   players.setTopView(pose === 'top');
@@ -181,7 +182,13 @@ renderer.setAnimationLoop((t) => {
   const free = pose === 'seat' && phone.shown < 0.5 && pointer.inside;
   yaw += ((free ? -edge(pointer.x, 0.45) * 1.1 : 0) - yaw) * ease;
   pitch += ((free ? edge(Math.min(0, pointer.y), 0.6) * -0.5 : 0) - pitch) * ease;
-  const raise = pose !== 'seat' || (pointer.inside && pointer.y > 0.5) || !pointer.inside ? 1 : 0;
+  const raise =
+    players.raised === seat ||
+    (pose !== 'seat' && pose !== 'victim') ||
+    (pointer.inside && pointer.y > 0.5) ||
+    !pointer.inside
+      ? 1
+      : 0;
   cardsUp += (raise - cardsUp) * ease * 0.8;
   look.copy(target).sub(eye).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
   look.y += pitch * look.length();
@@ -264,6 +271,33 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') tauntMenu.hidden = true;
 });
 const viewHintBox = document.querySelector<HTMLElement>('#view-hint')!;
+
+// A red 10 or red Q: the victim holds their cards up, and whoever played it looks at them.
+let lastKind: Play['kind'] | null = null; // what you played last
+let watching = false;
+function burnView(view: GameView) {
+  const pending = view.pending;
+  const victim = pending?.kind === 'pick' ? pending.victim! : pending?.kind === 'mustBurn' ? view.turn : null;
+  players.raised = victim;
+  if (victim !== null) players.raisedFor = pending?.kind === 'pick' ? pending.by! : (victim + 3) % 4;
+  const mine =
+    victim !== null &&
+    victim !== seat &&
+    ((pending?.kind === 'pick' && pending.by === seat) ||
+      (pending?.kind === 'mustBurn' && lastKind === 'burnNext'));
+  if (mine) {
+    const r = (((victim - seat) % 4) + 4) % 4;
+    POSES.victim.target.set(0, 0.8, 0.65).applyAxisAngle(THREE.Object3D.DEFAULT_UP, (r * Math.PI) / 2);
+    POSES.victim.eye.copy(POSES.seat.eye).lerp(POSES.victim.target, 0.4).setY(0.95); // lean in toward them
+    autoTop = false;
+    watching = true;
+    setPose('victim');
+  } else if (watching) {
+    watching = false;
+    if (pose === 'victim') setPose('seat');
+  }
+  if (pending === null) lastKind = null;
+}
 let sendPlay: (play: Play) => void = () => {};
 // Autoplay: a bot plays your turns. It turns on by hand or after you miss a turn (15 s).
 let sendAuto: (on: boolean) => void = () => {};
@@ -280,9 +314,10 @@ function showAuto(on: boolean) {
 }
 autoButton.onclick = () => sendAuto(!autoOn);
 document.querySelector<HTMLButtonElement>('#auto-off')!.onclick = () => sendAuto(false);
-const controls = new Controls(camera, canvas, board, players, document.querySelector('#choices')!, (play) =>
-  sendPlay(play),
-);
+const controls = new Controls(camera, canvas, board, players, document.querySelector('#choices')!, (play) => {
+  lastKind = play.kind;
+  sendPlay(play);
+});
 
 const ui = startLobbyUi(document.querySelector('#lobby')!, {
   onSeat: (s) => {
@@ -297,6 +332,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     board.setPositions(view.marbles);
     players.setCards(view);
     showAuto(Boolean(view.auto[seat]));
+    burnView(view);
     controls.setState(view.marbles, seat, autoOn ? [] : view.plays);
     turn = view.winner === null ? view.turn : null;
     cardSounds(view.handSizes, view.plays.length > 0);
@@ -405,4 +441,4 @@ function startOffline(level: Level, auto = false) {
 if (params.has('demo')) startOffline('hard', params.get('demo') === 'auto');
 
 // Development only: reach the table from the browser console (and tools/shot.mjs `eval:` steps).
-if (import.meta.env.DEV) Object.assign(window, { dev: { board, controls, players, phone, pile } });
+if (import.meta.env.DEV) Object.assign(window, { dev: { board, controls, players, phone, pile, ui } });

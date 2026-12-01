@@ -17,6 +17,7 @@ export type Play =
   | { kind: 'burnNext'; card: Card } // red 10: the next player burns a card of their choice
   | { kind: 'pickNext'; card: Card } // red Q: pick one of the next player's face-down cards to burn
   | { kind: 'burn'; card: Card } // no legal play, or answering a red 10
+  | { kind: 'burnAll' } // nothing playable in a fresh hand: burn the whole hand and sit out the round
   | { kind: 'pickBurn'; index: number }; // the red Q player's blind pick
 
 export type Pending =
@@ -158,7 +159,10 @@ function options(game: Game, player: Player): Option[] {
   const burns = hand.map((card): Option => ({ play: { kind: 'burn', card }, marbles: game.marbles }));
   if (pending?.kind === 'mustBurn') return burns;
   const plays = hand.flatMap((card) => optionsFor(game, player, card));
-  return plays.length > 0 ? plays : burns;
+  if (plays.length > 0) return plays;
+  // At the start of a round (a full hand) with nothing playable, the whole hand can go at once.
+  const fresh = hand.length === DEAL_SIZES[game.deal] && hand.length > 1;
+  return fresh ? [...burns, { play: { kind: 'burnAll' }, marbles: game.marbles }] : burns;
 }
 
 /** Everything `player` may do right now. Empty when it isn't their move. */
@@ -182,6 +186,11 @@ export function applyPlay(game: Game, player: Player, play: Play, random: () => 
   }
 
   const hand = g.hands[player]!;
+  if (play.kind === 'burnAll') {
+    g.discard.push(...hand.splice(0));
+    endTurn(g, player, random);
+    return g;
+  }
   hand.splice(hand.indexOf(play.card), 1);
   g.discard.push(play.card);
   g.pending = null;

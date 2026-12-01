@@ -107,6 +107,7 @@ const LABEL: Record<Play['kind'], string> = {
   burnNext: 'Burn',
   pickNext: 'Pick a card',
   burn: 'Burn',
+  burnAll: 'Burn all',
   pickBurn: 'Burn',
 };
 
@@ -179,7 +180,8 @@ export class Controls {
       const hand = [...new Set(this.plays.map((p) => ('card' in p ? p.card : null)))].filter(
         (c) => c !== null,
       );
-      if (n >= 1 && n <= hand.length && !this.board.moving) this.pickCard(hand[n - 1]!);
+      if (this.picking && n >= 1) this.pick(n - 1);
+      else if (n >= 1 && n <= hand.length && !this.board.moving) this.pickCard(hand[n - 1]!);
       if (e.key === 'Escape') this.reset();
     });
   }
@@ -242,11 +244,26 @@ export class Controls {
     return this.secondHalf ? splitLanding(this.marbles, play) : landing(this.marbles, this.me, play);
   }
 
-  /** The pills: a card's different options, or a red Q's face-down cards to pick from. */
+  /** A red Q: you pick one of the next player's raised face-down cards. */
+  private get picking(): boolean {
+    return this.plays.length > 0 && this.plays.every((p) => p.kind === 'pickBurn');
+  }
+
+  private pick(index: number): void {
+    const play = this.plays.find((p) => p.kind === 'pickBurn' && p.index === index);
+    if (play) this.play(play);
+  }
+
+  private victimUnder(): number | undefined {
+    const hit = this.raycaster.intersectObjects(this.players.victimCards(), false)[0];
+    return hit?.object.userData.index as number | undefined;
+  }
+
+  /** The pills: a card's different options, or Burn all when a fresh hand has nothing to play. */
   private pillGroups(): Map<string, Play[]> {
-    if (this.plays.length > 0 && this.plays.every((p) => p.kind === 'pickBurn'))
-      return new Map(this.plays.map((p, i) => [`Card ${i + 1}`, [p]]));
-    if (this.card === null || this.open.length > 0) return new Map();
+    const all = this.plays.filter((p) => p.kind === 'burnAll');
+    if (this.card === null) return all.length ? new Map([['Burn all', all]]) : new Map();
+    if (this.open.length > 0) return new Map();
     return optionGroups(this.plays.filter((p) => 'card' in p && p.card === this.card));
   }
 
@@ -313,8 +330,10 @@ export class Controls {
     const target = this.raycaster
       .intersectObjects([...this.rings.children, ...this.board.marbleMeshes()], false)
       .some((h) => h.object.userData.plays || this.canPick(h.object.userData.marble));
+    const victim = this.picking ? this.victimUnder() : undefined;
     this.players.hover(playable ? card : null);
-    this.canvas.style.cursor = playable || target ? 'pointer' : '';
+    this.players.hoveredVictim = victim ?? null;
+    this.canvas.style.cursor = playable || target || victim !== undefined ? 'pointer' : '';
     this.showPath(this.targetUnder() ?? null);
   }
 
@@ -370,6 +389,11 @@ export class Controls {
   private click(event: MouseEvent): void {
     if (this.plays.length === 0 || this.board.moving) return; // wait for the last move to finish
     this.aim(event);
+    if (this.picking) {
+      const index = this.victimUnder();
+      if (index !== undefined) this.pick(index);
+      return;
+    }
     // A glowing target wins over a marble sitting on it (that's how you click a kill).
     const hits = this.raycaster.intersectObjects(
       [...this.players.ownCards(), ...this.rings.children, ...this.board.marbleMeshes()],

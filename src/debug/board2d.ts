@@ -71,6 +71,8 @@ export function describePlay(play: Play): string {
       return card + "burn one of the next player's cards";
     case 'burn':
       return card + 'burn';
+    case 'burnAll':
+      return 'burn the whole hand';
     case 'pickBurn':
       return `pick their card #${play.index + 1}`;
   }

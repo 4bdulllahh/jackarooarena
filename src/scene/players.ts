@@ -535,7 +535,7 @@ function fan(cards: (Card | 'back')[]): THREE.Group {
       new THREE.MeshStandardMaterial({ map: cardTexture(card), side: THREE.DoubleSide }),
     );
     mesh.position.set(t * spread * Math.min(1, cards.length / 4), -Math.abs(t) * 0.02, i * 0.002);
-    mesh.userData = { card, baseY: mesh.position.y, baseZ: mesh.position.z };
+    mesh.userData = { card, index: i, baseY: mesh.position.y, baseZ: mesh.position.z };
     mesh.rotation.z = -t * 0.5;
     group.add(mesh);
   });
@@ -607,6 +607,7 @@ interface Seat {
   left: THREE.Group;
   gesture: { id: string; at: number } | null; // a taunt the hands are acting out
   shown: string; // what the fan currently shows, to rebuild only on change
+  lift: number; // 0..1, how far the hand is held up to have a card burned
 }
 
 export interface PlayersView {
@@ -673,6 +674,12 @@ export class Players {
   private topView = false;
   /** Autoplay is on: your cards turn grey. */
   grey = false;
+  /** The seat holding its cards up to have one burned (red 10 or red Q), or null. */
+  raised: number | null = null;
+  /** The seat the raised hand is shown to (whoever played the red card). */
+  raisedFor = 0;
+  /** The raised card under the mouse (red Q pick), by its index in the hand. */
+  hoveredVictim: number | null = null;
 
   /** Your own hands ride on the camera, so your cards stay at the bottom of the view in every camera mode. */
   constructor(private camera: THREE.Camera) {
@@ -693,7 +700,18 @@ export class Players {
       tray.position.set(0.62, 0.008, SEAT_RADIUS - 0.05);
       group.add(h, hands, tray);
       this.group.add(group);
-      this.seats.push({ group, head: h, hands, cards, right, left, reachAt: -1e9, gesture: null, shown: '' });
+      this.seats.push({
+        group,
+        head: h,
+        hands,
+        cards,
+        right,
+        left,
+        reachAt: -1e9,
+        gesture: null,
+        shown: '',
+        lift: 0,
+      });
     }
     this.setSeat(0);
   }
@@ -754,6 +772,12 @@ export class Players {
     return this.seats[this.me]!.cards.children[0]?.children ?? [];
   }
 
+  /** The raised hand's card meshes, for a red Q pick. Each has `userData.index`. */
+  victimCards(): THREE.Object3D[] {
+    if (this.raised === null || this.raised === this.me) return [];
+    return this.seats[this.raised]!.cards.children[0]?.children ?? [];
+  }
+
   /** The chosen card stays popped out of the fan (or none). */
   select(card: Card | null): void {
     this.selected = card;
@@ -799,6 +823,13 @@ export class Players {
       material.emissive.setRGB(0.35, 0.22, 0.05).multiplyScalar(pop);
       material.color.setScalar(this.grey ? 0.45 : 1);
     }
+    // The raised hand: the card under the mouse slides up and glows.
+    for (const mesh of this.victimCards() as THREE.Mesh[]) {
+      const up = mesh.userData.index === this.hoveredVictim ? 1 : 0;
+      const pop = (mesh.userData.pop = THREE.MathUtils.lerp(mesh.userData.pop ?? 0, up, 0.25));
+      mesh.position.y = mesh.userData.baseY + pop * 0.03;
+      (mesh.material as THREE.MeshStandardMaterial).emissive.setRGB(0.35, 0.22, 0.05).multiplyScalar(pop);
+    }
     this.seats.forEach((s, i) => {
       const bob = Math.sin(time / 900 + i * 1.3) * 0.006;
       s.head.position.y = 0.92 + bob;
@@ -809,6 +840,19 @@ export class Players {
         bob * (i === this.me ? 0.3 : 1) +
         (turn === i && i !== this.me ? 0.03 : 0) -
         (i === this.me ? this.ownDrop : 0);
+      if (i === this.me) return;
+      // Holding the cards up (backs out) toward the middle so a red Q can pick one.
+      s.lift = THREE.MathUtils.lerp(s.lift, i === this.raised ? 1 : 0, 0.08);
+      s.hands.position.y += s.lift * 0.2;
+      s.hands.position.z = SEAT_RADIUS - 0.3 - s.lift * 0.3;
+      s.hands.rotation.x = -0.35 + s.lift * 0.45;
+      s.hands.scale.setScalar(1 + s.lift * 0.5);
+      // Turn the fan's backs toward the player picking: their seat, seen from this seat.
+      const r = (((this.raisedFor - i) % 4) + 4) % 4;
+      const [bx, bz] = [Math.sin((r * Math.PI) / 2) * SEAT_RADIUS, Math.cos((r * Math.PI) / 2) * SEAT_RADIUS];
+      const yaw = Math.atan2(-(bx - 0), -(bz - s.hands.position.z));
+      s.hands.rotation.order = 'YXZ';
+      s.hands.rotation.y = i === this.raised ? yaw * s.lift : 0;
     });
   }
 }

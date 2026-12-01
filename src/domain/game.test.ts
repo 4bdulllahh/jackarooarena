@@ -155,6 +155,17 @@ describe('burning', () => {
     expect(after.turn).toBe(1);
   });
 
+  test('a fresh hand with nothing playable can be burned all at once', () => {
+    const g = game([[TWO, THREE, NINE, FOUR], [NINE], [], []]);
+    expect(legalPlays(g, 0)).toContainEqual({ kind: 'burnAll' });
+    const after = play(g, 0, { kind: 'burnAll' })!;
+    expect(after.hands[0]).toEqual([]);
+    expect(after.discard).toHaveLength(4);
+    expect(after.turn).toBe(1);
+    // Not once the hand has been played from.
+    expect(legalPlays(game([[TWO, THREE], [NINE], [], []]), 0)).not.toContainEqual({ kind: 'burnAll' });
+  });
+
   test('red 10: the next player must burn, and that is their whole turn', () => {
     const g = game([[TEN_RED], [TWO, THREE], [NINE], []], { 4: 20 });
     const hit = play(g, 0, { kind: 'burnNext', card: TEN_RED })!;

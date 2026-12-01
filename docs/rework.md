@@ -50,7 +50,7 @@ to the middle. Match stats: MVP, most kills, most burned, longest move, match ti
 | S3 | Autoplay: AFK after 15 s works, manual toggle, grey cards, "Autoplay is on" + turn off | M | done (online already worked; Play with bots had no clock) |
 | S4 | Choosing: no list at the bottom right; card-level pills bottom centre (Move / Burn); auto top-down after a card, back to seat view when the turn ends; a tip that V toggles the view | M | done |
 | S5 | Path preview in the player's colour, white landing ring, red X with white outline on a kill (K: every kill on the way) | M | done |
-| S6 | Burning: Burn all at round start when nothing is playable; red Q and red 10 camera flow on the victim's raised hand | M | |
+| S6 | Burning: Burn all at round start when nothing is playable; red Q and red 10 camera flow on the victim's raised hand | M | done |
 | S7 | Card faces like the real deck (big corner rank, suit under it, framed centre with pips or face), natural sizes, bigger sharper pile cards | M | |
 | S8 | Left hand rebuilt from the photos (joints, knuckles, wrinkles), holding the fan | M | |
 | S9 | Hand behaviour: peeks bottom left (top half of cards), rises on mouse down or turn start, drops when the mouse leaves; no right hand; V leaves the hands at the seat; card reflections in top-down fixed | M | |

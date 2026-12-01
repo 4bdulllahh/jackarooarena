@@ -62,6 +62,8 @@ export function botPlay(game: Game, player: Player, random: () => number, level:
       value += sameTeam(victim, player) ? -8 : 8;
     }
     value -= 'card' in play ? keepValue(play.card) : 0;
+    // Burning the whole hand gives up the round: only when every card is worth nothing anyway.
+    if (play.kind === 'burnAll') value -= 1 + game.hands[player]!.reduce((sum, c) => sum + keepValue(c), 0);
     if (level === 'hard') value -= danger(after, player) * 1.5;
     value += random() * (level === 'hard' ? 0.5 : 12); // ties broken at random; lower levels misjudge
     if (value > bestValue) [best, bestValue] = [play, value];
