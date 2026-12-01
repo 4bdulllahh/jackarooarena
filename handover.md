@@ -157,7 +157,7 @@ browser and take a screenshot.
 | S10 | M | 31% | 33% (session reset after this; screenshots at 1 fps cost the most) |
 | S11 | S | 33% | 37% |
 | S12 | M | 37% | 40% |
-| S13 | M | 40% | ? |
+| S13 | M | 40% | 43% |
 
 ## Current state
 
