@@ -26,4 +26,4 @@
 | Taunts and procedural sounds | 0.1.0 |
 | Logo, favicon, share image | 0.1.0 |
 | Full resolution calm look (no CRT filter), rebuilt room, board, cards and hands | 0.2.0 |
-| Feedback round 1: card hand, floating played cards, path preview, red card camera flows, kills that land heavy, goofy heads with name tags, match stats, team bots, walnut and brass HUD | 0.3.0 (not released yet) |
+| Feedback round 1: card hand, floating played cards, path preview, red card camera flows, kills that land heavy, goofy heads with name tags, match stats, team bots, walnut and brass HUD | 0.3.0 |

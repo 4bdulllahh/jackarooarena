@@ -8,10 +8,10 @@ A loud, chill 4-player Jackaroo party game in the browser. Make a room, share th
 code, and sabotage your friends' marbles around the board, 2 against 2. No account and no
 download: bots fill empty seats, and the server keeps every hand hidden so nobody can cheat.
 
-**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.2.0 live, 0.3.0 in the works · **Plays in:** any modern desktop browser
+**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.3.0 · **Plays in:** any modern desktop browser
 
 [![Check](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml/badge.svg)](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml)
-![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-d9a441.svg)
+![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-d9a441.svg)
 ![Platform: web](https://img.shields.io/badge/platform-web-5d8fe6.svg)
 
 <p align="center"><img src="docs/screenshots/table.jpg" alt="The board on a low table in the 3D majlis, three round-headed players around it and your cards at the bottom" width="860" /></p>
@@ -61,7 +61,7 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 
 ## What's next
 
-- **Release 0.3.0:** everything above that's new since 0.2.0 (feedback round 1 from our playtests) goes live.
+- **Feedback round 2:** what our friends find playing 0.3.0.
 - **Music:** a calm background track to go with the room.
 - **Last move log:** a short feed of who did what, so you know who to blame.
 - **Chaos mode:** power-up cards and jokers in a dark, stormy room.
