@@ -4,12 +4,69 @@
 // the marbles that can go glow, click one, rings show where it can land, click a ring to play.
 // After the move the camera goes back to your seat. Number keys pick a card, Esc cancels.
 import * as THREE from 'three';
-import { BASE, HOME, type Player, marblesOf, partnerOf } from '../domain/board';
+import { BASE, HOME, type Player, marblesOf, ownerOf, partnerOf } from '../domain/board';
 import { type Card, rankOf } from '../domain/cards';
 import type { Play } from '../domain/game';
 import { exitMarble, fiveEntersHome, kingMove, moveMarble } from '../domain/move';
-import { type Board, holeWorld } from './board';
+import { BOARD_TOP, type Board, PLAYER_COLORS, holeWorld, route } from './board';
 import type { Players } from './players';
+
+/** Every marble's position after a play (null for plays that move no marble). */
+export function afterPlay(marbles: readonly number[], me: Player, play: Play): number[] | null {
+  const own = marblesOf(me).every((m) => marbles[m]! >= HOME) ? partnerOf(me) : me;
+  switch (play.kind) {
+    case 'move':
+      return moveMarble(
+        marbles,
+        play.marble,
+        play.steps,
+        rankOf(play.card) === 5 ? fiveEntersHome(me, play.marble) : true,
+      );
+    case 'king':
+      return kingMove(marbles, play.marble);
+    case 'split': {
+      const half = moveMarble(marbles, play.a.marble, play.a.steps);
+      return half && moveMarble(half, play.b.marble, play.b.steps);
+    }
+    case 'swap': {
+      const swapped = [...marbles];
+      [swapped[play.marble], swapped[play.target]] = [marbles[play.target]!, marbles[play.marble]!];
+      return swapped;
+    }
+    case 'exit':
+      return exitMarble(marbles, own);
+    default:
+      return null;
+  }
+}
+
+/** Marbles a play sends back to base (the red X in the preview). */
+export const killedBy = (before: readonly number[], after: readonly number[] | null): number[] =>
+  after ? before.flatMap((pos, m) => (pos !== BASE && after[m] === BASE ? [m] : [])) : [];
+
+/** A red X with a white outline, drawn once, laid over a marble that would be killed. */
+function crossTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  g.lineCap = 'round';
+  for (const [color, width] of [
+    ['#ffffff', 18],
+    ['#e02f2f', 9],
+  ] as const) {
+    g.strokeStyle = color;
+    g.lineWidth = width;
+    g.beginPath();
+    g.moveTo(14, 14);
+    g.lineTo(50, 50);
+    g.moveTo(50, 14);
+    g.lineTo(14, 50);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
 
 /** The marble a play mainly moves, and where it ends up. Null for plays without a marble. */
 export function landing(
@@ -82,11 +139,26 @@ export class Controls {
   // A filled disc, not a thin ring, so a click anywhere on the hole hits it.
   private ringGeometry = new THREE.CircleGeometry(0.026, 12);
   private ringMaterial = new THREE.MeshBasicMaterial({
-    color: '#ffe08a',
     transparent: true,
-    opacity: 0.6,
+    opacity: 0, // only there to be clicked; the white landing ring is what you see
+    depthWrite: false,
+  });
+  // The path preview: a ring in your colour on every hole the marble passes, a white ring where
+  // it lands, a red X on every marble it would kill.
+  private preview = new THREE.Group();
+  private pathGeometry = new THREE.RingGeometry(0.021, 0.028, 28).rotateX(-Math.PI / 2);
+  private landGeometry = new THREE.RingGeometry(0.019, 0.03, 28).rotateX(-Math.PI / 2);
+  private pathMaterials = PLAYER_COLORS.map(
+    (color) => new THREE.MeshBasicMaterial({ color, depthWrite: false }),
+  );
+  private landMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', depthWrite: false });
+  private crossGeometry = new THREE.PlaneGeometry(0.042, 0.042).rotateX(-Math.PI / 2);
+  private crossMaterial = new THREE.MeshBasicMaterial({
+    map: crossTexture(),
+    transparent: true,
     depthTest: false,
   });
+  private shown: THREE.Object3D | null | undefined = undefined;
   /** True while you pick a marble on the board (main turns the camera top-down). */
   onChoosing: (choosing: boolean) => void = () => {};
 
@@ -98,7 +170,7 @@ export class Controls {
     private pills: HTMLElement,
     private send: (play: Play) => void,
   ) {
-    board.group.add(this.rings);
+    board.group.add(this.rings, this.preview);
     canvas.addEventListener('click', (e) => this.click(e));
     canvas.addEventListener('pointermove', (e) => this.hover(e));
     addEventListener('keydown', (e) => {
@@ -203,6 +275,9 @@ export class Controls {
       }
     }
 
+    this.shown = undefined;
+    this.showPath(null);
+
     const groups = this.pillGroups();
     this.pills.hidden = groups.size === 0;
     this.pills.replaceChildren(
@@ -240,6 +315,56 @@ export class Controls {
       .some((h) => h.object.userData.plays || this.canPick(h.object.userData.marble));
     this.players.hover(playable ? card : null);
     this.canvas.style.cursor = playable || target ? 'pointer' : '';
+    this.showPath(this.targetUnder() ?? null);
+  }
+
+  /** The destination under the mouse: its ring, or a marble sitting on it. */
+  private targetUnder(): THREE.Object3D | undefined {
+    const hits = this.raycaster.intersectObjects(
+      [...this.rings.children, ...this.board.marbleMeshes()],
+      false,
+    );
+    const onTarget = (o: THREE.Object3D) =>
+      this.rings.children.find(
+        (r) => r.position.distanceTo(o.position) < 0.01 && o.userData.marble !== this.marble,
+      );
+    const first = hits[0]?.object;
+    return hits.find((h) => h.object.userData.plays)?.object ?? (first && onTarget(first));
+  }
+
+  /** Show the path to one destination (the hovered one, or the only one), white rings on all of them. */
+  private showPath(ring: THREE.Object3D | null): void {
+    const target = ring ?? (this.rings.children.length === 1 ? this.rings.children[0]! : null);
+    if (target === this.shown) return;
+    this.shown = target;
+    this.preview.clear();
+    const lift = (v: THREE.Vector3) => v.setY(BOARD_TOP + 0.0015);
+    for (const r of this.rings.children) {
+      const land = new THREE.Mesh(this.landGeometry, this.landMaterial);
+      land.position.copy(lift(r.position.clone()));
+      this.preview.add(land);
+    }
+    const play = (target?.userData.plays as Play[] | undefined)?.[0];
+    const land = play && this.landingOf(play);
+    if (!play || !land) return;
+    // The first half of a 7 only moves the first marble; the rest waits for the second marble.
+    const after =
+      play.kind === 'split' && !this.secondHalf
+        ? moveMarble(this.marbles, play.a.marble, play.a.steps)
+        : afterPlay(this.marbles, this.me, play);
+    const steps =
+      play.kind === 'swap' ? null : route(this.marbles[land.marble]!, land.pos, ownerOf(land.marble));
+    for (const pos of steps?.slice(0, -1) ?? []) {
+      const step = new THREE.Mesh(this.pathGeometry, this.pathMaterials[this.me]);
+      step.position.copy(lift(holeWorld(pos, land.marble)));
+      this.preview.add(step);
+    }
+    for (const m of killedBy(this.marbles, after)) {
+      const cross = new THREE.Mesh(this.crossGeometry, this.crossMaterial);
+      cross.position.copy(holeWorld(this.marbles[m]!, m)).setY(BOARD_TOP + 0.03);
+      cross.renderOrder = 3;
+      this.preview.add(cross);
+    }
   }
 
   private click(event: MouseEvent): void {
@@ -251,12 +376,7 @@ export class Controls {
       false,
     );
     // Clicking a marble that sits on a target counts as clicking the target (red J swaps, kills).
-    const onTarget = (o: THREE.Object3D) =>
-      this.rings.children.find(
-        (r) => r.position.distanceTo(o.position) < 0.01 && o.userData.marble !== this.marble,
-      );
-    const first = hits[0]?.object;
-    const hit = (hits.find((h) => h.object.userData.plays)?.object ?? (first && onTarget(first))) || first;
+    const hit = this.targetUnder() ?? hits[0]?.object;
     if (!hit) return;
     if (hit.userData.card !== undefined) return this.pickCard(hit.userData.card as Card);
     if (hit.userData.plays) {

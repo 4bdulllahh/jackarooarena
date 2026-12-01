@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { HOME } from '../domain/board';
 import { cardOf } from '../domain/cards';
 import { newMarbles } from '../domain/move';
-import { landing, optionGroups } from './controls';
+import { afterPlay, killedBy, landing, optionGroups } from './controls';
 
 const board = (placed: Record<number, number>) => {
   const m = newMarbles();
@@ -44,4 +44,10 @@ test('a card offers one pill per kind of play (a red 10: Move and Burn)', () => 
   ]);
   expect([...groups.keys()]).toEqual(['Move', 'Burn']);
   expect(groups.get('Move')).toHaveLength(2);
+});
+
+test('the preview marks every marble a K would kill on its way', () => {
+  const before = board({ 0: 10, 4: 12, 8: 20 });
+  const after = afterPlay(before, 0, { kind: 'king', card: cardOf(13, 'clubs'), marble: 0 });
+  expect(killedBy(before, after).sort()).toEqual([4, 8]);
 });
