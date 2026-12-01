@@ -1,11 +1,11 @@
 // Preset reactions players can throw at each other. Ids are what goes over the network.
 export const TAUNTS = [
-  { id: 'laugh', label: '😂 Hahaha' },
+  { id: 'laugh', label: 'Hahaha' },
   { id: 'yalla', label: 'Yalla!' },
-  { id: 'facepalm', label: '🤦 Facepalm' },
+  { id: 'facepalm', label: 'Facepalm' },
   { id: 'khalas', label: 'Khalas!' },
-  { id: 'clap', label: '👏 Clap clap' },
-  { id: 'fire', label: '🔥 Too easy' },
+  { id: 'clap', label: 'Clap clap' },
+  { id: 'fire', label: 'Too easy' },
 ] as const;
 
 export type TauntId = (typeof TAUNTS)[number]['id'];

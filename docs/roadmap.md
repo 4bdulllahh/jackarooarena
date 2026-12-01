@@ -4,6 +4,7 @@
 
 | Item | Why | Size |
 | --- | --- | --- |
+| Music | A calm background track for the majlis | M |
 | Last move log | A short feed ("Ali killed your marble with a K") to show who to blame | S |
 | Chaos mode | 4 normal + 4 power-up cards, jokers, dark stormy room. Power-ups not designed yet | L |
 | 1v1, 3v3, 4v4 | More player counts, each needs its own board | L |
@@ -24,3 +25,5 @@
 | Phone menu, How to play, settings (volume, graphics) | 0.1.0 |
 | Taunts and procedural sounds | 0.1.0 |
 | Logo, favicon, share image | 0.1.0 |
+| Full resolution calm look (no CRT filter), rebuilt room, board, cards and hands | 0.2.0 |
+| Feedback round 1: card hand, floating played cards, path preview, red card camera flows, kills that land heavy, goofy heads with name tags, match stats, team bots, walnut and brass HUD | 0.3.0 (not released yet) |

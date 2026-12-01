@@ -119,7 +119,7 @@ button:disabled {
 /* Turn bar, top centre. Brass when it is your move; a big card when the game is won. */
 #game {
   position: fixed;
-  top: 1rem;
+  top: 3.8rem;
   left: 50%;
   translate: -50% 0;
   display: flex;
@@ -306,23 +306,17 @@ button:disabled {
   text-align: center;
 }
 
-/* Sound and taunt, top right. */
-#mute,
-#taunt {
+/* Sound, taunt and autoplay: one small row at the top middle, above the turn bar. */
+#tools {
   position: fixed;
-  right: 1rem;
-  font-size: 0.9rem;
-}
-#mute {
   top: 1rem;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 0.5rem;
 }
-#taunt {
-  top: 3.8rem;
-}
-#auto {
-  position: fixed;
-  right: 1rem;
-  top: 6.6rem;
+#tools button {
+  padding: 0.35rem 0.95rem;
   font-size: 0.9rem;
 }
 #auto[aria-pressed='true'] {
@@ -354,17 +348,21 @@ button:disabled {
   font-weight: 600;
 }
 
+/* The taunt list opens as a row under the turn bar. */
 #taunts {
   position: fixed;
-  top: 9.4rem;
-  right: 1rem;
+  top: 7rem;
+  left: 50%;
+  translate: -50% 0;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.35rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  width: max-content;
+  max-width: 90vw;
 }
 #taunts button {
-  animation: slide-in 0.4s var(--ease) backwards;
+  animation: rise-in 0.4s var(--ease) backwards;
 }
 #taunts button:nth-child(2) {
   animation-delay: 30ms;
