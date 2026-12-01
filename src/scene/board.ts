@@ -15,7 +15,7 @@ const TEX = 512; // drawing units; the canvas is SHARP times larger
 const SHARP = 4;
 const HOLE = 0.028; // groove radius, as a fraction of the board radius
 /** Card well radius (fraction of the board radius) and depth in metres. */
-export const WELL = 0.36;
+export const WELL = 0.34;
 const WELL_DEPTH = 0.006;
 const MARBLE = HOLE * BOARD_RADIUS * 0.85;
 export const PLAYER_COLORS = ['#d63a3a', '#3a72d6', '#e0b52a', '#2f9e55'];

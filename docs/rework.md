@@ -34,6 +34,33 @@ how things move (marbles, cards, hands). Edit this file freely: it is the wish l
 | M | Taunts acted out by the hands: laugh shakes, yalla waves, facepalm to the face, khalas sweeps apart, clap claps, fire fist-pumps. Room ambience: quiet warm air and the incense coal crackling | S | done |
 | R4 | Card faces: cream paper, gold Arabic frame, serif corner index, gold star medallion with the suit or face letter. Backs: Sadu weave with a star medallion | M | done |
 
+## Feedback round 1 (2026-12-01, from playtests with friends)
+
+Decisions: red 10 = the victim picks which of their own cards to burn (camera on their raised
+hand); red Q = the camera turns to the victim, they raise their face-down cards and you pick
+one (hover pops the card). Pills: brass on walnut, Arabic shape (pointed ends with dots).
+Heads: simple circles in a muted version of the player's marble colour. Path preview is in
+the moving player's colour. Cards are held in the LEFT hand only for now; played cards float
+to the middle. Match stats: MVP, most kills, most burned, longest move, match time.
+
+| # | What it does | Size | Status |
+| --- | --- | --- | --- |
+| S1 | Board numbering exact: start (1), 1-5, 45°, 6-10, 45°, 11-15, 90°, 16, 17 (entrance, on the arm axis), 18 | S | done |
+| S2 | Red J: always works, marbles float and switch places | S | |
+| S3 | Autoplay: AFK after 15 s works, manual toggle, grey cards, "Autoplay is on" + turn off | M | |
+| S4 | Choosing: no list at the bottom right; card-level pills bottom centre (Move / Burn); auto top-down after a card, back to seat view when the turn ends; a tip that V toggles the view | M | |
+| S5 | Path preview in the player's colour, white landing ring, red X with white outline on a kill (K: every kill on the way) | M | |
+| S6 | Burning: Burn all at round start when nothing is playable; red Q and red 10 camera flow on the victim's raised hand | M | |
+| S7 | Card faces like the real deck (big corner rank, suit under it, framed centre with pips or face), natural sizes, bigger sharper pile cards | M | |
+| S8 | Left hand rebuilt from the photos (joints, knuckles, wrinkles), holding the fan | M | |
+| S9 | Hand behaviour: peeks bottom left (top half of cards), rises on mouse down or turn start, drops when the mouse leaves; no right hand; V leaves the hands at the seat; card reflections in top-down fixed | M | |
+| S10 | Throw showcase: card floats big in the middle facing each player (hologram), then drops; the top pile card readable; pile looks real and leaves on reshuffle | M | |
+| S11 | Kills: slower dominant last step, its own sound, white flash on the victim | S | |
+| S12 | Name tags above players, goofy circle heads with expressive eyes and mouth, random blinks | M | |
+| S13 | Match end: stats in a big pill, Back to start menu on the phone | M | |
+| S14 | Bots play as a team: sometimes help the partner | S | |
+| S15 | impeccable polish pass over every pill (natural, not AI-looking) | S | |
+
 ## Decided so far
 
 | # | What | Decision |
