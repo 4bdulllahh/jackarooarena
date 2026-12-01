@@ -671,6 +671,8 @@ export class Players {
   /** How far your own cards sit below their place (while the phone menu is up). */
   ownDrop = 0;
   private topView = false;
+  /** Autoplay is on: your cards turn grey. */
+  grey = false;
 
   /** Your own hands ride on the camera, so your cards stay at the bottom of the view in every camera mode. */
   constructor(private camera: THREE.Camera) {
@@ -793,7 +795,9 @@ export class Players {
       mesh.position.y = mesh.userData.baseY + pop * 0.035;
       mesh.position.z = mesh.userData.baseZ + pop * 0.02;
       mesh.scale.setScalar(1 + pop * 0.12);
-      (mesh.material as THREE.MeshStandardMaterial).emissive.setRGB(0.35, 0.22, 0.05).multiplyScalar(pop);
+      const material = mesh.material as THREE.MeshStandardMaterial;
+      material.emissive.setRGB(0.35, 0.22, 0.05).multiplyScalar(pop);
+      material.color.setScalar(this.grey ? 0.45 : 1);
     }
     this.seats.forEach((s, i) => {
       const bob = Math.sin(time / 900 + i * 1.3) * 0.006;

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { blobTexture, wood as woodTexture } from './textures';
 import { BASE, HOME, PLAYERS, type Player, TRACK, entranceOf, ownerOf, startOf } from '../domain/board';
-import { HOP_MS, JUMP_MS } from '../domain/timing';
+import { HOP_MS, JUMP_MS, SWAP_MS, isSwap } from '../domain/timing';
 import { baseHole, holeAt, homeHole, trackDir, trackHole } from './layout';
 import { TABLE_HEIGHT } from './majlis';
 
@@ -288,14 +288,12 @@ export class Board {
   /** Move marbles to a new game state, animating each one along its path. Killed marbles fly home last. */
   setPositions(next: readonly number[], now = performance.now()): void {
     let latest = now;
+    const before = [...this.positions];
     const killed: number[] = [];
-    // A red J swap: two marbles trade holes. They float over each other instead of walking.
-    const swapped = (m: number) =>
-      next.some((to, n) => n !== m && to === this.positions[m] && next[m] === this.positions[n]);
     next.forEach((to, m) => {
       if (this.positions[m] === to) return;
       if (to === BASE) killed.push(m);
-      else latest = Math.max(latest, this.queueMove(m, to, now, swapped(m)));
+      else latest = Math.max(latest, this.queueMove(m, to, now, isSwap(before, next, m)));
     });
     for (const m of killed) this.queueMove(m, BASE, latest);
     if (killed.length) setTimeout(() => this.onKill(), latest - now);
@@ -309,12 +307,12 @@ export class Board {
     let start = Math.max(after, this.ends[m]!);
     for (const pos of steps ?? [to]) {
       const target = toWorld(holeAt(pos, m));
-      const duration = steps ? HOP_MS : JUMP_MS;
+      const duration = steps ? HOP_MS : swap ? SWAP_MS : JUMP_MS;
       // Swapped marbles arc at different heights so they pass over each other.
       const height = steps ? 0.025 : swap ? 0.08 + (m % 2) * 0.07 : 0.12;
-      queue.push({ from: at, to: target, start, duration: swap ? duration * 1.4 : duration, height });
+      queue.push({ from: at, to: target, start, duration, height });
       at = target;
-      start += swap ? duration * 1.4 : duration;
+      start += duration;
     }
     this.positions[m] = to;
     this.ends[m] = start;

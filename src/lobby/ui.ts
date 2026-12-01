@@ -25,6 +25,8 @@ export interface GameView {
   lastDiscard: number | null;
   deadline: number | null;
   plays: Play[];
+  /** Seats on autoplay. */
+  auto: boolean[];
 }
 
 const TEAM = ['A', 'B', 'A', 'B'];
@@ -49,6 +51,7 @@ export function startLobbyUi(
   taunt(id: TauntId): void;
   menu(): void;
   local(view: GameView): void;
+  autoplay(on: boolean): void;
 } {
   const codeFromUrl = location.pathname.slice(1).toUpperCase();
   root.innerHTML = `
@@ -275,6 +278,7 @@ export function startLobbyUi(
   return {
     play: (play) => send({ t: 'play', play }),
     taunt: (id) => send({ t: 'taunt', id }),
+    autoplay: (on) => send({ t: 'auto', on }),
     menu: () => show('home'),
     local: (view) => {
       lobby ??= { seats: [{ name: 'You', you: true }, null, null, null], hostSeat: 0, you: 0, started: true };

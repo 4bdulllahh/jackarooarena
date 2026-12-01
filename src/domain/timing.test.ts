@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { BASE, HOME } from './board';
-import { CARD_MS, HOP_MS, JUMP_MS, animationMs } from './timing';
+import { CARD_MS, HOP_MS, JUMP_MS, SWAP_MS, animationMs, isSwap } from './timing';
 
 const board = (moves: Record<number, number>) => Array.from({ length: 16 }, (_, m) => moves[m] ?? BASE);
 
@@ -17,3 +17,11 @@ test('walking into home counts the holes up to the entrance and inside', () =>
 
 test('a burn still waits for the card to land', () =>
   expect(animationMs(board({}), board({}))).toBe(CARD_MS));
+
+test('a red J swap floats, however far apart the marbles are', () => {
+  const before = board({ 0: 3, 4: 40 });
+  const after = board({ 0: 40, 4: 3 });
+  expect(isSwap(before, after, 0)).toBe(true);
+  expect(isSwap(board({ 0: 3 }), board({ 0: 8 }), 0)).toBe(false);
+  expect(animationMs(before, after)).toBe(SWAP_MS);
+});

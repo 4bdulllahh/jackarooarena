@@ -78,13 +78,14 @@ In the browser, localStorage keeps `name` and `id:<CODE>` (the private player id
 used to rejoin). Settings will go there too (M15).
 
 WebSocket messages, client to server: `{t:'join', name, id?}`, `{t:'sit', seat}`, `{t:'start'}`.
-Also `{t:'play', play}` (a play copied from the server's `plays` list), `{t:'rematch'}` (host, after a win) and
+Also `{t:'auto', on}` (autoplay on or off for your seat), `{t:'play', play}` (a play copied from the server's `plays` list), `{t:'rematch'}` (host, after a win) and
 `{t:'taunt', id}` (preset id only, one per player per 2 s; broadcast as `{t:'taunt', seat, id}`; bots taunt after half their kills).
 Server to client: `{t:'welcome', id}`, `{t:'lobby', seats, hostSeat, you, started}`, `{t:'error', message}`,
-`{t:'game', ...viewFor(game, seat), bots, deadline, plays}` (only your own hand; `plays` = your legal plays now).
+`{t:'game', ...viewFor(game, seat), bots, deadline, plays, auto}` (`auto`: seats on autoplay) (only your own hand; `plays` = your legal plays now).
 
-Storage keys in the Room: `lobby` and `match` (`{game, bots, deadline}`). One alarm runs bots
-(0.9 s per move), the 15 s human timeout (a bot plays that turn) and the 1-hour empty-room delete.
+Storage keys in the Room: `lobby` and `match` (`{game, bots, deadline, auto}`). One alarm runs bots
+and autoplay seats, the 15 s human timeout (`TURN_MS` in `domain/timing.ts`: autoplay turns on
+for that seat until they turn it off) and the 1-hour empty-room delete.
 
 ## Rules that must not break
 
@@ -151,7 +152,7 @@ browser and take a screenshot.
 
 - **Released:** 0.2.0 is live at https://jackarooarena.abdullahkamran823.workers.dev (free workers.dev; a custom domain later = a `routes` entry in `wrangler.jsonc` plus updating `og:image` in `index.html` and the README link). Release notes in `docs/releases/`. Wrangler is logged in on the user's PC. `npm run deploy` only when the user says so.
 - **The big rework:** started 2026-11-29. 0.1.0 was a template; every part was redone section by section. The wish list, every decision and the milestone table are in [docs/rework.md](docs/rework.md): read it first. **Never write the word UNO anywhere** (legal).
-- **Next:** the user is collecting feedback from players and will bring a lot more changes. Start from that feedback and update docs/rework.md as decisions land. Still open: music, Chaos mode (power-up cards not designed yet), an online test of the new server timing.
+- **Next:** feedback round 1 (2026-12-01) is the plan: milestones S1-S15 in [docs/rework.md](docs/rework.md), decisions at the top of that section. S1-S3 done; next is **S4** (card-level pills bottom centre, auto top-down after choosing a card, back to seat view after the turn, V tip). The user's card and hand reference photos and video are in `E:\Abdullah Work\jackarooarena\Refrences\Cards` (S7-S9). Still open after that: music, Chaos mode.
 - **The look (since 0.2.0):** full resolution, no CRT filter, calm and zen. Low/Medium/High change pixel ratio cap, shadows, bloom and MSAA (`quality.ts`). Bloom threshold 2.5: only flames, lantern glass and the incense coal glow. Lights: hemisphere fill 0.9, chandelier lamp 3, table spot 4 (the only shadow caster), exposure 1.05. Players stay faceless (a soft mannequin nose, no eyes or mouth).
 - **How the pieces fit (details in the file table above):**
   - The board layout is pure maths in `layout.ts`. The domain still has 72 tiles; only `startOf` maps players to sections so marbles go clockwise and turns go right.

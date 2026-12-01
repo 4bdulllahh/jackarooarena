@@ -237,10 +237,44 @@ button:disabled {
 #taunt {
   top: 3.8rem;
 }
+#auto {
+  position: fixed;
+  right: 1rem;
+  top: 6.6rem;
+  font-size: 0.9rem;
+}
+#auto[aria-pressed='true'] {
+  border-color: var(--brass);
+  color: var(--brass);
+}
+
+/* Autoplay is on: a calm note above your (greyed) cards with the way back to playing yourself. */
+#auto-note {
+  position: fixed;
+  left: 50%;
+  bottom: 9rem;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.4rem 0.4rem 1.1rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--panel-strong);
+  box-shadow: var(--shadow);
+  animation: slide-in 0.45s var(--ease) backwards;
+}
+#auto-note button {
+  border-radius: 999px;
+  background: var(--brass);
+  border-color: var(--brass);
+  color: var(--ink);
+  font-weight: 600;
+}
 
 #taunts {
   position: fixed;
-  top: 6.8rem;
+  top: 9.4rem;
   right: 1rem;
   display: flex;
   flex-direction: column;

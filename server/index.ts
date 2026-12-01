@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { Player } from '../src/domain/board';
 import { botPlay } from '../src/domain/bot';
-import { animationMs, thinkMs } from '../src/domain/timing';
+import { TURN_MS, animationMs, thinkMs } from '../src/domain/timing';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from '../src/domain/game';
 import { type Lobby, join, leave, lobbyView, newLobby, sit, start } from '../src/domain/lobby';
 import { isRoomCode, newRoomCode } from '../src/domain/roomCode';
@@ -20,16 +20,18 @@ interface Match {
   game: Game;
   bots: boolean[]; // seats nobody sat in at the start
   deadline: number; // when the current human's turn runs out (ms since epoch)
+  auto?: boolean[]; // seats on autoplay (turned on by hand, or after missing a turn); missing in older saves
 }
 
 const IDLE_MS = 60 * 60 * 1000; // an empty room is deleted after an hour
-const TURN_MS = 15_000; // then a bot plays the turn for the human
 const MAX_MESSAGE = 2000;
 const TAUNT_GAP_MS = 2000; // one taunt per player every 2 seconds
 const ID_PATTERN = /^[0-9a-f-]{36}$/;
 
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
 const actorOf = (game: Game): Player => (game.pending?.kind === 'pick' ? game.pending.by : game.turn);
+/** Seats a bot plays for: empty seats and players on autoplay. */
+const botFor = (match: Match, seat: Player): boolean => match.bots[seat]! || Boolean(match.auto?.[seat]);
 
 /**
  * One Durable Object per room. It holds the lobby and all hidden game state, and runs the bots
@@ -112,6 +114,16 @@ export class Room extends DurableObject<Env> {
       this.lastTaunt.set(known, now);
       this.tauntAll(seat, msg.id);
       return;
+    } else if (msg.t === 'auto') {
+      const seat = this.lobby.seats.findIndex((s) => s?.id === known);
+      if (!this.match || seat < 0 || typeof msg.on !== 'boolean') return;
+      this.match.auto ??= [false, false, false, false];
+      this.match.auto[seat] = msg.on;
+      // Your own turn: autoplay plays after a moment; turning it off gives you a fresh clock.
+      if (actorOf(this.match.game) === seat) {
+        this.botAt = Date.now() + thinkMs(random);
+        this.match.deadline = Date.now() + TURN_MS;
+      }
     } else if (msg.t === 'play') {
       const seat = this.lobby.seats.findIndex((s) => s?.id === known);
       if (!this.match || seat < 0) return fail('You are not playing in this game.');
@@ -152,7 +164,9 @@ export class Room extends DurableObject<Env> {
     const match = this.match;
     if (!match || match.game.winner !== null) return;
     const actor = actorOf(match.game);
-    if (match.bots[actor] || Date.now() >= match.deadline - 50) {
+    if (botFor(match, actor) || Date.now() >= match.deadline - 50) {
+      // Missing a turn turns autoplay on until the player turns it off.
+      if (!match.bots[actor]) (match.auto ??= [false, false, false, false])[actor] = true;
       const before = match.game.marbles;
       this.advance(applyPlay(match.game, actor, botPlay(match.game, actor, random), random)!);
       await this.save();
@@ -168,7 +182,7 @@ export class Room extends DurableObject<Env> {
     const dealer = this.match
       ? (((this.match.game.dealer + 1) % 4) as Player)
       : (Math.floor(random() * 4) as Player);
-    this.match = { game: newGame(random, dealer), bots, deadline: 0 };
+    this.match = { game: newGame(random, dealer), bots, deadline: 0, auto: [false, false, false, false] };
     this.advance(this.match.game);
   }
 
@@ -183,7 +197,7 @@ export class Room extends DurableObject<Env> {
   private async schedule(): Promise<void> {
     const match = this.match;
     if (!match || match.game.winner !== null) return;
-    const bot = match.bots[actorOf(match.game)];
+    const bot = botFor(match, actorOf(match.game));
     await this.ctx.storage.setAlarm(bot ? this.botAt : match.deadline);
   }
 
@@ -212,7 +226,8 @@ export class Room extends DurableObject<Env> {
             t: 'game',
             ...viewFor(match.game, seat),
             bots: match.bots,
-            deadline: match.bots[actorOf(match.game)] ? null : match.deadline,
+            deadline: botFor(match, actorOf(match.game)) ? null : match.deadline,
+            auto: match.auto ?? [false, false, false, false],
             plays: legalPlays(match.game, seat),
           }),
         );

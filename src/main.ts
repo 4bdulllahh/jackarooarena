@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Player } from './domain/board';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
-import { CARD_MS, thinkMs } from './domain/timing';
+import { CARD_MS, TURN_MS, thinkMs } from './domain/timing';
 import { startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board } from './scene/board';
 import { Controls } from './scene/controls';
@@ -251,6 +251,21 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') tauntMenu.hidden = true;
 });
 let sendPlay: (play: Play) => void = () => {};
+// Autoplay: a bot plays your turns. It turns on by hand or after you miss a turn (15 s).
+let sendAuto: (on: boolean) => void = () => {};
+let autoOn = false;
+const autoButton = document.querySelector<HTMLButtonElement>('#auto')!;
+const autoNote = document.querySelector<HTMLElement>('#auto-note')!;
+function showAuto(on: boolean) {
+  autoOn = on;
+  autoButton.hidden = false;
+  autoButton.setAttribute('aria-pressed', String(on));
+  autoButton.textContent = on ? 'Autoplay on' : 'Autoplay off';
+  autoNote.hidden = !on;
+  players.grey = on;
+}
+autoButton.onclick = () => sendAuto(!autoOn);
+document.querySelector<HTMLButtonElement>('#auto-off')!.onclick = () => sendAuto(false);
 const controls = new Controls(camera, canvas, board, players, document.querySelector('#choices')!, (play) =>
   sendPlay(play),
 );
@@ -266,7 +281,8 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     inGame = true;
     board.setPositions(view.marbles);
     players.setCards(view);
-    controls.setState(view.marbles, seat, view.plays);
+    showAuto(Boolean(view.auto[seat]));
+    controls.setState(view.marbles, seat, autoOn ? [] : view.plays);
     turn = view.winner === null ? view.turn : null;
     cardSounds(view.handSizes, view.plays.length > 0);
     throwPlayed(view.lastDiscard, view.handSizes, view.turn);
@@ -278,6 +294,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
 });
 sendPlay = ui.play;
 sendTaunt = ui.taunt;
+sendAuto = ui.autoplay;
 showMute();
 
 // Settings on the phone: three volume sliders and the graphics level (applied by reloading).
@@ -315,10 +332,23 @@ function startOffline(level: Level, auto = false) {
   inGame = true;
   pile.clear();
   let game: Game = newGame(Math.random);
+  let mine = false; // autoplay for you
+  let deadline: number | null = null; // your 15 s turn clock, started once the table settles
   const show = () =>
-    ui.local({ ...viewFor(game, 0), deadline: null, plays: auto ? [] : legalPlays(game, 0) });
+    ui.local({
+      ...viewFor(game, 0),
+      deadline,
+      plays: auto ? [] : legalPlays(game, 0),
+      auto: [auto || mine, false, false, false],
+    });
   sendPlay = (play) => {
     game = applyPlay(game, 0, play, Math.random) ?? game;
+    deadline = null;
+    show();
+  };
+  sendAuto = (on) => {
+    mine = on;
+    deadline = null;
     show();
   };
   sendTaunt = (id) => showTaunt(0, id);
@@ -330,10 +360,17 @@ function startOffline(level: Level, auto = false) {
       return auto ? show() : undefined;
     }
     const actor = (game.pending?.kind === 'pick' ? game.pending.by : game.turn) as Player;
-    if ((actor === 0 && !auto) || board.moving) return; // your move, or the table is still moving
+    if (actor === 0 && !auto && !mine && !board.moving) {
+      if (deadline === null) [deadline, botAt] = [Date.now() + TURN_MS, 0];
+      if (Date.now() < deadline) return show();
+      [mine, deadline] = [true, null]; // missed the turn: autoplay takes over until you turn it off
+      show();
+    }
+    if ((actor === 0 && !auto && !mine) || board.moving) return; // your move, or the table is still moving
     if (!botAt) botAt = performance.now() + thinkMs(Math.random);
     if (performance.now() < botAt) return;
     botAt = 0;
+    deadline = null;
     const before = game.marbles;
     game = applyPlay(game, actor, botPlay(game, actor, Math.random, level), Math.random)!;
     show();

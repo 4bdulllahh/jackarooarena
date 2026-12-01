@@ -5,6 +5,12 @@ import { BASE, HOME, TRACK, entranceOf, ownerOf } from './board';
 export const HOP_MS = 240; // one hole: slow enough to follow, like a hand stepping the marble
 export const JUMP_MS = 700; // leaving base, going back to base, swaps
 export const CARD_MS = 520; // a played card flying to the pile
+export const SWAP_MS = 980; // a red J: two marbles float over each other
+export const TURN_MS = 15_000; // a human's turn, then autoplay takes over
+
+/** True when marble m traded holes with another marble (a red J swap). */
+export const isSwap = (before: readonly number[], after: readonly number[], m: number): boolean =>
+  after.some((to, n) => n !== m && to === before[m] && after[m] === before[n] && to !== after[m]);
 
 /** Time until every marble that changed between `before` and `after` has settled. */
 export function animationMs(before: readonly number[], after: readonly number[]): number {
@@ -14,6 +20,7 @@ export function animationMs(before: readonly number[], after: readonly number[])
     const to = after[m]!;
     if (from === to) return;
     if (to === BASE) killed = true;
+    else if (isSwap(before, after, m)) longest = Math.max(longest, SWAP_MS);
     else if (from === BASE) longest = Math.max(longest, JUMP_MS);
     else if (from >= HOME) longest = Math.max(longest, (to - from) * HOP_MS);
     else if (to >= HOME) {

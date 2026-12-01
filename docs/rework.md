@@ -46,8 +46,8 @@ to the middle. Match stats: MVP, most kills, most burned, longest move, match ti
 | # | What it does | Size | Status |
 | --- | --- | --- | --- |
 | S1 | Board numbering exact: start (1), 1-5, 45°, 6-10, 45°, 11-15, 90°, 16, 17 (entrance, on the arm axis), 18 | S | done |
-| S2 | Red J: always works, marbles float and switch places | S | |
-| S3 | Autoplay: AFK after 15 s works, manual toggle, grey cards, "Autoplay is on" + turn off | M | |
+| S2 | Red J: always works, marbles float and switch places | S | done |
+| S3 | Autoplay: AFK after 15 s works, manual toggle, grey cards, "Autoplay is on" + turn off | M | done (online already worked; Play with bots had no clock) |
 | S4 | Choosing: no list at the bottom right; card-level pills bottom centre (Move / Burn); auto top-down after a card, back to seat view when the turn ends; a tip that V toggles the view | M | |
 | S5 | Path preview in the player's colour, white landing ring, red X with white outline on a kill (K: every kill on the way) | M | |
 | S6 | Burning: Burn all at round start when nothing is playable; red Q and red 10 camera flow on the victim's raised hand | M | |
