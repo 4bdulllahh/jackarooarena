@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Player } from './domain/board';
+import { type Player, ownerOf } from './domain/board';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
 import { CARD_MS, TURN_MS, thinkMs } from './domain/timing';
@@ -44,7 +44,11 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(scene, 0.04, 0.
 scene.environmentIntensity = 0.45;
 
 board.onLand = (_marble, final) => (final ? sounds.drop() : sounds.tick());
-board.onKill = () => sounds.kill();
+board.onKill = (victim, killer) => {
+  sounds.kill();
+  players.express(ownerOf(victim), 'shock');
+  if (killer !== undefined) players.express(ownerOf(killer), 'happy');
+};
 
 const muteButton = document.querySelector<HTMLButtonElement>('#mute')!;
 const showMute = () => {
@@ -246,7 +250,7 @@ function placeBubbles(now: number) {
     let y = 0.62;
     if (b.seat !== seat) {
       players.headOf(b.seat).getWorldPosition(headPos);
-      headPos.y += 0.2;
+      headPos.y += 0.27; // above the name tag
       headPos.project(camera);
       x = (headPos.x + 1) / 2;
       y = (1 - headPos.y) / 2;
@@ -330,6 +334,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     rig.rotation.y = (seat * Math.PI) / 2;
     players.setSeat(seat);
   },
+  onNames: (names) => players.setNames(names),
   onGame: (view) => {
     if (!inGame) phone.setUp(false); // the first update of a game puts the phone away
     inGame = true;
@@ -342,7 +347,10 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     turn = view.winner === null ? view.turn : null;
     cardSounds(view.handSizes, view.plays.length > 0);
     throwPlayed(view.lastDiscard, view.handSizes, view.turn);
-    if (view.winner !== null && wonBefore === null) (view.winner === seat % 2 ? sounds.win : sounds.lose)();
+    if (view.winner !== null && wonBefore === null) {
+      (view.winner === seat % 2 ? sounds.win : sounds.lose)();
+      for (let s = 0; s < 4; s++) players.express(s, s % 2 === view.winner ? 'happy' : 'sad', 8000);
+    }
     wonBefore = view.winner;
   },
   onTaunt: showTaunt,

@@ -98,7 +98,7 @@ Status: kickoff done, plan approved. Work continues from handover.md.
     (the chimp): calm, cards held in the middle, snickering/mocking him like a successful
     ragebait.
 25. Matches the game: warm majlis, retro PS1 low-poly feel, Arab look, funny not dark.
-26. The logo is the one place the heads have faces (in-game they have none).
+26. Heads have goofy faces in game too since feedback round 1 (S12): round heads in the player's colour, eyes and a mouth that react.
 27. Original characters: copy the composition and expressions, never the reference art.
 28. Two versions: full square scene (title screen, Steam capsule, share image) and a small
     icon cropped to the screaming mouth + marble (favicon, app icon).

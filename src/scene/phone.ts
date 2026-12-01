@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { PLAYER_COLORS } from './board';
-import { LOOKS, hand, istikana } from './players';
+import { SKINS, hand, istikana } from './players';
 
 // Screen layout units; the canvas is drawn at RES times that so text stays sharp at full resolution.
 export const SCREEN = { w: 104, h: 180 };
@@ -89,7 +89,7 @@ export class Phone {
     this.texture.anisotropy = 4;
     this.texture.colorSpace = THREE.SRGBColorSpace;
 
-    const skin = LOOKS[0]!.skin;
+    const skin = SKINS[0]!;
     // A rounded black phone with a thin metal band round the edge and a speaker slot.
     const body = new THREE.Mesh(
       new RoundedBoxGeometry(SCREEN_W + 0.007, SCREEN_H + 0.014, 0.007, 4, 0.0032),

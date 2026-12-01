@@ -1,9 +1,10 @@
-// The players around the table: floating heads (hair and beard, no face) and floating hands
+// The players around the table: floating round heads with goofy faces and floating hands
 // holding cards, plus a snack tray beside every cushion. Seat s sits at angle s * 90°.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { type Card, cardName, isRed } from '../domain/cards';
 import { CARD_MS } from '../domain/timing';
+import { PLAYER_COLORS } from './board';
 
 const SEAT_RADIUS = 1.25;
 const GESTURE_MS = 1400;
@@ -23,250 +24,108 @@ const OTHER_Y = 0.6;
 
 const lambert = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
 
-interface Look {
-  skin: string;
-  hair: string;
-  beard: 'full' | 'goatee' | 'stubble';
-  shemagh: boolean; // red-and-white headscarf
+// The hands keep these skin tones; the heads are round and wear their player's colour.
+export const SKINS = ['#c68a5e', '#a8714a', '#d39b70', '#8f5c3a'];
+
+const HEAD_R = 0.12;
+const HEAD_Y = 0.92;
+const BLINK_MS = 140;
+
+/** What a face shows: calm by default, happy, sad or shocked for a moment. */
+export type Mood = 'calm' | 'happy' | 'sad' | 'shock';
+// How open the eyes are in each mood: a grin squints, a shock goes wide.
+const EYES: Record<Mood, number> = { calm: 1, happy: 0.5, sad: 0.75, shock: 1.3 };
+
+interface Face {
+  eyes: THREE.Group[];
+  pupils: THREE.Mesh[];
+  mouths: Record<Mood, THREE.Mesh>;
 }
 
-export const LOOKS: Look[] = [
-  { skin: '#c68a5e', hair: '#1c120c', beard: 'full', shemagh: false },
-  { skin: '#a8714a', hair: '#3a2416', beard: 'goatee', shemagh: true },
-  { skin: '#d39b70', hair: '#2a1a10', beard: 'stubble', shemagh: false },
-  { skin: '#8f5c3a', hair: '#120b07', beard: 'full', shemagh: true },
-];
+const eyeWhite = new THREE.MeshStandardMaterial({ color: '#fbf7ee', roughness: 0.35 });
+const ink = new THREE.MeshStandardMaterial({ color: '#1a120c', roughness: 0.4 });
 
-function shemaghTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const g = canvas.getContext('2d')!;
-  g.fillStyle = '#efe6d8';
-  g.fillRect(0, 0, 128, 128);
-  g.fillStyle = '#b3242a';
-  for (let i = 0; i < 128; i += 16) {
-    g.fillRect(i, 0, 4, 128);
-    g.fillRect(0, i, 128, 4);
-    g.fillRect(i + 7, i + 7, 3, 3); // a small diamond dot in every square
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 2);
-  return tex;
+/** A mouth: part of a ring, `arc` long, centred at `angle` (-PI/2 is a smile, PI/2 a frown). */
+function mouth(radius: number, arc: number, angle: number, y: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.TorusGeometry(radius, 0.006, 8, 32, arc), ink);
+  m.rotation.z = angle - arc / 2;
+  m.position.set(0, y, -HEAD_R * 0.93);
+  return m;
 }
 
-let strands: THREE.CanvasTexture | null = null;
-
-/** Short strokes in grey, used as a bump map so hair and beards look like hair, not plastic. */
-function strandTexture(): THREE.CanvasTexture {
-  if (strands) return strands;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const g = canvas.getContext('2d')!;
-  g.fillStyle = '#808080';
-  g.fillRect(0, 0, 128, 128);
-  let seed = 5;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  g.lineWidth = 1;
-  for (let i = 0; i < 1800; i++) {
-    const x = rnd() * 128;
-    const y = rnd() * 128;
-    g.strokeStyle = rnd() < 0.5 ? '#404040' : '#c0c0c0';
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + (rnd() - 0.5) * 3, y + 4 + rnd() * 6);
-    g.stroke();
-  }
-  strands = new THREE.CanvasTexture(canvas);
-  strands.wrapS = strands.wrapT = THREE.RepeatWrapping;
-  strands.repeat.set(3, 3);
-  return strands;
-}
-
-const hairMaterial = (color: string, opacity = 1) =>
-  new THREE.MeshStandardMaterial({
-    color,
-    roughness: 0.85,
-    bumpMap: strandTexture(),
-    bumpScale: 2,
-    transparent: opacity < 1,
-    opacity,
-  });
-
-const HEAD_R = 0.105;
-const bump = (v: number, at: number, width: number) => Math.exp(-(((v - at) / width) ** 2));
-
-/**
- * The head's shape, from a direction (unit vector; the face looks along -z) to a point on the
- * skin: a long skull with the bulge at the back, cheekbones, a brow, a soft mannequin nose and a
- * jaw that narrows to the chin. No eyes or mouth: the players stay faceless.
- */
-function sculpt(n: THREE.Vector3, out = new THREE.Vector3()): THREE.Vector3 {
-  const front = Math.max(0, -n.z);
-  const back = Math.max(0, n.z);
-  const low = Math.max(0, -n.y - 0.1);
-  let x = n.x * 0.9;
-  let y = n.y * 1.12;
-  let z = n.z;
-  z += back * Math.max(0, n.y + 0.3) * 0.09; // back of the skull
-  x *= 1 - low * 0.38; // jaw narrows
-  if (n.z > 0) z *= 1 - low * 0.45; // under the skull into the neck
-  y -= low * front * 0.14; // chin reaches down
-  x += Math.sign(n.x) * 0.045 * bump(n.y, -0.05, 0.15) * front * Math.abs(n.x) * 2; // cheekbones
-  z -= 0.045 * bump(n.y, 0.2, 0.08) * front ** 4; // brow
-  z -= 0.1 * bump(n.x, 0, 0.07) * bump(n.y, -0.02, 0.13) * front ** 8; // nose
-  return out.set(x * HEAD_R, y * HEAD_R, z * HEAD_R);
-}
-
-const soft = (v: number) => THREE.MathUtils.smoothstep(v, 0, 1);
-
-/**
- * A layer over part of the head (hair, beard, scarf): `amount(n)` (0..1) says how much of it grows
- * in each direction and fades its edge out softly; `offset(n)` lifts it off the skin (a fraction of
- * the radius), thinning toward the edge so it meets the skin.
- */
-function shell(
-  amount: (n: THREE.Vector3) => number,
-  offset: (n: THREE.Vector3) => number,
-  mat: THREE.MeshStandardMaterial,
-): THREE.Mesh {
-  const geometry = new THREE.SphereGeometry(1, 96, 72);
-  const p = geometry.attributes.position!;
-  const n = new THREE.Vector3();
-  const alpha: number[] = [];
-  const colors: number[] = [];
-  for (let i = 0; i < p.count; i++) {
-    n.fromBufferAttribute(p, i).normalize();
-    const a = amount(n);
-    alpha.push(a);
-    colors.push(1, 1, 1, a);
-    const v = sculpt(n).multiplyScalar(1 + offset(n) * (0.4 + 0.6 * a));
-    p.setXYZ(i, v.x, v.y, v.z);
-  }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
-  const index = geometry.index!.array;
-  const kept: number[] = [];
-  for (let i = 0; i < index.length; i += 3)
-    if (Math.max(alpha[index[i]!]!, alpha[index[i + 1]!]!, alpha[index[i + 2]!]!) > 0.01)
-      kept.push(index[i]!, index[i + 1]!, index[i + 2]!);
-  geometry.setIndex(kept);
-  geometry.computeVertexNormals();
-  const layer = mat.clone();
-  layer.vertexColors = true;
-  layer.transparent = true;
-  return new THREE.Mesh(geometry, layer);
-}
-
-const collarMaterial = new THREE.MeshStandardMaterial({ color: '#f1ece2', roughness: 0.85 }); // a white thobe
-
-/** A faceless head: sculpted skull, ears, neck and collar, hair or a shemagh, and a beard. Faces -z. */
-function head(look: Look): THREE.Group {
+/** A goofy round head in a muted version of the player's colour, with big uneven eyes. Faces -z. */
+function head(color: string): { group: THREE.Group; face: Face } {
   const group = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: look.skin, roughness: 0.55 });
-  // The skin is a full shell too; it stays opaque so the layers on top sort right.
-  const face = shell(
-    () => 1,
-    () => 0,
-    skin,
+  const muted = new THREE.Color(color).lerp(new THREE.Color('#d9c7ad'), 0.45);
+  group.add(
+    new THREE.Mesh(
+      new THREE.SphereGeometry(HEAD_R, 48, 32),
+      new THREE.MeshStandardMaterial({ color: muted, roughness: 0.6 }),
+    ),
   );
-  (face.material as THREE.Material).transparent = false;
-  group.add(face);
-
+  const face: Face = {
+    eyes: [],
+    pupils: [],
+    mouths: {
+      calm: mouth(0.03, Math.PI * 0.5, -Math.PI / 2, -0.015),
+      happy: mouth(0.038, Math.PI * 0.95, -Math.PI / 2, -0.012),
+      sad: mouth(0.03, Math.PI * 0.55, Math.PI / 2, -0.072),
+      shock: mouth(0.014, Math.PI * 2, 0, -0.05),
+    },
+  };
   for (const side of [-1, 1]) {
-    // An ear: an outer rim with a hollow inside.
-    const ear = new THREE.Group();
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0055, 10, 24), skin);
-    rim.scale.set(0.75, 1.25, 1);
-    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.012, 16, 12), skin);
-    inner.scale.set(0.8, 1.3, 0.35);
-    inner.position.z = -0.002;
-    ear.add(rim, inner);
-    ear.rotation.y = side * (Math.PI / 2 - 0.35);
-    ear.position.set(side * 0.093, -0.012, 0.012);
-    group.add(ear);
+    const r = side < 0 ? 0.034 : 0.029; // one eye a bit bigger: goofy
+    const eye = new THREE.Group();
+    const white = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), eyeWhite);
+    white.scale.z = 0.6;
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(r * 0.45, 16, 12), ink);
+    pupil.scale.z = 0.5;
+    pupil.position.z = -r * 0.45;
+    eye.add(white, pupil);
+    eye.position.set(side * 0.042, 0.028, -HEAD_R * 0.9);
+    face.eyes.push(eye);
+    face.pupils.push(pupil);
+    group.add(eye);
   }
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.05, 0.12, 32), skin);
-  neck.position.set(0, -0.13, 0.012);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.012, 12, 40), collarMaterial);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.set(0, -0.185, 0.012);
-  group.add(neck, collar);
+  group.add(...Object.values(face.mouths));
+  return { group, face };
+}
 
-  const hair = hairMaterial(look.hair);
-  // Where hair grows: down to the brow at the front, the ears at the sides, the nape at the back.
-  const frontness = (n: THREE.Vector3) => THREE.MathUtils.clamp((-n.z + 0.2) / 0.9, 0, 1);
-  const ears = (n: THREE.Vector3) => soft((Math.abs(n.x) - 0.68) / 0.12) * soft((0.15 - n.y) / 0.12);
-  const hairline = (n: THREE.Vector3) =>
-    soft((n.y - THREE.MathUtils.lerp(-0.5, 0.42, frontness(n))) / 0.1) * (1 - ears(n));
-  if (look.shemagh) {
-    const cloth = new THREE.MeshStandardMaterial({ map: shemaghTexture(), roughness: 0.9 });
-    group.add(
-      shell(
-        (n) => soft((n.y - THREE.MathUtils.lerp(-0.3, 0.3, frontness(n))) / 0.06),
-        () => 0.09,
-        cloth,
-      ),
-    );
-    // The scarf falls in folds down the back and sides, held by a double black agal.
-    const drapeGeometry = new THREE.CylinderGeometry(
-      0.118,
-      0.18,
-      0.22,
-      64,
-      8,
-      true,
-      Math.PI * 0.2,
-      Math.PI * 1.6,
-    );
-    const p = drapeGeometry.attributes.position!;
-    for (let i = 0; i < p.count; i++) {
-      const lower = 0.5 - p.getY(i) / 0.22; // 0 at the top, 1 at the bottom
-      const fold = 1 + Math.sin(Math.atan2(p.getX(i), p.getZ(i)) * 11) * 0.07 * lower;
-      p.setXYZ(i, p.getX(i) * fold, p.getY(i), p.getZ(i) * fold);
-    }
-    drapeGeometry.computeVertexNormals();
-    const drape = new THREE.Mesh(
-      drapeGeometry,
-      new THREE.MeshStandardMaterial({ map: cloth.map, roughness: 0.9, side: THREE.DoubleSide }),
-    );
-    drape.rotation.y = Math.PI;
-    drape.position.y = -0.06;
-    group.add(drape);
-    const agal = new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.5 });
-    for (const y of [0.07, 0.088]) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.106, 0.009, 12, 64), agal);
-      ring.rotation.x = Math.PI / 2 - 0.12; // tilted back a little, like it is worn
-      ring.position.set(0, y, 0.008);
-      group.add(ring);
-    }
-  } else group.add(shell(hairline, (n) => 0.035 + Math.max(0, n.y) * 0.05, hair));
-
-  // Beards follow the jaw: full is thick and longer at the chin, stubble is a faint shadow.
-  const jaw = (n: THREE.Vector3) =>
-    soft((-0.08 + Math.abs(n.x) * 0.25 - n.y) / 0.12) * soft((0.3 - n.z) / 0.2);
-  if (look.beard === 'full') group.add(shell(jaw, (n) => 0.03 + Math.max(0, -n.y - 0.2) * 0.35, hair));
-  else if (look.beard === 'goatee')
-    group.add(
-      shell(
-        (n) => soft((0.28 - Math.abs(n.x)) / 0.08) * soft((-0.42 - n.y) / 0.08) * soft(-n.z / 0.1),
-        (n) => 0.03 + Math.max(0, -n.y - 0.5) * 0.4,
-        hair,
-      ),
-    );
-  else group.add(shell(jaw, () => 0.012, hairMaterial(look.hair, 0.55)));
-  if (look.beard !== 'stubble') {
-    const m = new THREE.Mesh(
-      new THREE.CapsuleGeometry(look.beard === 'full' ? 0.0085 : 0.007, 0.04, 6, 16),
-      hair,
-    );
-    m.rotation.z = Math.PI / 2;
-    const at = sculpt(new THREE.Vector3(0, -0.38, -0.92).normalize());
-    m.position.set(0, at.y, at.z - 0.004);
-    group.add(m);
-  }
-  return group;
+/** A name tag: the name on a dark pill with a dot in the player's colour. */
+function nameTag(name: string, color: string): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const g = canvas.getContext('2d')!;
+  g.font = '600 52px Rubik, sans-serif';
+  const w = Math.min(500, g.measureText(name).width + 100);
+  const x = (512 - w) / 2;
+  g.fillStyle = 'rgba(28, 18, 12, 0.78)';
+  g.beginPath();
+  g.roundRect(x, 24, w, 80, 40);
+  g.fill();
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(x + 42, 64, 13, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#f7f3ea';
+  g.textBaseline = 'middle';
+  g.fillText(name, x + 70, 67, w - 100);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const tag = new THREE.Sprite(
+    // The same size on screen near or far, so every name reads.
+    new THREE.SpriteMaterial({
+      map,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      sizeAttenuation: false,
+    }),
+  );
+  tag.scale.set(0.24, 0.06, 1);
+  tag.position.set(0, HEAD_Y + HEAD_R + 0.07, SEAT_RADIUS);
+  return tag;
 }
 
 const sleeveMaterial = new THREE.MeshStandardMaterial({ color: '#f1ece2', roughness: 0.85 }); // a white thobe
@@ -977,6 +836,11 @@ function snackTray(): THREE.Group {
 interface Seat {
   group: THREE.Group; // turned to face the table from seat s
   head: THREE.Group;
+  face: Face;
+  mood: { id: Mood; until: number };
+  blinkAt: number; // when the next blink starts
+  tag: THREE.Sprite | null;
+  name: string;
   hands: THREE.Group;
   cards: THREE.Group;
   right: THREE.Group; // the throwing hand
@@ -1065,14 +929,14 @@ export class Players {
     for (let s = 0; s < 4; s++) {
       const group = new THREE.Group();
       group.rotation.y = (s * Math.PI) / 2;
-      const look = LOOKS[s]!;
-      const h = head(look);
-      h.position.set(0, 0.92, SEAT_RADIUS);
+      const skin = SKINS[s]!;
+      const { group: h, face } = head(PLAYER_COLORS[s]!);
+      h.position.set(0, HEAD_Y, SEAT_RADIUS);
       const hands = new THREE.Group();
-      const held = cardHand(look.skin);
+      const held = cardHand(skin);
       const left = new THREE.Group(); // moved by throws and taunts; the cards ride in its fist
       left.add(held.group);
-      const right = hand(look.skin, false);
+      const right = hand(skin, false);
       right.position.set(0.09, -0.02, 0.01);
       const cards = held.anchor;
       hands.add(left, right);
@@ -1083,6 +947,11 @@ export class Players {
       this.seats.push({
         group,
         head: h,
+        face,
+        mood: { id: 'calm', until: 0 },
+        blinkAt: 1000 + Math.random() * 4000,
+        tag: null,
+        name: '',
         hands,
         cards,
         right,
@@ -1101,6 +970,7 @@ export class Players {
     this.me = seat;
     this.seats.forEach((s, i) => {
       s.head.visible = i !== seat;
+      if (s.tag) s.tag.visible = i !== seat;
       s.right.visible = i !== seat; // you hold your cards in one hand; a played card floats to the middle
       if (i === seat) {
         s.hands.scale.setScalar(OWN_SCALE);
@@ -1133,6 +1003,28 @@ export class Players {
       s.cards.add(f);
     });
     this.select(this.selected);
+  }
+
+  /** Name tags over the heads (yours is hidden). */
+  setNames(names: readonly string[]): void {
+    this.seats.forEach((s, i) => {
+      const name = names[i] ?? '';
+      if (name === s.name) return;
+      s.name = name;
+      if (s.tag) {
+        s.group.remove(s.tag);
+        s.tag.material.map?.dispose();
+        s.tag.material.dispose();
+      }
+      s.tag = nameTag(name, PLAYER_COLORS[i]!);
+      s.tag.visible = i !== this.me;
+      s.group.add(s.tag);
+    });
+  }
+
+  /** Show a mood on a player's face for a while, then back to calm. */
+  express(seat: number, mood: Mood, ms = 2000, now = performance.now()): void {
+    this.seats[seat]!.mood = { id: mood, until: now + ms };
   }
 
   /** A player's head (for placing speech bubbles). */
@@ -1171,6 +1063,7 @@ export class Players {
   /** Act out a taunt with the hands (ids from domain/taunts). */
   gesture(seat: number, id: string, now = performance.now()): void {
     this.seats[seat]!.gesture = { id, at: now };
+    this.express(seat, id === 'facepalm' ? 'sad' : 'happy', GESTURE_MS, now);
   }
 
   private ownPos = new THREE.Vector3();
@@ -1194,6 +1087,18 @@ export class Players {
     }
     s.hands.position.lerp(this.ownPos, 0.25);
     s.hands.quaternion.slerp(this.ownQ, 0.25);
+  }
+
+  /** Mood, random blinks and pupils that drift a little. */
+  private animateFace(s: Seat, time: number, i: number): void {
+    const mood = time < s.mood.until ? s.mood.id : 'calm';
+    for (const [id, m] of Object.entries(s.face.mouths)) m.visible = id === mood;
+    if (time > s.blinkAt + BLINK_MS) s.blinkAt = time + 2000 + Math.random() * 4000;
+    const blink = time > s.blinkAt ? 0.08 : 1;
+    s.face.eyes.forEach((eye, e) => {
+      eye.scale.set(1, EYES[mood] * blink, 1);
+      s.face.pupils[e]!.position.x = Math.sin(time / 1300 + i) * 0.004;
+    });
   }
 
   update(time: number, turn: number | null): void {
@@ -1228,7 +1133,8 @@ export class Players {
     }
     this.seats.forEach((s, i) => {
       const bob = Math.sin(time / 900 + i * 1.3) * 0.006;
-      s.head.position.y = 0.92 + bob;
+      s.head.position.y = HEAD_Y + bob;
+      this.animateFace(s, time, i);
       s.head.lookAt(0, 0.4, 0); // everyone watches the board
       s.head.rotateY(Math.PI); // our heads are built facing -z; lookAt points +z
       if (i === this.me) return this.placeOwn(s, bob);

@@ -37,6 +37,8 @@ export interface TableHooks {
   onSeat(seat: number): void;
   /** Every game update from the server. */
   onGame(view: GameView): void;
+  /** Who sits where (bots too), for the name tags. */
+  onNames(names: string[]): void;
   /** Someone threw a taunt. */
   onTaunt(seat: number, id: TauntId): void;
   /** Start (or restart) a game against bots on this device. */
@@ -174,6 +176,7 @@ export function startLobbyUi(
       } else if (msg.t === 'error') say(msg.message!);
       else if (msg.t === 'lobby') {
         renderSeats((lobby = msg));
+        hooks.onNames([0, 1, 2, 3].map(nameOf));
         if (msg.you >= 0) hooks.onSeat(msg.you);
       } else if (msg.t === 'taunt') {
         const t = msg as unknown as { seat: number; id: unknown };
@@ -283,6 +286,7 @@ export function startLobbyUi(
     local: (view) => {
       lobby ??= { seats: [{ name: 'You', you: true }, null, null, null], hostSeat: 0, you: 0, started: true };
       renderGame((game = view));
+      hooks.onNames([0, 1, 2, 3].map(nameOf));
       hooks.onGame(view);
     },
   };

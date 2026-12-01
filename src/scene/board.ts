@@ -215,8 +215,8 @@ export class Board {
   private hops: Hop[][] = Array.from({ length: 16 }, () => []);
   /** Called with the marble number whenever a marble settles into a groove (for sounds later). */
   onLand: (marble: number, final: boolean) => void = () => {};
-  /** Called the moment a killed marble is knocked off (when the killer lands). */
-  onKill: () => void = () => {};
+  /** Called the moment a killed marble is knocked off (when the killer lands; no killer if unknown). */
+  onKill: (victim: number, killer?: number) => void = () => {};
 
   /** `blobs`: soft fake shadows under the marbles, for Low graphics where real shadows are off. */
   constructor(blobs: boolean) {
@@ -296,17 +296,17 @@ export class Board {
     next.forEach((to, m) => {
       if (to === BASE && this.positions[m] !== BASE) victims.set(this.positions[m]!, m);
     });
-    const hits = new Map<number, number>();
+    const hits = new Map<number, [at: number, killer: number]>();
     next.forEach((to, m) => {
       if (this.positions[m] === to || to === BASE) return;
       latest = Math.max(latest, this.queueMove(m, to, now, isSwap(before, next, m), victims, hits));
     });
     for (const m of victims.values()) {
-      const at = hits.get(m) ?? latest; // the killer jumped too far to match a hole: knock it off at the end
+      const [at, killer] = hits.get(m) ?? [latest]; // no matching hole: knock it off at the end
       this.queueMove(m, BASE, at);
       setTimeout(() => {
         this.flashes.set(m, performance.now());
-        this.onKill();
+        this.onKill(m, killer);
       }, at - now);
     }
   }
@@ -318,7 +318,7 @@ export class Board {
     after: number,
     swap = false,
     victims = new Map<number, number>(),
-    hits = new Map<number, number>(),
+    hits = new Map<number, [number, number]>(),
   ): number {
     const steps = swap ? null : route(this.positions[m]!, to, ownerOf(m));
     const queue = this.hops[m]!;
@@ -331,7 +331,7 @@ export class Board {
       // different heights so they pass over each other.
       const duration = victim !== undefined ? KILL_MS : steps ? HOP_MS : swap ? SWAP_MS : JUMP_MS;
       const height = victim !== undefined ? 0.07 : steps ? 0.025 : swap ? 0.08 + (m % 2) * 0.07 : 0.12;
-      if (victim !== undefined) hits.set(victim, start + duration);
+      if (victim !== undefined) hits.set(victim, [start + duration, m]);
       queue.push({ from: at, to: target, start, duration, height });
       at = target;
       start += duration;
