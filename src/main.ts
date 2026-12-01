@@ -88,7 +88,10 @@ function cardSounds(handSizes: number[], myTurn: boolean) {
   if (cardsHeld >= 0 && held < cardsHeld) sounds.flick();
   if (cardsHeld >= 0 && held > cardsHeld) for (let i = 0; i < 6; i++) sounds.flick(i * 0.07);
   cardsHeld = held;
-  if (myTurn && !wasMyTurn) sounds.ping();
+  if (myTurn && !wasMyTurn) {
+    sounds.ping();
+    handUp = true; // your turn: the cards come up by themselves
+  }
   wasMyTurn = myTurn;
 }
 
@@ -163,12 +166,15 @@ canvas.addEventListener('pointermove', (e) => {
   pointer.x = (e.clientX / innerWidth) * 2 - 1;
   pointer.y = (e.clientY / innerHeight) * 2 - 1;
   pointer.inside = true;
+  // Your cards: the bottom left raises them; moving off them lowers them again.
+  handUp = handUp ? pointer.x < 0.1 && pointer.y > 0 : pointer.x < -0.2 && pointer.y > 0.55;
 });
 canvas.addEventListener('pointerleave', () => (pointer.inside = false));
 const edge = (v: number, from: number) => Math.sign(v) * Math.max(0, (Math.abs(v) - from) / (1 - from)) ** 2;
 let yaw = 0;
 let pitch = 0;
 let cardsUp = 0;
+let handUp = false;
 let turn: number | null = null;
 let last = 0;
 renderer.setAnimationLoop((t) => {
@@ -183,15 +189,10 @@ renderer.setAnimationLoop((t) => {
     eye.z,
   );
   const free = pose === 'seat' && phone.shown < 0.5 && pointer.inside;
-  yaw += ((free ? -edge(pointer.x, 0.45) * 1.1 : 0) - yaw) * ease;
+  // The bottom of the screen is your cards, so it never turns your head.
+  yaw += ((free && pointer.y < 0.4 ? -edge(pointer.x, 0.45) * 1.1 : 0) - yaw) * ease;
   pitch += ((free ? edge(Math.min(0, pointer.y), 0.6) * -0.5 : 0) - pitch) * ease;
-  const raise =
-    players.raised === seat ||
-    (pose !== 'seat' && pose !== 'victim') ||
-    (pointer.inside && pointer.y > 0.5) ||
-    !pointer.inside
-      ? 1
-      : 0;
+  const raise = phone.shown < 0.5 && (handUp || players.raised === seat || controls.picked) ? 1 : 0;
   cardsUp += (raise - cardsUp) * ease * 0.8;
   look.copy(target).sub(eye).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
   look.y += pitch * look.length();
@@ -204,7 +205,8 @@ renderer.setAnimationLoop((t) => {
   board.update(t);
   pile.update(t);
   phone.update(t);
-  players.ownDrop = phone.shown * 0.4 + (1 - cardsUp) * 0.14; // cards rest low until you reach for them
+  players.ownDrop = phone.shown * 0.3; // the phone takes your hand's place
+  players.ownUp = cardsUp;
   players.update(t, turn);
   placeBubbles(t);
   retro.render();

@@ -204,6 +204,11 @@ export class Controls {
     this.render();
   }
 
+  /** A card is chosen (its pills are showing, or you are picking its marble). */
+  get picked(): boolean {
+    return this.card !== null;
+  }
+
   /** True from choosing a move until the play is sent and the server answers. */
   get choosing(): boolean {
     return this.open.length > 0;

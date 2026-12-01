@@ -7,9 +7,18 @@ import { CARD_MS } from '../domain/timing';
 
 const SEAT_RADIUS = 1.25;
 const GESTURE_MS = 1400;
-const OWN_Y = -0.21; // camera space (top-down view): your cards sit low in your view
+// Your card hand while seated, in camera space (the camera looks down -z): resting low on the
+// left with the top half of the cards showing, or raised up the left side to choose from.
+const euler = (x: number, y: number, z: number) =>
+  new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+const HELD = {
+  down: { pos: new THREE.Vector3(-0.19, -0.275, -0.4), q: euler(0.1, 0.2, -0.08) },
+  up: { pos: new THREE.Vector3(-0.15, -0.15, -0.34), q: euler(0.05, 0.3, -0.2) },
+};
+// Looking down on the board: the hand stays at your seat, low by the table edge.
+const REST = { pos: new THREE.Vector3(-0.1, 0.5, 1.12), q: euler(-0.9, 0, 0) };
+const OWN_SCALE = 1.1;
 // Seated, your hands rest in front of you on the table's edge and don't follow the camera's sway.
-const SEATED = { y: 0.636, z: 1.025, tilt: -0.586 };
 const OTHER_Y = 0.6;
 
 const lambert = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
@@ -889,7 +898,8 @@ export const cardMaterial = (card: Card | 'back', doubleSided = true): THREE.Mes
   new THREE.MeshStandardMaterial({
     map: cardTexture(card),
     alphaTest: 0.5,
-    roughness: 0.85,
+    roughness: 1,
+    envMapIntensity: 0, // matte paper: no room reflections or glare from above
     side: doubleSided ? THREE.DoubleSide : THREE.FrontSide,
   });
 
@@ -1038,6 +1048,8 @@ export class Players {
   private hovered: Card | null = null;
   /** How far your own cards sit below their place (while the phone menu is up). */
   ownDrop = 0;
+  /** 0..1: your card hand resting low (0) or raised to choose a card (1). */
+  ownUp = 0;
   private topView = false;
   /** Autoplay is on: your cards turn grey. */
   grey = false;
@@ -1089,16 +1101,10 @@ export class Players {
     this.me = seat;
     this.seats.forEach((s, i) => {
       s.head.visible = i !== seat;
-      if (i === seat && this.topView) {
-        this.camera.add(s.hands); // looking straight down, the cards ride along at the bottom of the view
-        s.hands.position.set(0, OWN_Y, -0.4);
-        s.hands.scale.setScalar(0.75);
-        s.hands.rotation.set(-0.3, 0, 0);
-      } else if (i === seat) {
-        s.group.add(s.hands);
-        s.hands.position.set(0, SEATED.y, SEATED.z);
-        s.hands.scale.setScalar(0.75);
-        s.hands.rotation.set(SEATED.tilt, 0, 0);
+      s.right.visible = i !== seat; // you hold your cards in one hand; a played card floats to the middle
+      if (i === seat) {
+        s.hands.scale.setScalar(OWN_SCALE);
+        s.hands.rotation.order = 'XYZ';
       } else {
         s.group.add(s.hands);
         s.hands.position.set(0, OTHER_Y, SEAT_RADIUS - 0.3);
@@ -1108,7 +1114,7 @@ export class Players {
     });
   }
 
-  /** Top-down camera (cards follow the view) or seated (hands stay on the table). */
+  /** Top-down camera (your hand stays at your seat) or seated (it follows your view). */
   setTopView(top: boolean): void {
     this.topView = top;
     this.setSeat(this.me);
@@ -1167,6 +1173,29 @@ export class Players {
     this.seats[seat]!.gesture = { id, at: now };
   }
 
+  private ownPos = new THREE.Vector3();
+  private ownQ = new THREE.Quaternion();
+  private seatQ = new THREE.Quaternion();
+
+  /** Glide your hand toward its pose: in camera space while seated, at the seat when looking down. */
+  private placeOwn(s: Seat, bob: number): void {
+    if (this.topView) {
+      this.ownPos.copy(REST.pos);
+      this.ownQ.copy(REST.q);
+    } else {
+      this.camera.updateMatrixWorld();
+      this.ownPos.lerpVectors(HELD.down.pos, HELD.up.pos, this.ownUp);
+      this.ownPos.y += bob * 0.3 - this.ownDrop;
+      this.ownPos.applyMatrix4(this.camera.matrixWorld);
+      s.group.worldToLocal(this.ownPos);
+      this.ownQ.slerpQuaternions(HELD.down.q, HELD.up.q, this.ownUp);
+      this.ownQ.premultiply(this.camera.getWorldQuaternion(this.seatQ));
+      this.ownQ.premultiply(s.group.getWorldQuaternion(this.seatQ).invert());
+    }
+    s.hands.position.lerp(this.ownPos, 0.25);
+    s.hands.quaternion.slerp(this.ownQ, 0.25);
+  }
+
   update(time: number, turn: number | null): void {
     for (const s of this.seats) {
       // A throw: the right hand sweeps toward the table and back, a quick ease out and in.
@@ -1202,12 +1231,8 @@ export class Players {
       s.head.position.y = 0.92 + bob;
       s.head.lookAt(0, 0.4, 0); // everyone watches the board
       s.head.rotateY(Math.PI); // our heads are built facing -z; lookAt points +z
-      s.hands.position.y =
-        (i !== this.me ? OTHER_Y : this.topView ? OWN_Y : SEATED.y) +
-        bob * (i === this.me ? 0.3 : 1) +
-        (turn === i && i !== this.me ? 0.03 : 0) -
-        (i === this.me ? this.ownDrop : 0);
-      if (i === this.me) return;
+      if (i === this.me) return this.placeOwn(s, bob);
+      s.hands.position.y = OTHER_Y + bob + (turn === i ? 0.03 : 0);
       // Holding the cards up (backs out) toward the middle so a red Q can pick one.
       s.lift = THREE.MathUtils.lerp(s.lift, i === this.raised ? 1 : 0, 0.08);
       s.hands.position.y += s.lift * 0.2;
