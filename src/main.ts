@@ -101,11 +101,14 @@ const POSES = {
   top: { eye: new THREE.Vector3(0, BOARD_TOP + 1.45, 0.12), target: new THREE.Vector3(0, BOARD_TOP, 0) },
   overview: { eye: new THREE.Vector3(2.6, 2.3, 2.6), target: new THREE.Vector3(-0.6, 0.9, -0.6) },
   head: { eye: new THREE.Vector3(0.22, 0.96, -0.72), target: new THREE.Vector3(0, 0.9, -1.25) }, // close-up of the player opposite
+  hand: { eye: new THREE.Vector3(0.05, 0.82, 1.3), target: new THREE.Vector3(-0.06, 0.66, 1.0) }, // your card hand up close
   victim: { eye: new THREE.Vector3(0, 0.95, 1.2), target: new THREE.Vector3() }, // a red 10 or Q: looking at their raised hand
 };
 const startPose = params.get('cam');
 let pose: keyof typeof POSES =
-  startPose === 'overview' || startPose === 'top' || startPose === 'head' ? startPose : 'seat';
+  startPose === 'overview' || startPose === 'top' || startPose === 'head' || startPose === 'hand'
+    ? startPose
+    : 'seat';
 const eye = POSES[pose].eye.clone();
 const target = POSES[pose].target.clone();
 players.setTopView(pose === 'top');

@@ -277,17 +277,119 @@ function bone(r0: number, r1: number, length: number, mat: THREE.Material): THRE
   return new THREE.Mesh(geometry, mat);
 }
 
+/** Finger skin along a bone (capsule UVs: u runs round it from the palm side, v along it): creases
+ * across the palm side at the joints, wrinkles over the knuckle on the back, a warmer flush at the
+ * knuckle. Returns a colour map and a bump map; cached per skin tone. */
+const skinCache = new Map<string, { map: THREE.CanvasTexture; bump: THREE.CanvasTexture }>();
+function fingerSkin(skin: string): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
+  const cached = skinCache.get(skin);
+  if (cached) return cached;
+  const S = 128;
+  const make = (draw: (g: CanvasRenderingContext2D) => void) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    draw(c.getContext('2d')!);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    return tex;
+  };
+  // Lines across the back (u around 0.5) near the base of the bone: knuckle wrinkles.
+  const wrinkles = (g: CanvasRenderingContext2D, style: string) => {
+    g.strokeStyle = style;
+    g.lineWidth = 1.2;
+    for (let i = 0; i < 4; i++) {
+      g.beginPath();
+      const y = S * (0.86 - i * 0.035);
+      g.moveTo(S * 0.36, y + 2);
+      g.quadraticCurveTo(S * 0.5, y - 3, S * 0.64, y + 2);
+      g.stroke();
+    }
+  };
+  // Two creases across the palm side (u near 0 and 1) at each end of the bone.
+  const creases = (g: CanvasRenderingContext2D, style: string) => {
+    g.strokeStyle = style;
+    g.lineWidth = 1.6;
+    for (const y of [0.9, 0.86, 0.12]) {
+      for (const [a, b] of [
+        [0, 0.2],
+        [0.8, 1],
+      ]) {
+        g.beginPath();
+        g.moveTo(S * a!, S * y);
+        g.lineTo(S * b!, S * y);
+        g.stroke();
+      }
+    }
+  };
+  const base = new THREE.Color(skin);
+  const flush = base.clone().lerp(new THREE.Color('#c0605a'), 0.18).getStyle();
+  const map = make((g) => {
+    g.fillStyle = base.getStyle();
+    g.fillRect(0, 0, S, S);
+    const knuckle = g.createRadialGradient(S * 0.5, S * 0.85, 2, S * 0.5, S * 0.85, S * 0.22);
+    knuckle.addColorStop(0, flush);
+    knuckle.addColorStop(1, base.getStyle());
+    g.fillStyle = knuckle;
+    g.fillRect(0, S * 0.6, S, S * 0.4);
+    wrinkles(g, base.clone().multiplyScalar(0.86).getStyle());
+    creases(g, base.clone().multiplyScalar(0.8).getStyle());
+  });
+  const bump = make((g) => {
+    g.fillStyle = '#808080';
+    g.fillRect(0, 0, S, S);
+    wrinkles(g, '#5a5a5a');
+    creases(g, '#404040');
+  });
+  map.colorSpace = THREE.SRGBColorSpace;
+  const out = { map, bump };
+  skinCache.set(skin, out);
+  return out;
+}
+
+/** Joint angles: each finger's [knuckle, middle, tip] bend, index to little, and the thumb. */
+export interface HandPose {
+  fingers: [number, number, number][];
+  /** Thumb base bend [x, z] and tip bend. */
+  thumb: [number, number, number];
+}
+const curled = (curl: number): HandPose => ({
+  fingers: Array.from(
+    { length: 4 },
+    () => [curl * 0.45, curl * 0.8, curl * 0.55] as [number, number, number],
+  ),
+  thumb: [0.35, -0.7, Math.abs(curl) * 0.35],
+});
+/** Holding a fan of cards: a loose fist, the index a little more open where the cards sit on it. */
+export const GRIP: HandPose = {
+  fingers: [
+    [1.05, 1.35, 0.7],
+    [1.25, 1.45, 0.75],
+    [1.35, 1.45, 0.75],
+    [1.45, 1.4, 0.7],
+  ],
+  thumb: [-0.4, -0.35, -0.1],
+};
+
 /**
- * A hand: a sculpted palm, four fingers with three bones each, a two-bone thumb, nails, the wrist
- * and a white sleeve cuff. Fingers point +y and bend by `curl` (positive toward +z, in front of
- * the palm; negative behind it). Faces +z (palm side) for a right hand held up.
+ * A hand: a sculpted palm with knuckle bumps, four fingers with three bones each and rounded
+ * joints, a two-bone thumb, nails, creases and knuckle wrinkles in the skin, the wrist and a white
+ * sleeve cuff. Fingers point +y and bend toward +z (the palm side) for positive angles. Faces +z
+ * (palm side) for a right hand held up. `pose` is a number (all fingers curled alike) or a HandPose.
  */
-export function hand(skin: string, left: boolean, curl = -0.9, sleeve = true): THREE.Group {
+export function hand(
+  skin: string,
+  left: boolean,
+  pose: number | HandPose = -0.9,
+  sleeve = true,
+): THREE.Group {
+  const angles = typeof pose === 'number' ? curled(pose) : pose;
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ color: skin, roughness: 0.55 });
+  const { map, bump } = fingerSkin(skin);
+  const fingerMat = new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 0.6, roughness: 0.55 });
   const nailMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(skin).lerp(new THREE.Color('#f3d6c8'), 0.55),
-    roughness: 0.3,
+    roughness: 0.25,
   });
   const side = left ? 1 : -1; // the thumb's side
 
@@ -300,13 +402,15 @@ export function hand(skin: string, left: boolean, curl = -0.9, sleeve = true): T
     const thumbSide = (x * side) / 0.028; // -1 .. 1
     const pad = Math.max(0, thumbSide) * Math.max(0, 1 - up * 1.6) * 0.006;
     const cup = (1 - thumbSide * thumbSide) * 0.0025;
-    p.setXYZ(i, x * (0.82 + 0.18 * up), y, z + (z > 0 ? pad - cup : 0));
+    // Tendons: faint ridges on the back running to each knuckle.
+    const tendon = z < 0 ? Math.max(0, Math.cos((x / 0.013) * Math.PI)) * up * 0.0007 : 0;
+    p.setXYZ(i, x * (0.82 + 0.18 * up), y, z + (z > 0 ? pad - cup : -tendon));
   }
   palmGeometry.computeVertexNormals();
   group.add(new THREE.Mesh(palmGeometry, mat));
 
   // Wrist and sleeve.
-  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.017, 0.05, 20), mat);
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.017, 0.05, 24), mat);
   wrist.scale.z = 0.75;
   wrist.position.y = -0.052;
   const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.033, 0.07, 24, 1, true), sleeveMaterial);
@@ -324,18 +428,28 @@ export function hand(skin: string, left: boolean, curl = -0.9, sleeve = true): T
     { bones: [0.023, 0.015, 0.011], r: 0.007, at: -0.0065, fan: -0.06 },
     { bones: [0.018, 0.012, 0.0095], r: 0.006, at: -0.0185, fan: -0.13 },
   ];
-  for (const f of fingers) {
+  const knuckleGeometry = new THREE.SphereGeometry(1, 16, 12);
+  fingers.forEach((f, n) => {
+    // The knuckle: a rounded bump on the back of the hand where the finger starts.
+    const knuckle = new THREE.Mesh(knuckleGeometry, mat);
+    knuckle.scale.set(f.r * 1.15, f.r * 0.9, f.r * 0.85);
+    knuckle.position.set(side * f.at, 0.026, -0.004);
+    group.add(knuckle);
     let parent: THREE.Object3D = group;
     let y = 0.028;
     f.bones.forEach((length, b) => {
       const joint = new THREE.Group();
       joint.position.set(b === 0 ? side * f.at : 0, y, 0);
-      joint.rotation.x = curl * [0.45, 0.8, 0.55][b]!;
+      joint.rotation.x = angles.fingers[n]![b]!;
       if (b === 0) joint.rotation.z = -side * f.fan;
       const r0 = f.r * (1 - b * 0.1);
-      joint.add(bone(r0, r0 * 0.9, length, mat));
+      joint.add(bone(r0, r0 * 0.9, length, fingerMat));
+      // A rounded joint, a touch wider than the bones, so bent fingers look whole.
+      const ball = new THREE.Mesh(knuckleGeometry, fingerMat);
+      ball.scale.set(r0 * 1.04, r0 * 1.04, r0 * 0.95);
+      joint.add(ball);
       if (b === 2) {
-        const nail = new THREE.Mesh(new THREE.SphereGeometry(r0 * 0.75, 12, 8), nailMat);
+        const nail = new THREE.Mesh(new THREE.SphereGeometry(r0 * 0.75, 14, 10), nailMat);
         nail.scale.set(1, 1.3, 0.35);
         nail.position.set(0, length * 0.62, -r0 * 0.72);
         joint.add(nail);
@@ -344,24 +458,48 @@ export function hand(skin: string, left: boolean, curl = -0.9, sleeve = true): T
       parent = joint;
       y = length;
     });
-  }
+  });
 
   // Thumb: a bone from the base of the palm, then the tip bone with its nail.
+  const [tx, tz, tip] = angles.thumb;
   const thumbBase = new THREE.Group();
   thumbBase.position.set(side * 0.024, -0.016, 0.006);
-  thumbBase.rotation.set(0.35, 0, -side * 0.7);
-  thumbBase.add(bone(0.0095, 0.0085, 0.026, mat));
+  thumbBase.rotation.set(tx, 0, side * tz);
+  thumbBase.add(bone(0.0095, 0.0085, 0.026, fingerMat));
   const thumbTip = new THREE.Group();
   thumbTip.position.y = 0.026;
-  thumbTip.rotation.set(Math.abs(curl) * 0.35, 0, side * 0.15);
-  thumbTip.add(bone(0.0085, 0.0078, 0.02, mat));
-  const thumbNail = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 12, 8), nailMat);
+  thumbTip.rotation.set(tip, 0, side * 0.15);
+  thumbTip.add(bone(0.0085, 0.0078, 0.02, fingerMat));
+  const ball = new THREE.Mesh(knuckleGeometry, fingerMat);
+  ball.scale.setScalar(0.0088);
+  thumbTip.add(ball);
+  const thumbNail = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 14, 10), nailMat);
   thumbNail.scale.set(1, 1.3, 0.35);
   thumbNail.position.set(0, 0.014, -0.006);
   thumbTip.add(thumbNail);
   thumbBase.add(thumbTip);
   group.add(thumbBase);
   return group;
+}
+
+/**
+ * Your card hand, like holding a real fan: a left hand in a loose fist with the back of the hand
+ * toward you, fingers to the right, the cards rising out between the thumb and the index finger
+ * and the thumb lying across their faces. Returns the hand and `anchor`, where the fan's pivot sits
+ * (cards face +z, up is +y, in the returned group's frame).
+ */
+export function cardHand(skin: string): { group: THREE.Group; anchor: THREE.Group } {
+  const group = new THREE.Group();
+  const h = hand(skin, true, GRIP);
+  // Thumb up (local +x to +y), fingers to the right (local +y to +x), palm away from you.
+  h.quaternion
+    .setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
+    .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2));
+  h.scale.setScalar(1.3);
+  const anchor = new THREE.Group();
+  anchor.position.set(0.03, 0.03, 0.002);
+  group.add(h, anchor);
+  return { group, anchor };
 }
 
 /** An istikana: a small waisted tea glass with a gold rim, dark amber tea inside. */
@@ -755,16 +893,17 @@ export const cardMaterial = (card: Card | 'back', doubleSided = true): THREE.Mes
     side: doubleSided ? THREE.DoubleSide : THREE.FrontSide,
   });
 
-/** A fan of cards; faces +z (toward whoever holds it). */
+/** A fan of cards pivoting on one corner, like one held in a fist; faces +z (toward whoever holds
+ * it). The first card leans left and the fan opens to the right, each card a little in front. */
 function fan(cards: (Card | 'back')[]): THREE.Group {
   const group = new THREE.Group();
-  const spread = 0.16;
+  const step = Math.min(0.24, 0.8 / Math.max(1, cards.length - 1));
   cards.forEach((card, i) => {
-    const t = cards.length === 1 ? 0 : i / (cards.length - 1) - 0.5;
+    const angle = 0.2 - i * step;
     const mesh = new THREE.Mesh(CARD_GEOMETRY, cardMaterial(card));
-    mesh.position.set(t * spread * Math.min(1, cards.length / 4), -Math.abs(t) * 0.02, i * 0.002);
+    mesh.rotation.z = angle;
+    mesh.position.set(-Math.sin(angle) * 0.034, Math.cos(angle) * 0.034, i * 0.0015);
     mesh.userData = { card, index: i, baseY: mesh.position.y, baseZ: mesh.position.z };
-    mesh.rotation.z = -t * 0.5;
     group.add(mesh);
   });
   return group;
@@ -918,12 +1057,13 @@ export class Players {
       const h = head(look);
       h.position.set(0, 0.92, SEAT_RADIUS);
       const hands = new THREE.Group();
-      const left = hand(look.skin, true);
-      left.position.set(-0.09, -0.02, 0.01);
+      const held = cardHand(look.skin);
+      const left = new THREE.Group(); // moved by throws and taunts; the cards ride in its fist
+      left.add(held.group);
       const right = hand(look.skin, false);
       right.position.set(0.09, -0.02, 0.01);
-      const cards = new THREE.Group();
-      hands.add(left, right, cards);
+      const cards = held.anchor;
+      hands.add(left, right);
       const tray = snackTray();
       tray.position.set(0.62, 0.008, SEAT_RADIUS - 0.05);
       group.add(h, hands, tray);
@@ -984,7 +1124,6 @@ export class Players {
       s.shown = key;
       s.cards.clear();
       const f = fan(cards); // faces +z, toward the owner
-      f.position.set(0, 0.03, 0);
       s.cards.add(f);
     });
     this.select(this.selected);
@@ -1035,7 +1174,7 @@ export class Players {
       const k = t >= 0 && t <= 1 ? Math.sin(t * Math.PI) ** 2 : 0;
       s.right.position.set(0.09 - 0.05 * k, -0.02 - 0.03 * k, 0.01 - 0.2 * k);
       s.right.rotation.set(-0.7 * k, 0, 0);
-      s.left.position.set(-0.09, -0.02, 0.01);
+      s.left.position.set(-0.07, -0.03, 0.01);
       s.left.rotation.set(0, 0, 0);
       if (s.gesture) acted(s, (time - s.gesture.at) / GESTURE_MS);
     }
