@@ -1,6 +1,6 @@
 # JackarooArena: handover
 
-For the next Claude session. The user starts it with **"continue read the handover"**: read
+For the next Claude session. The user starts it with **"continue read the handover"** (or "read handover md and continue S11"): read
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone. The plan below is already approved.
 
@@ -147,6 +147,14 @@ browser and take a screenshot.
 | G1-G5 | 5 x M | 46% | 58% |
 | M15-M17 | M + S + S | 58% | ? |
 | Rework R1-R5, C4, D, E, F, G, J, K, L, M and release 0.2.0 (one session, new weekly usage) | many | 7% | about 40% |
+| Feedback round 1: plan + S1-S3 | S + S + M | 0% | 9% |
+| S4 | M | 9% | 13% |
+| S5 | M | 13% | 15% |
+| S6 | M | 15% | 19% |
+| S7 | M | 19% | 23% |
+| S8 | M | 23% | 27% |
+| S9 | M | 27% | 31% |
+| S10 | M | 31% | 33% (session reset after this; screenshots at 1 fps cost the most) |
 
 ## Current state
 
@@ -163,4 +171,6 @@ browser and take a screenshot.
 - **Waiting on the user's feedback:** everything in 0.2.0, especially marble speed, the free look feel, the sounds (none were listened to), real fps on Low/Medium/High (headless Edge renders in software, so its fps means nothing), and taunt wording (four still have emoji).
 - **To do whenever:** create the GitHub releases for `v0.1.0` and `v0.2.0` by hand (no `gh` on this PC): paste the notes from `docs/releases/`.
 - **Open questions:** none. Rules confirmed after M2 still hold: a K kills a marble on its home entrance and enters; a 5 sends own or partner marbles into home and opponents' past it (no choice); a 5's jump limits use the moved marble's colour.
+- **Open after S1-S10 (tell the user, fix when asked):** the card hand still looks a bit like a wooden mannequin up close (box palm); the white sleeve cuff shows at the far left when the hand is raised; marbles can only be picked with the mouse (number keys pick cards, Esc cancels); the real red 10, A, 7 and Burn all flows were checked only with set-up states (`window.dev` + `eval:`), not dealt in a game; the reshuffle sink animation and the resized light pyramid were not seen on screen.
+- **Checking visuals cheaply:** headless Edge runs at about 1 fps, so time-based animations finish between frames. Freeze a state with `eval:` (for example `dev.pile.flights[0].dropAt = 1e12`) or set it up with `dev.ui.local(view)`, then shoot. Keep screenshots few: they cost the most usage.
 - **Known issues:** client bundle about 660 kB (three.js imported whole), fine for now. npm blocked esbuild's postinstall script (`npm approve-scripts`); builds work without it. The last card before a reshuffle doesn't fly to the pile (the pile clears at the same moment).
