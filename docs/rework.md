@@ -54,7 +54,7 @@ to the middle. Match stats: MVP, most kills, most burned, longest move, match ti
 | S7 | Card faces like the real deck (big corner rank, suit under it, framed centre with pips or face), natural sizes, bigger sharper pile cards | M | done |
 | S8 | Left hand rebuilt from the photos (joints, knuckles, wrinkles), holding the fan | M | done |
 | S9 | Hand behaviour: peeks bottom left (top half of cards), rises on mouse down or turn start, drops when the mouse leaves; no right hand; V leaves the hands at the seat; card reflections in top-down fixed | M | done |
-| S10 | Throw showcase: card floats big in the middle facing each player (hologram), then drops; the top pile card readable; pile looks real and leaves on reshuffle | M | |
+| S10 | Throw showcase: card floats big in the middle facing each player (hologram), then drops; the top pile card readable; pile looks real and leaves on reshuffle | M | done |
 | S11 | Kills: slower dominant last step, its own sound, white flash on the victim | S | |
 | S12 | Name tags above players, goofy circle heads with expressive eyes and mouth, random blinks | M | |
 | S13 | Match end: stats in a big pill, Back to start menu on the phone | M | |

@@ -203,7 +203,7 @@ renderer.setAnimationLoop((t) => {
   }
   majlis.update(t);
   board.update(t);
-  pile.update(t);
+  pile.update(t, camera);
   phone.update(t);
   players.ownDrop = phone.shown * 0.3; // the phone takes your hand's place
   players.ownUp = cardsUp;
