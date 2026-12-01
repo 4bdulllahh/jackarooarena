@@ -158,7 +158,7 @@ browser and take a screenshot.
 | S11 | S | 33% | 37% |
 | S12 | M | 37% | 40% |
 | S13 | M | 40% | 43% |
-| S14 | S | 43% | ? |
+| S14 | S | 43% | 44% |
 
 ## Current state
 
