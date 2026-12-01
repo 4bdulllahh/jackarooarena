@@ -57,7 +57,7 @@ to the middle. Match stats: MVP, most kills, most burned, longest move, match ti
 | S10 | Throw showcase: card floats big in the middle facing each player (hologram), then drops; the top pile card readable; pile looks real and leaves on reshuffle | M | done |
 | S11 | Kills: slower dominant last step, its own sound, white flash on the victim | S | done |
 | S12 | Name tags above players, goofy circle heads with expressive eyes and mouth, random blinks | M | done |
-| S13 | Match end: stats in a big pill, Back to start menu on the phone | M | |
+| S13 | Match end: stats in a big pill, Back to start menu on the phone | M | done |
 | S14 | Bots play as a team: sometimes help the partner | S | |
 | S15 | impeccable polish pass over every pill (natural, not AI-looking) | S | |
 

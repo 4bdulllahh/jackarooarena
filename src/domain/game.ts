@@ -1,5 +1,6 @@
 import { BASE, HOME, type Player, type Pos, isTrack, marblesOf, ownerOf, partnerOf } from './board';
 import { type Card, isRed, rankOf, shuffle, shuffledDeck } from './cards';
+import { type Stats, emptyStats, recordPlay } from './stats';
 import { exitMarble, fiveEntersHome, isInvincible, kingMove, moveMarble, newMarbles } from './move';
 
 /** One step of a 7 split. */
@@ -21,7 +22,7 @@ export type Play =
   | { kind: 'pickBurn'; index: number }; // the red Q player's blind pick
 
 export type Pending =
-  | { kind: 'mustBurn' } // the player whose turn it is was hit by a red 10
+  | { kind: 'mustBurn'; by: Player } // the player whose turn it is was hit by a red 10 from `by`
   | { kind: 'pick'; by: Player; victim: Player }; // waiting for the red Q player's pick
 
 export interface Game {
@@ -36,6 +37,8 @@ export interface Game {
   pending: Pending | null;
   /** The winning team (0 = players 0 and 2, 1 = players 1 and 3), or null while playing. */
   winner: 0 | 1 | null;
+  /** Kills, burns and moves so far, for the end screen (missing in games saved before S13). */
+  stats?: Stats;
 }
 
 const DEAL_SIZES = [4, 4, 5];
@@ -176,6 +179,7 @@ export function applyPlay(game: Game, player: Player, play: Play, random: () => 
 
   const g: Game = structuredClone(game);
   g.marbles = [...chosen.marbles];
+  recordPlay((g.stats ??= emptyStats()), game, player, play, g.marbles);
 
   if (play.kind === 'pickBurn') {
     const victim = (game.pending as { victim: Player }).victim;
@@ -206,7 +210,7 @@ export function applyPlay(game: Game, player: Player, play: Play, random: () => 
     return g;
   }
   endTurn(g, player, random);
-  if (play.kind === 'burnNext') g.pending = { kind: 'mustBurn' };
+  if (play.kind === 'burnNext') g.pending = { kind: 'mustBurn', by: player };
   return g;
 }
 
@@ -237,6 +241,7 @@ export function viewFor(game: Game, player: Player) {
     turn: game.turn,
     pending: game.pending,
     winner: game.winner,
+    stats: game.stats ?? emptyStats(),
     lastDiscard: game.discard.at(-1) ?? null,
   };
 }

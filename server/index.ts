@@ -21,6 +21,8 @@ interface Match {
   bots: boolean[]; // seats nobody sat in at the start
   deadline: number; // when the current human's turn runs out (ms since epoch)
   auto?: boolean[]; // seats on autoplay (turned on by hand, or after missing a turn); missing in older saves
+  startedAt?: number; // ms since epoch; missing in older saves
+  endedAt?: number; // when a team won
 }
 
 const IDLE_MS = 60 * 60 * 1000; // an empty room is deleted after an hour
@@ -182,7 +184,13 @@ export class Room extends DurableObject<Env> {
     const dealer = this.match
       ? (((this.match.game.dealer + 1) % 4) as Player)
       : (Math.floor(random() * 4) as Player);
-    this.match = { game: newGame(random, dealer), bots, deadline: 0, auto: [false, false, false, false] };
+    this.match = {
+      game: newGame(random, dealer),
+      bots,
+      deadline: 0,
+      auto: [false, false, false, false],
+      startedAt: Date.now(),
+    };
     this.advance(this.match.game);
   }
 
@@ -190,6 +198,7 @@ export class Room extends DurableObject<Env> {
   private advance(game: Game): void {
     const shown = animationMs(this.match!.game.marbles, game.marbles);
     this.match!.game = game;
+    if (game.winner !== null) this.match!.endedAt ??= Date.now();
     this.botAt = Date.now() + shown + thinkMs(random);
     this.match!.deadline = Date.now() + shown + TURN_MS;
   }
@@ -228,6 +237,7 @@ export class Room extends DurableObject<Env> {
             bots: match.bots,
             deadline: botFor(match, actorOf(match.game)) ? null : match.deadline,
             auto: match.auto ?? [false, false, false, false],
+            matchMs: match.endedAt && match.startedAt ? match.endedAt - match.startedAt : null,
             plays: legalPlays(match.game, seat),
           }),
         );

@@ -4,6 +4,7 @@ import type { Level } from '../domain/bot';
 import { cardName } from '../domain/cards';
 import type { Play } from '../domain/game';
 import { MAX_NAME } from '../domain/lobby';
+import { type Stats, leader, mvpScore } from '../domain/stats';
 import { RULES } from './rules';
 import { isRoomCode } from '../domain/roomCode';
 import { type TauntId, isTaunt } from '../domain/taunts';
@@ -27,6 +28,9 @@ export interface GameView {
   plays: Play[];
   /** Seats on autoplay. */
   auto: boolean[];
+  stats: Stats;
+  /** How long the match took, once it is won. */
+  matchMs: number | null;
 }
 
 const TEAM = ['A', 'B', 'A', 'B'];
@@ -62,6 +66,8 @@ export function startLobbyUi(
       <button type="button" data-row data-go="entry" id="go-play">Play online</button>
       <button type="button" data-row data-go="bots" id="go-bots">Play with bots</button>
       <button type="button" data-row disabled id="chaos">Chaos (coming soon)</button>
+      <button type="button" data-row id="rematch" hidden>Rematch</button>
+      <button type="button" data-row id="leave" hidden>Back to start menu</button>
       <button type="button" data-row id="go-rules">How to play</button>
       <button type="button" data-row data-go="settings">Settings</button>
       <button type="button" data-row id="resume" hidden>Back to the game</button>
@@ -210,9 +216,42 @@ export function startLobbyUi(
     $('game').hidden = false;
     // In a game the phone is a pause menu: no Play or Chaos, a way back to the table instead.
     $('go-play').hidden = $('go-bots').hidden = $('chaos').hidden = true;
-    $('resume').hidden = false;
-    $('rematch').hidden = view.winner === null || lobby?.you !== lobby?.hostSeat;
+    const over = view.winner !== null;
+    $('resume').hidden = over;
+    $('rematch').hidden = !over || lobby?.you !== lobby?.hostSeat;
+    $('leave').hidden = !over;
+    $('stats').hidden = !over;
+    if (over) renderStats(view.stats, view.winner, view.matchMs);
     renderTurn();
+  }
+
+  /** The end screen's lines: who did best at what, and how long it took. */
+  function renderStats(stats: Stats, winner: 0 | 1 | null, ms: number | null) {
+    const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+    const mvp = [0, 1, 2, 3].map((p) => mvpScore(stats, p));
+    const lines: [string, number[], (n: number) => string][] = [
+      ['MVP', mvp, (n) => count(n, 'point', 'points')],
+      ['Most kills', stats.kills, (n) => count(n, 'kill', 'kills')],
+      ['Most burned', stats.burned, (n) => count(n, 'card', 'cards')],
+      ['Longest move', stats.longest, (n) => count(n, 'hole', 'holes')],
+    ];
+    const rows = lines.map(([label, values, text]) => {
+      const p = leader(values, winner);
+      return [label, p === null ? 'Nobody' : `${nameOf(p)} · ${text(values[p]!)}`];
+    });
+    if (ms !== null) {
+      const s = Math.round(ms / 1000);
+      rows.push(['Match time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`]);
+    }
+    $('stats').replaceChildren(
+      ...rows.flatMap(([label, value]) => {
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        dt.textContent = label!;
+        dd.textContent = value!;
+        return [dt, dd];
+      }),
+    );
   }
 
   function renderTurn() {
@@ -273,6 +312,7 @@ export function startLobbyUi(
   let level: Level | null = null;
   for (const button of root.querySelectorAll<HTMLElement>('[data-level]'))
     button.onclick = () => hooks.onBots((level = button.dataset.level as Level));
+  $('leave').onclick = () => location.assign('/'); // a fresh page leaves the room and resets the table
   $('rematch').onclick = () => (level ? hooks.onBots(level) : send({ t: 'rematch' }));
   // Coming back to a room link you were already in: rejoin your seat straight away.
   if (isRoomCode(codeFromUrl) && nameInput.value && localStorage.getItem(`id:${codeFromUrl}`))

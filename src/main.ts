@@ -347,7 +347,14 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     turn = view.winner === null ? view.turn : null;
     cardSounds(view.handSizes, view.plays.length > 0);
     throwPlayed(view.lastDiscard, view.handSizes, view.turn);
+    // A new game after a win: the phone goes back down.
+    if (view.winner === null && wonBefore !== null) phone.setUp(false);
     if (view.winner !== null && wonBefore === null) {
+      setTimeout(() => {
+        if (wonBefore === null) return; // a rematch already started
+        phone.setUp(true); // Rematch and Back to start menu
+        ui.menu();
+      }, 2500);
       (view.winner === seat % 2 ? sounds.win : sounds.lose)();
       for (let s = 0; s < 4; s++) players.express(s, s % 2 === view.winner ? 'happy' : 'sad', 8000);
     }
@@ -404,9 +411,12 @@ function startOffline(level: Level, auto = false) {
   let game: Game = newGame(Math.random);
   let mine = false; // autoplay for you
   let deadline: number | null = null; // your 15 s turn clock, started once the table settles
+  let startedAt = Date.now();
+  let endedAt: number | null = null;
   const show = () =>
     ui.local({
       ...viewFor(game, 0),
+      matchMs: game.winner === null ? null : (endedAt ??= Date.now()) - startedAt,
       deadline,
       plays: auto ? [] : legalPlays(game, 0),
       auto: [auto || mine, false, false, false],
@@ -426,7 +436,7 @@ function startOffline(level: Level, auto = false) {
   let botAt = 0;
   offline = setInterval(() => {
     if (game.winner !== null) {
-      if (auto) [game, botAt] = [newGame(Math.random), 0];
+      if (auto) [game, botAt, startedAt, endedAt] = [newGame(Math.random), 0, Date.now(), null];
       return auto ? show() : undefined;
     }
     const actor = (game.pending?.kind === 'pick' ? game.pending.by : game.turn) as Player;
