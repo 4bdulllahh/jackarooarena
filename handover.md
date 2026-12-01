@@ -160,7 +160,7 @@ browser and take a screenshot.
 | S13 | M | 40% | 43% |
 | S14 | S | 43% | 44% |
 | S15 | S | 44% | 46% |
-| Buttons, README, release 0.3.0, playtest | S + S | 46% | ? |
+| Buttons, README, release 0.3.0, playtest | S + S | 46% | 51% (README and playtest screenshots cost the most) |
 
 ## Current state
 
