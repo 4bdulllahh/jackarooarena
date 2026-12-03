@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type Player, ownerOf } from './domain/board';
+import type { Player } from './domain/board';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
 import { CARD_MS, TURN_MS, thinkMs } from './domain/timing';
@@ -8,7 +8,8 @@ import { BOARD_TOP, Board } from './scene/board';
 import { Controls } from './scene/controls';
 import { buildMajlis, setShadows } from './scene/majlis';
 import { Phone } from './scene/phone';
-import { Players, cardTexture } from './scene/players';
+import { cardTexture } from './scene/cards';
+import { Seats } from './scene/seats';
 import { PRESETS, QUALITIES, getQuality, setQuality } from './scene/quality';
 import { Retro } from './scene/retro';
 import { Pile } from './scene/pile';
@@ -31,7 +32,7 @@ rig.add(camera);
 const preset = PRESETS[quality];
 const majlis = buildMajlis(preset);
 const board = new Board(!preset.shadows);
-const players = new Players(camera);
+const players = new Seats(camera);
 const phone = new Phone(camera, canvas, document.querySelector('#lobby')!);
 const pile = new Pile();
 scene.add(majlis.group, board.group, players.group, pile.group, rig);
@@ -44,11 +45,7 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(scene, 0.04, 0.
 scene.environmentIntensity = 0.45;
 
 board.onLand = (_marble, final) => (final ? sounds.drop() : sounds.tick());
-board.onKill = (victim, killer) => {
-  sounds.kill();
-  players.express(ownerOf(victim), 'shock');
-  if (killer !== undefined) players.express(ownerOf(killer), 'happy');
-};
+board.onKill = () => sounds.kill();
 
 const muteButton = document.querySelector<HTMLButtonElement>('#mute')!;
 const showMute = () => {
@@ -113,11 +110,9 @@ const startPose = params.get('cam');
 let pose: keyof typeof POSES = startPose === 'overview' || startPose === 'top' ? startPose : 'seat';
 const eye = POSES[pose].eye.clone();
 const target = POSES[pose].target.clone();
-players.setTopView(pose === 'top');
 function setPose(next: keyof typeof POSES) {
   if (next === pose) return;
   pose = next;
-  players.setTopView(pose === 'top');
   sounds.whoosh();
 }
 
@@ -157,7 +152,6 @@ let dim = 0; // the room dims around the board during a match
 const look = new THREE.Vector3();
 let cardsUp = 0;
 let handUp = false;
-let turn: number | null = null;
 let last = 0;
 renderer.setAnimationLoop((t) => {
   const ease = 1 - Math.exp(-(t - last) / 120); // smooth glide between poses
@@ -178,9 +172,9 @@ renderer.setAnimationLoop((t) => {
   board.update(t);
   pile.update(t, camera);
   phone.update(t);
-  players.ownDrop = phone.shown * 0.3; // the phone takes your hand's place
+  players.ownDrop = phone.shown; // the menu pushes your cards off the screen
   players.ownUp = cardsUp;
-  players.update(t, turn);
+  players.update();
   placeBubbles(t);
   retro.render();
   fps?.(t);
@@ -205,7 +199,6 @@ function showTaunt(from: number, id: TauntId) {
   document.body.append(el);
   bubbles.push({ el, seat: from, until: performance.now() + 2500 });
   sounds.taunt(id);
-  players.gesture(from, id);
 }
 function placeBubbles(now: number) {
   for (let i = bubbles.length - 1; i >= 0; i--) {
@@ -218,8 +211,8 @@ function placeBubbles(now: number) {
     let x = 0.5;
     let y = 0.62;
     if (b.seat !== seat) {
-      players.headOf(b.seat).getWorldPosition(headPos);
-      headPos.y += 0.27; // above the name tag
+      headPos.copy(players.seatPoint(b.seat));
+      headPos.y += 0.1;
       headPos.project(camera);
       x = (headPos.x + 1) / 2;
       y = (1 - headPos.y) / 2;
@@ -254,7 +247,6 @@ function burnView(view: GameView) {
   const pending = view.pending;
   const victim = pending?.kind === 'pick' ? pending.victim! : pending?.kind === 'mustBurn' ? view.turn : null;
   players.raised = victim;
-  if (victim !== null) players.raisedFor = pending?.kind === 'pick' ? pending.by! : (victim + 3) % 4;
 }
 let sendPlay: (play: Play) => void = () => {};
 // Autoplay: a bot plays your turns. It turns on by hand or after you miss a turn (15 s).
@@ -282,7 +274,6 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     rig.rotation.y = (seat * Math.PI) / 2;
     players.setSeat(seat);
   },
-  onNames: (names) => players.setNames(names),
   onGame: (view) => {
     if (!inGame) phone.setUp(false); // the first update of a game puts the phone away
     inGame = true;
@@ -292,7 +283,6 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     showAuto(Boolean(view.auto[seat]));
     burnView(view);
     controls.setState(view.marbles, seat, autoOn ? [] : view.plays);
-    turn = view.winner === null ? view.turn : null;
     cardSounds(view.handSizes, view.plays.length > 0);
     throwPlayed(view.lastDiscard, view.handSizes, view.turn);
     // A new game after a win: the phone goes back down.
@@ -304,10 +294,10 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
         ui.menu();
       }, 2500);
       (view.winner === seat % 2 ? sounds.win : sounds.lose)();
-      for (let s = 0; s < 4; s++) players.express(s, s % 2 === view.winner ? 'happy' : 'sad', 8000);
     }
     wonBefore = view.winner;
   },
+  onNames: () => {},
   onTaunt: showTaunt,
   onBots: (level) => startOffline(level),
 });

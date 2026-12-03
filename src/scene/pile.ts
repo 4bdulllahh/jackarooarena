@@ -1,13 +1,13 @@
 // The pile of played cards in the board's card well. A played card flies from the player's hand
-// to the middle, floats there big and facing you inside a faint pyramid of light (so everyone
-// sees what was played; each screen turns it to its own camera), then drops onto the pile. The
+// to the middle, floats there big and facing you (so everyone sees what was played; each screen
+// turns it to its own camera), then drops onto the pile. The
 // pile is a real stack of cards with backs and thickness, the newest on top and easy to read.
 // When the deck is reshuffled the stack squares up and sinks away.
 import * as THREE from 'three';
 import type { Card } from '../domain/cards';
 import { CARD_MS } from '../domain/timing';
 import { BOARD_RADIUS, BOARD_TOP, WELL } from './board';
-import { cardMaterial } from './players';
+import { cardMaterial } from './cards';
 
 const SCALE = 1.6; // the board is about twice a real one, so its cards are too
 const SHOW_SCALE = 3.2; // the card floating in the middle
@@ -22,20 +22,6 @@ const FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0
 const cardGeometry = new THREE.BoxGeometry(0.063, 0.088, THICK);
 const edge = new THREE.MeshStandardMaterial({ color: '#ece4d4', roughness: 1, envMapIntensity: 0 });
 const back = cardMaterial('back', false);
-
-/** A soft round glow for the light at the pyramid's base. */
-function glowTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d')!;
-  const gradient = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gradient.addColorStop(0, 'rgba(255,236,200,0.9)');
-  gradient.addColorStop(0.4, 'rgba(255,214,150,0.35)');
-  gradient.addColorStop(1, 'rgba(255,214,150,0)');
-  g.fillStyle = gradient;
-  g.fillRect(0, 0, 128, 128);
-  return new THREE.CanvasTexture(c);
-}
 
 interface Flight {
   mesh: THREE.Mesh;
@@ -55,27 +41,10 @@ export class Pile {
   private flights: Flight[] = [];
   private leaving: { group: THREE.Group; start: number }[] = [];
   private count = 0;
-  private holo = new THREE.Group();
-  private holoMaterials: THREE.Material[] = [];
   private camQ = new THREE.Quaternion();
 
   constructor() {
-    // The showcase: a faint pyramid of warm light standing in the well, with a glow at its base.
-    const pyramid = new THREE.ConeGeometry(0.27, 0.6, 4, 1, true).rotateY(Math.PI / 4);
-    const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 };
-    const glass = new THREE.MeshBasicMaterial({ color: '#ffcf8a', side: THREE.DoubleSide, ...additive });
-    const lines = new THREE.LineBasicMaterial({ color: '#ffe2b0', ...additive });
-    const glow = new THREE.MeshBasicMaterial({ map: glowTexture(), ...additive });
-    const cone = new THREE.Mesh(pyramid, glass);
-    const frame = new THREE.LineSegments(new THREE.EdgesGeometry(pyramid), lines);
-    const base = new THREE.Mesh(new THREE.CircleGeometry(0.24, 32).rotateX(-Math.PI / 2), glow);
-    for (const o of [cone, frame]) o.position.y = 0.3;
-    base.position.y = 0.002;
-    this.holo.add(cone, frame, base);
-    this.holo.position.y = BOARD_TOP;
-    this.holo.visible = false;
-    this.holoMaterials = [glass, lines, glow];
-    this.group.add(this.stack, this.holo);
+    this.group.add(this.stack);
   }
 
   /** Throw `card` from world position `from` onto the pile. */
@@ -123,7 +92,6 @@ export class Pile {
 
   update(now: number, camera: THREE.Camera): void {
     camera.getWorldQuaternion(this.camQ);
-    let show = 0;
     this.flights = this.flights.filter((f) => {
       const { mesh } = f;
       if (now < f.dropAt) {
@@ -134,7 +102,6 @@ export class Pile {
         mesh.position.y += Math.sin((now - f.start) / 380) * 0.008 * e;
         mesh.quaternion.slerpQuaternions(f.fromQ, this.camQ, e);
         mesh.scale.setScalar(THREE.MathUtils.lerp(SCALE, SHOW_SCALE, e));
-        show = Math.max(show, e);
         return true;
       }
       if (!f.dropping) {
@@ -149,11 +116,8 @@ export class Pile {
       mesh.position.lerpVectors(f.from, f.to, e);
       mesh.quaternion.slerpQuaternions(f.fromQ, f.toQ, e);
       mesh.scale.setScalar(THREE.MathUtils.lerp(f.fromScale, SCALE, e));
-      show = Math.max(show, ((1 - t) * (f.fromScale - SCALE)) / (SHOW_SCALE - SCALE));
       return t < 1;
     });
-    this.holo.visible = show > 0.01;
-    this.holoMaterials.forEach((m, i) => (m.opacity = show * [0.06, 0.35, 0.8][i]!));
 
     // Old piles square up into a neat stack, then sink out of the well.
     this.leaving = this.leaving.filter((l) => {

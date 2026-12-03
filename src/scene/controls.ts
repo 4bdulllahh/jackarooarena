@@ -9,7 +9,7 @@ import { type Card, rankOf } from '../domain/cards';
 import type { Play } from '../domain/game';
 import { exitMarble, fiveEntersHome, kingMove, moveMarble } from '../domain/move';
 import { BOARD_TOP, type Board, PLAYER_COLORS, holeWorld, route } from './board';
-import type { Players } from './players';
+import type { Seats } from './seats';
 
 /** Every marble's position after a play (null for plays that move no marble). */
 export function afterPlay(marbles: readonly number[], me: Player, play: Play): number[] | null {
@@ -165,7 +165,7 @@ export class Controls {
     private camera: THREE.Camera,
     private canvas: HTMLCanvasElement,
     private board: Board,
-    private players: Players,
+    private players: Seats,
     private pills: HTMLElement,
     private send: (play: Play) => void,
   ) {
