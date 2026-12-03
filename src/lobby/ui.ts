@@ -1,5 +1,5 @@
-// The menu and lobby as a plain HTML form. It is visually hidden: the phone (scene/phone.ts) draws
-// its `data-row` elements on its screen, so keyboard and screen readers still use real controls.
+// The menu and lobby: a window in the middle of the screen over the majlis (main.ts shows and
+// hides it). Also the turn bar, the match end stats and the networking.
 import type { Level } from '../domain/bot';
 import { cardName } from '../domain/cards';
 import type { Play } from '../domain/game';
@@ -62,53 +62,53 @@ export function startLobbyUi(
   const codeFromUrl = location.pathname.slice(1).toUpperCase();
   root.innerHTML = `
     <section id="home">
-      <h1 data-row="logo">JackarooArena</h1>
-      <button type="button" data-row data-go="entry" id="go-play">Play online</button>
-      <button type="button" data-row data-go="bots" id="go-bots">Play with bots</button>
-      <button type="button" data-row disabled id="chaos">Chaos (coming soon)</button>
-      <button type="button" data-row id="rematch" hidden>Rematch</button>
-      <button type="button" data-row id="leave" hidden>Back to start menu</button>
-      <button type="button" data-row id="go-rules">How to play</button>
-      <button type="button" data-row data-go="settings">Settings</button>
-      <button type="button" data-row id="resume" hidden>Back to the game</button>
+      <h1><img src="/logo.svg" alt="JackarooArena" width="132" height="132" /></h1>
+      <button type="button" data-go="entry" id="go-play">Play online</button>
+      <button type="button" data-go="bots" id="go-bots">Play with bots</button>
+      <button type="button" disabled id="chaos">Chaos (coming soon)</button>
+      <button type="button" id="rematch" hidden>Rematch</button>
+      <button type="button" id="leave" hidden>Back to start menu</button>
+      <button type="button" id="go-rules">How to play</button>
+      <button type="button" data-go="settings">Settings</button>
+      <button type="button" id="resume" hidden>Back to the game</button>
     </section>
     <section id="bots" hidden>
-      <h2 data-row="title">Play with bots</h2>
-      <button type="button" data-row data-level="easy">Easy</button>
-      <button type="button" data-row data-level="medium">Medium</button>
-      <button type="button" data-row data-level="hard">Hard</button>
-      <button type="button" data-row data-go="home">Back</button>
+      <h2>Play with bots</h2>
+      <button type="button" data-level="easy">Easy</button>
+      <button type="button" data-level="medium">Medium</button>
+      <button type="button" data-level="hard">Hard</button>
+      <button type="button" data-go="home">Back</button>
     </section>
     <section id="rules" hidden>
-      <h2 data-row="title" id="rules-title"></h2>
-      <p data-row="para" id="rules-text"></p>
-      <button type="button" data-row id="rules-next">Next</button>
-      <button type="button" data-row id="rules-back">Back</button>
+      <h2 id="rules-title"></h2>
+      <p id="rules-text"></p>
+      <button type="button" id="rules-next">Next</button>
+      <button type="button" id="rules-back">Back</button>
     </section>
     <form id="entry" hidden>
-      <h2 data-row="title">Play</h2>
-      <input id="name" data-row maxlength="${MAX_NAME}" aria-label="Your name" placeholder="Your name" autocomplete="nickname" />
-      <input id="code" data-row maxlength="4" aria-label="Room code" placeholder="Room code (ABCD)" autocomplete="off" />
-      <button type="submit" data-row>Join room</button>
-      <button type="button" data-row id="create">Create room</button>
-      <button type="button" data-row data-go="home">Back</button>
+      <h2>Play</h2>
+      <input id="name" maxlength="${MAX_NAME}" aria-label="Your name" placeholder="Your name" autocomplete="nickname" />
+      <input id="code" maxlength="4" aria-label="Room code" placeholder="Room code (ABCD)" autocomplete="off" />
+      <button type="submit">Join room</button>
+      <button type="button" id="create">Create room</button>
+      <button type="button" data-go="home">Back</button>
     </form>
     <section id="settings" hidden>
-      <h2 data-row="title">Settings</h2>
-      <input type="range" data-row data-label="Master" id="volume-master" min="0" max="100" step="5" aria-label="Master volume" />
-      <input type="range" data-row data-label="Effects" id="volume-effects" min="0" max="100" step="5" aria-label="Effects volume" />
-      <input type="range" data-row data-label="Taunts" id="volume-taunts" min="0" max="100" step="5" aria-label="Taunts volume" />
-      <button type="button" data-row id="graphics">Graphics</button>
-      <button type="button" data-row data-go="home">Back</button>
+      <h2>Settings</h2>
+      <label>Master <input type="range" id="volume-master" min="0" max="100" step="5" /></label>
+      <label>Effects <input type="range" id="volume-effects" min="0" max="100" step="5" /></label>
+      <label>Taunts <input type="range" id="volume-taunts" min="0" max="100" step="5" /></label>
+      <button type="button" id="graphics">Graphics</button>
+      <button type="button" data-go="home">Back</button>
     </section>
     <section id="room" hidden>
-      <h2 data-row="title">Room <span id="room-code"></span></h2>
-      <button type="button" data-row id="copy">Copy link</button>
+      <h2>Room <span id="room-code"></span></h2>
+      <button type="button" id="copy">Copy link</button>
       <div id="seats"></div>
-      <button type="button" data-row id="start" hidden>Start game</button>
-      <p data-row id="wait" hidden>Waiting for the host</p>
+      <button type="button" id="start" hidden>Start game</button>
+      <p id="wait" hidden>Waiting for the host</p>
     </section>
-    <p id="message" data-row role="alert"></p>`;
+    <p id="message" role="alert"></p>`;
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const SCREENS = ['home', 'entry', 'bots', 'settings', 'rules', 'room'];
@@ -199,7 +199,6 @@ export function startLobbyUi(
       ...view.seats.map((seat, i) => {
         const free = !seat && !view.started;
         const row = document.createElement(free ? 'button' : 'p');
-        row.dataset.row = '';
         row.dataset.seat = String(i);
         const who = seat ? seat.name + (seat.you ? ' (you)' : '') : view.started ? 'Bot' : 'Sit here';
         row.textContent = `${TEAM[i]}: ${who}${i === view.hostSeat ? ', host' : ''}`;
@@ -214,7 +213,7 @@ export function startLobbyUi(
 
   function renderGame(view: GameView) {
     $('game').hidden = false;
-    // In a game the phone is a pause menu: no Play or Chaos, a way back to the table instead.
+    // In a game the window is a pause menu: no Play or Chaos, a way back to the table instead.
     $('go-play').hidden = $('go-bots').hidden = $('chaos').hidden = true;
     const over = view.winner !== null;
     $('resume').hidden = over;

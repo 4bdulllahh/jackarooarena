@@ -7,7 +7,6 @@ import { type GameView, startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
 import { Controls } from './scene/controls';
 import { buildMajlis, setShadows } from './scene/majlis';
-import { Phone } from './scene/phone';
 import { cardTexture } from './scene/cards';
 import { Seats } from './scene/seats';
 import { PRESETS, QUALITIES, getQuality, setQuality } from './scene/quality';
@@ -33,7 +32,10 @@ const preset = PRESETS[quality];
 const majlis = buildMajlis(preset);
 const board = new Board(!preset.shadows);
 const players = new Seats(camera);
-const phone = new Phone(camera, canvas, document.querySelector('#lobby')!);
+// The menu window: up on the start screen; in a game Esc raises it as a pause menu.
+const menu = document.querySelector<HTMLElement>('#lobby')!;
+const setMenu = (up: boolean) => (menu.hidden = !up);
+let menuShown = 1; // eased 0..1: the window pushes your cards off the screen
 const pile = new Pile();
 scene.add(majlis.group, board.group, players.group, pile.group, rig);
 const retro = new Retro(renderer, scene, camera, preset);
@@ -137,7 +139,6 @@ function resize() {
   retro.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  phone.fit(camera.aspect);
 }
 addEventListener('resize', resize);
 resize();
@@ -164,15 +165,15 @@ renderer.setAnimationLoop((t) => {
     eye.y + Math.sin(t / 1900) * 0.008 * sway,
     eye.z,
   );
-  const raise = phone.shown < 0.5 && (handUp || players.raised === seat || controls.picked) ? 1 : 0;
+  const raise = menu.hidden && (handUp || players.raised === seat || controls.picked) ? 1 : 0;
   cardsUp += (raise - cardsUp) * ease * 0.8;
   camera.lookAt(rig.localToWorld(look.copy(target)));
   dim += ((pose === 'top' ? 1 : 0) - dim) * ease * 0.3;
   majlis.update(t, dim);
   board.update(t);
   pile.update(t, camera);
-  phone.update(t);
-  players.ownDrop = phone.shown; // the menu pushes your cards off the screen
+  menuShown += ((menu.hidden ? 0 : 1) - menuShown) * ease;
+  players.ownDrop = menuShown;
   players.ownUp = cardsUp;
   players.update();
   placePills();
@@ -208,7 +209,7 @@ function showNames() {
 const seatPos = new THREE.Vector3();
 function placePills() {
   pills.forEach((el, s) => {
-    el.hidden = !inGame || phone.shown > 0.5;
+    el.hidden = !inGame || !menu.hidden;
     seatPos.copy(players.seatPoint(s)).multiplyScalar(1.22).setY(BOARD_TOP).project(camera);
     const at = pillAt[s]!;
     at.x = Math.min(92, Math.max(8, ((seatPos.x + 1) / 2) * 100));
@@ -295,9 +296,10 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     players.setSeat(seat);
   },
   onGame: (view) => {
-    if (!inGame) phone.setUp(false); // the first update of a game puts the phone away
+    if (!inGame) setMenu(false); // the first update of a game puts the menu away
     inGame = true;
     setPose('top');
+    document.querySelector<HTMLElement>('#taunt')!.hidden = false;
     board.setPositions(view.marbles);
     pills.forEach((el, s) => el.toggleAttribute('data-turn', view.winner === null && view.turn === s));
     players.setCards(view);
@@ -306,12 +308,12 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     controls.setState(view.marbles, seat, autoOn ? [] : view.plays);
     cardSounds(view.handSizes, view.plays.length > 0);
     throwPlayed(view.lastDiscard, view.handSizes, view.turn);
-    // A new game after a win: the phone goes back down.
-    if (view.winner === null && wonBefore !== null) phone.setUp(false);
+    // A new game after a win: the menu closes.
+    if (view.winner === null && wonBefore !== null) setMenu(false);
     if (view.winner !== null && wonBefore === null) {
       setTimeout(() => {
         if (wonBefore === null) return; // a rematch already started
-        phone.setUp(true); // Rematch and Back to start menu
+        setMenu(true); // Rematch and Back to start menu
         ui.menu();
       }, 2500);
       (view.winner === seat % 2 ? sounds.win : sounds.lose)();
@@ -330,7 +332,7 @@ sendTaunt = ui.taunt;
 sendAuto = ui.autoplay;
 showMute();
 
-// Settings on the phone: three volume sliders and the graphics level (applied by reloading).
+// Settings in the menu: three volume sliders and the graphics level (applied by reloading).
 for (const channel of ['master', 'effects', 'taunts'] satisfies Channel[]) {
   const slider = document.querySelector<HTMLInputElement>(`#volume-${channel}`)!;
   slider.value = String(Math.round(getVolume(channel) * 100));
@@ -345,23 +347,23 @@ graphics.onclick = () => {
   location.replace(url);
 };
 
-// In a game, Esc (or Back to the game) raises and lowers the phone as a pause menu.
-document.querySelector<HTMLButtonElement>('#resume')!.onclick = () => phone.setUp(false);
+// In a game, Esc (or Back to the game) opens and closes the menu as a pause menu.
+document.querySelector<HTMLButtonElement>('#resume')!.onclick = () => setMenu(false);
 addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented || !inGame) return;
-  if (phone.isUp) phone.setUp(false);
+  if (!menu.hidden) setMenu(false);
   else {
-    phone.setUp(true);
+    setMenu(true);
     ui.menu();
   }
 });
 
-// Playing against bots on this device (the phone's "Play with bots", or `?demo` / `?demo=auto`
+// Playing against bots on this device (the menu's "Play with bots", or `?demo` / `?demo=auto`
 // in development). Bots wait for the marbles to stop, then think for a human-looking moment.
 let offline: ReturnType<typeof setInterval> | undefined;
 function startOffline(level: Level, auto = false) {
   clearInterval(offline);
-  phone.setUp(false);
+  setMenu(false);
   inGame = true;
   pile.clear();
   let game: Game = newGame(Math.random);
@@ -420,5 +422,4 @@ function startOffline(level: Level, auto = false) {
 if (params.has('demo')) startOffline('hard', params.get('demo') === 'auto');
 
 // Development only: reach the table from the browser console (and tools/shot.mjs `eval:` steps).
-if (import.meta.env.DEV)
-  Object.assign(window, { dev: { board, controls, players, phone, pile, ui, cardTexture } });
+if (import.meta.env.DEV) Object.assign(window, { dev: { board, controls, players, pile, ui, cardTexture } });

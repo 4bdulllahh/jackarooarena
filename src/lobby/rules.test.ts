@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { RULES } from './rules';
 
 describe('How to play pages', () => {
-  it('each page fits the phone screen', () => {
+  it('each page stays short', () => {
     for (const page of RULES) expect(page.length).toBeLessThanOrEqual(150);
   });
 

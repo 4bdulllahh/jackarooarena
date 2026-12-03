@@ -1,4 +1,4 @@
-// How to play, one short page at a time on the phone (about 9 lines of 20 letters each).
+// How to play, one short page at a time in the menu window.
 // The house rules in full are in docs/braindump.md.
 export const RULES: string[] = [
   "2 against 2, partners sit opposite. Get all 8 of your team's marbles home to win. All yours home? Your cards move your partner's.",
