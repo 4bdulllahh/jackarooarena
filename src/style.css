@@ -490,9 +490,8 @@ button:disabled {
 /* Autoplay is on: a calm note above your (greyed) cards with the way back to playing yourself. */
 #auto-note {
   position: fixed;
-  left: 50%;
-  bottom: 1rem; /* at the very bottom, so it never covers your own corner of the board */
-  translate: -50% 0;
+  right: 1rem;
+  bottom: 2.6rem; /* bottom right, clear of your cards and your name at the board's edge */
   display: flex;
   align-items: center;
   gap: 0.75rem;

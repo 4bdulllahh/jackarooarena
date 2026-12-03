@@ -178,8 +178,8 @@ seat, host moves anyone (seats or spectators), full room = spectator.
 | N4 | Seat pills at table edges, taunt bubbles, turn glow; red Q pick on card backs; burn flow without the camera turn | M | done |
 | N5 | Centre window replaces the phone: menu, settings, how to play, Esc pause, match end | M | done |
 | N6 | Lobby: name, Make room, copy link; 4-seat diagram; join fills seats, host moves anyone; spectators (server + tests) | M | |
-| N7 (next) | HUD pass (impeccable) | S | |
-| N8 | Docs, README, release 0.4.0 | S | |
+| N7 | HUD pass: autoplay note bottom right, server note hidden in a match, Taunt and Autoplay hidden for watchers | S | done |
+| N8 (next) | Docs, README, release 0.4.0 | S | |
 
 ## Current state
 

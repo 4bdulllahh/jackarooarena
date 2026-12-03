@@ -182,7 +182,7 @@ renderer.setAnimationLoop((t) => {
   fps?.(t);
 });
 
-const status = document.querySelector('#status')!;
+const status = document.querySelector<HTMLElement>('#status')!;
 fetch('/api/health')
   .then((r) => (r.ok ? 'Server: ok' : `Server: error ${r.status}`))
   .catch(() => 'Server: unreachable')
@@ -190,6 +190,7 @@ fetch('/api/health')
 
 let seat: Player = 0;
 let inGame = false;
+let watching = false;
 
 // Name pills at each player's edge of the table: a dot in their colour, their name, and a brass
 // ring on whoever's turn it is. Hidden in the menu.
@@ -277,7 +278,7 @@ const autoButton = document.querySelector<HTMLButtonElement>('#auto')!;
 const autoNote = document.querySelector<HTMLElement>('#auto-note')!;
 function showAuto(on: boolean) {
   autoOn = on;
-  autoButton.hidden = false;
+  autoButton.hidden = watching;
   autoButton.setAttribute('aria-pressed', String(on));
   autoButton.textContent = on ? 'Autoplay on' : 'Autoplay off';
   autoNote.hidden = !on;
@@ -291,6 +292,7 @@ const controls = new Controls(camera, canvas, board, players, document.querySele
 
 const ui = startLobbyUi(document.querySelector('#lobby')!, {
   onSeat: (s) => {
+    watching = s < 0;
     seat = Math.max(0, s) as Player; // spectators (-1) watch from seat 0
     rig.rotation.y = (seat * Math.PI) / 2;
     players.setSeat(s);
@@ -299,7 +301,8 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     if (!inGame) setMenu(false); // the first update of a game puts the menu away
     inGame = true;
     setPose('top');
-    document.querySelector<HTMLElement>('#taunt')!.hidden = false;
+    document.querySelector<HTMLElement>('#taunt')!.hidden = watching;
+    status.hidden = true; // the server note is for the menu
     board.setPositions(view.marbles);
     pills.forEach((el, s) => el.toggleAttribute('data-turn', view.winner === null && view.turn === s));
     players.setCards(view);
