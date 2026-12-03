@@ -3,7 +3,7 @@ import { BASE, HOME, entranceOf, startOf } from './board';
 import { exitMarble, fiveEntersHome, kingMove, moveMarble, newMarbles } from './move';
 
 // Player 0 = red (marbles 0-3), 1 = marbles 4-7, 2 = red's partner (8-11), 3 = marbles 12-15.
-// Board tile n of red's section is index n - 1.
+// Hole n of red's section is index n; index 0 is the blank start ring.
 function board(placed: Record<number, number>): number[] {
   const m = newMarbles();
   for (const [marble, pos] of Object.entries(placed)) m[Number(marble)] = pos;
@@ -12,9 +12,9 @@ function board(placed: Record<number, number>): number[] {
 
 describe('board layout', () => {
   test('starts and home entrances', () => {
-    expect([0, 1, 2, 3].map((p) => startOf(p as 0))).toEqual([0, 54, 36, 18]);
-    expect(entranceOf(0)).toBe(70); // tile 17 of the section before red's start
-    expect(entranceOf(1)).toBe(52);
+    expect([0, 1, 2, 3].map((p) => startOf(p as 0))).toEqual([0, 57, 38, 19]);
+    expect(entranceOf(0)).toBe(74); // hole 17 of the section before red's start
+    expect(entranceOf(1)).toBe(55);
   });
 });
 
@@ -40,13 +40,13 @@ describe('jumping', () => {
 });
 
 describe('invincible start tile', () => {
-  // Player 3's marble sits on its own start (18).
-  const blocked = board({ 0: 15, 12: 18 });
+  // Player 3's marble sits on its own start (19).
+  const blocked = board({ 0: 16, 12: 19 });
   test("can't jump it", () => expect(moveMarble(blocked, 0, 5)).toBeNull());
   test("can't land on it", () => expect(moveMarble(blocked, 0, 3)).toBeNull());
-  test("can't be killed by a K", () => expect(kingMove(board({ 0: 8, 12: 18 }), 0)).toBeNull());
+  test("can't be killed by a K", () => expect(kingMove(board({ 0: 8, 12: 19 }), 0)).toBeNull());
   test("a marble on someone else's start is not protected", () =>
-    expect(moveMarble(board({ 0: 15, 8: 18 }), 0, 3)).toEqual(board({ 0: 18 })));
+    expect(moveMarble(board({ 0: 16, 8: 19 }), 0, 3)).toEqual(board({ 0: 19 })));
 });
 
 describe('K', () => {
@@ -55,7 +55,7 @@ describe('K', () => {
     expect(kingMove(crowded, 0)).toEqual(board({ 0: 13 }));
   });
   test('9 to an invincible start 10 steps away: K not playable', () =>
-    expect(kingMove(board({ 0: 8, 12: 18, 4: 10 }), 0)).toBeNull());
+    expect(kingMove(board({ 0: 8, 12: 19, 4: 10 }), 0)).toBeNull());
 });
 
 describe('leaving base', () => {
@@ -69,20 +69,20 @@ describe('leaving base', () => {
 describe('home', () => {
   test('4 back from the start, then a 5 goes in (the shortcut)', () => {
     const back = moveMarble(board({ 0: 0 }), 0, -4)!;
-    expect(back[0]).toBe(68);
+    expect(back[0]).toBe(72);
     expect(moveMarble(back, 0, 5)?.[0]).toBe(HOME + 2);
   });
   test('entering is forced: too many steps is illegal', () =>
-    expect(moveMarble(board({ 0: 68 }), 0, 9)).toBeNull());
+    expect(moveMarble(board({ 0: 72 }), 0, 9)).toBeNull());
   test('any marble on the entrance blocks entering', () => {
-    expect(moveMarble(board({ 0: 68, 4: 70 }), 0, 4)).toBeNull();
-    expect(moveMarble(board({ 0: 68, 8: 70 }), 0, 4)).toBeNull();
+    expect(moveMarble(board({ 0: 72, 4: 74 }), 0, 4)).toBeNull();
+    expect(moveMarble(board({ 0: 72, 8: 74 }), 0, 4)).toBeNull();
   });
   test('landing on the entrance kills the blocker', () =>
-    expect(moveMarble(board({ 0: 68, 4: 70 }), 0, 2)).toEqual(board({ 0: 70 })));
+    expect(moveMarble(board({ 0: 72, 4: 74 }), 0, 2)).toEqual(board({ 0: 74 })));
   test('no jumping inside home', () => {
-    expect(moveMarble(board({ 0: 69, 1: HOME + 1 }), 0, 4)).toBeNull();
-    expect(moveMarble(board({ 0: 69, 1: HOME + 1 }), 0, 2)?.[0]).toBe(HOME);
+    expect(moveMarble(board({ 0: 73, 1: HOME + 1 }), 0, 4)).toBeNull();
+    expect(moveMarble(board({ 0: 73, 1: HOME + 1 }), 0, 2)?.[0]).toBe(HOME);
   });
   test('marbles in home move deeper with an exact count', () => {
     expect(moveMarble(board({ 0: HOME }), 0, 3)?.[0]).toBe(HOME + 3);
@@ -90,15 +90,15 @@ describe('home', () => {
     expect(moveMarble(board({ 0: HOME + 1 }), 0, -4)).toBeNull();
   });
   test("other players' home holes don't block you", () =>
-    expect(moveMarble(board({ 0: 69, 4: HOME, 5: HOME + 1 }), 0, 3)?.[0]).toBe(HOME + 1));
-  test('K can enter home', () => expect(kingMove(board({ 0: 61 }), 0)?.[0]).toBe(HOME + 3));
+    expect(moveMarble(board({ 0: 73, 4: HOME, 5: HOME + 1 }), 0, 3)?.[0]).toBe(HOME + 1));
+  test('K can enter home', () => expect(kingMove(board({ 0: 65 }), 0)?.[0]).toBe(HOME + 3));
   test("an opponent's 5 pushes past the entrance instead", () => {
     expect(fiveEntersHome(1, 0)).toBe(false);
-    expect(moveMarble(board({ 0: 68 }), 0, 5, false)?.[0]).toBe(1);
+    expect(moveMarble(board({ 0: 72 }), 0, 5, false)?.[0]).toBe(1);
   });
   test("a partner's 5 pushes into home", () => {
     expect(fiveEntersHome(2, 0)).toBe(true);
-    expect(moveMarble(board({ 0: 68 }), 0, 5, fiveEntersHome(2, 0))?.[0]).toBe(HOME + 2);
+    expect(moveMarble(board({ 0: 72 }), 0, 5, fiveEntersHome(2, 0))?.[0]).toBe(HOME + 2);
   });
   test('base marbles never move', () => expect(moveMarble(board({ 0: BASE }), 0, 3)).toBeNull());
 });

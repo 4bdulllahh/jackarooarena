@@ -6,7 +6,7 @@ const board = (moves: Record<number, number>) => Array.from({ length: 16 }, (_, 
 
 test('a walk takes a hop per hole, backward too', () => {
   expect(animationMs(board({ 0: 5 }), board({ 0: 15 }))).toBe(10 * HOP_MS);
-  expect(animationMs(board({ 0: 2 }), board({ 0: 70 }))).toBe(4 * HOP_MS);
+  expect(animationMs(board({ 0: 2 }), board({ 0: 74 }))).toBe(4 * HOP_MS);
 });
 
 test('a kill slows the killing step, then waits for the knocked marble to fly home', () => {
@@ -16,7 +16,7 @@ test('a kill slows the killing step, then waits for the knocked marble to fly ho
 });
 
 test('walking into home counts the holes up to the entrance and inside', () =>
-  expect(animationMs(board({ 0: 68 }), board({ 0: HOME + 1 }))).toBe(4 * HOP_MS)); // 69, 70, then home 0 and 1
+  expect(animationMs(board({ 0: 72 }), board({ 0: HOME + 1 }))).toBe(4 * HOP_MS)); // 73, 74, then home 0 and 1
 
 test('a burn still waits for the card to land', () =>
   expect(animationMs(board({}), board({}))).toBe(CARD_MS));

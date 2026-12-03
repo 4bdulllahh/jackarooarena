@@ -65,18 +65,24 @@ Status: kickoff done, plan approved. Work continues from handover.md.
     Each player has a side snack tray: green tea, sunflower seeds, chips, water.
 17. **Board:** a big circular wooden Jackaroo board. Every spot is a drilled groove the marble
     sits in smoothly (see `docs/reference/board-groove.png`).
-18. **Cameras:** first person from your seat, and top-down. Press `V` to toggle.
-19. **Players:** floating heads and hands holding cards. Hair and beard, no facial features,
-    plus a "resemblance is coincidence" disclaimer.
+18. **Cameras (redesign 2026-12-03):** the menu shows the majlis from a seat. When the match
+    starts the camera moves to a fixed top-down view tilted a little toward your side, and
+    stays there. No first-person mode, no `V` toggle. The room stays, dimmed, around the board.
+19. **No characters (redesign 2026-12-03):** no heads, no hands. Your cards sit in a straight
+    row at the bottom left of the screen, half below the edge, rising on hover. Other players
+    show face-down card backs by their seat and a name pill at their table edge (taunt bubbles
+    pop from it). Played cards fly to the middle of the board for everyone to see (no light pyramid).
 20. **Sound is a core feature:** satisfying, "brain itch" sounds that make people come back,
     especially marbles dropping into grooves, clacks, card flicks. Made in code, mute toggle.
 21. **Performance:** procedural textures and models in code, light bundle, runs on weak PCs.
 
 ## Menu
 
-30. **The main menu is a phone in the player's hand** (reference: the tablet menu in Bodycam
-    on Steam). You load into first person holding a phone that shows Play, Chaos (coming
-    soon), Settings. Phone in the left hand, the right hand sips tea. Unique, not a regular flat menu.
+30. **The main menu is a window in the middle of the screen** (redesign 2026-12-03, replaces
+    the phone) over the seated view of the majlis: Play online, Play with bots, Settings, How
+    to play. Room flow: type your name, Make room, copy the link. A 4-seat diagram round the
+    table shows the teams (opposite seats are partners). Joining fills the next free seat;
+    the host can move anyone to any seat or to spectators; a full room makes newcomers spectators.
 
 ## Stack (round 2)
 
@@ -98,7 +104,7 @@ Status: kickoff done, plan approved. Work continues from handover.md.
     (the chimp): calm, cards held in the middle, snickering/mocking him like a successful
     ragebait.
 25. Matches the game: warm majlis, retro PS1 low-poly feel, Arab look, funny not dark.
-26. Heads have goofy faces in game too since feedback round 1 (S12): round heads in the player's colour, eyes and a mouth that react.
+26. No heads in game since the 2026-12-03 redesign (they had goofy faces from S12 to 0.3.0).
 27. Original characters: copy the composition and expressions, never the reference art.
 28. Two versions: full square scene (title screen, Steam capsule, share image) and a small
     icon cropped to the screaming mouth + marble (favicon, app icon).
@@ -106,7 +112,7 @@ Status: kickoff done, plan approved. Work continues from handover.md.
 
 ## Online
 
-22. **No accounts:** enter a name (max 14 letters), create a room, share a 4-letter code or link.
+22. **No accounts:** enter a name (max 14 letters), create a room, share the link.
     Bots fill empty seats. Reconnect handling.
 23. **Hosting:** Cloudflare free tier only, $0 except a domain. "Create room" starts a
     Cloudflare Durable Object room (no PC hosting). The server holds all hidden state, so
@@ -133,7 +139,10 @@ Status: kickoff done, plan approved. Work continues from handover.md.
     normal move rules. Used to sabotage: push your partner from behind their start into
     their home, push an opponent past their home entrance so they must go around, or move
     an opponent's marble to kill others. The game is more about sabotage than winning.
-45. **Board:** 18 track tiles per player section, numbered 1 (start, boxed) to 18; 72 total.
+45. **Board (fixed 2026-12-03):** 19 track holes per player section, 76 total: a blank start
+    ring (no number), then 1-5 in a line along the arm, 45° corner on 5, 5-10 straight, 45°
+    corner on 10, 10-15 straight, 90° corner on 15, then 15, 16, 17, 18 and the next ring in a
+    line across the arm tip, 90° corner on the ring. Reference photos: `docs/reference/rework/`.
     Each player has a 4-hole base and a 4-hole home lane. Layout reference:
     `docs/reference/board-layout.png` (drawn as a circle in the game).
 46. **Home entrance:** tile 17 is the entrance to your home lane. Any marble standing on it
@@ -158,7 +167,7 @@ Logo references: `docs/reference/logo-meme-layout.png`, `docs/reference/logo-mem
 | # | What it does | Size |
 | --- | --- | --- |
 | 1 | Setup: Vite + three.js + TS, Worker + Durable Object skeleton, CI, CLAUDE.md, handover, roadmap, README | S |
-| 2 | Rules engine 1: 72-tile board, base, home lane, movement, jump limit, kills, invincible start, home entrance block | M |
+| 2 | Rules engine 1: 72-tile board (76 since 2026-12-03), base, home lane, movement, jump limit, kills, invincible start, home entrance block | M |
 | 3 | Rules engine 2: all cards (7 split, 5, red 10/J/Q, K), burn/pass, deal 4-4-5, turn order, teams, win | M |
 | 4 | Bots: legal moves, prefer kills and sabotage | S |
 | 5 | Flat 2D debug board, play a full game to check rules | S |

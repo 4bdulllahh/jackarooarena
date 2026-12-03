@@ -3,7 +3,17 @@
 // them in (cheap); the card well in the middle is real geometry. Marbles sit sunk into the holes.
 import * as THREE from 'three';
 import { blobTexture, wood as woodTexture } from './textures';
-import { BASE, HOME, PLAYERS, type Player, TRACK, entranceOf, ownerOf, startOf } from '../domain/board';
+import {
+  BASE,
+  HOME,
+  PLAYERS,
+  type Player,
+  SECTION,
+  TRACK,
+  entranceOf,
+  ownerOf,
+  startOf,
+} from '../domain/board';
 import { HOP_MS, JUMP_MS, KILL_MS, SWAP_MS, isSwap } from '../domain/timing';
 
 const FLASH_MS = 500; // the white flash on a killed marble
@@ -111,9 +121,9 @@ function boardTexture(height = false): THREE.CanvasTexture {
     const [dx, dz] = trackDir(t);
     g.save();
     g.translate(px(x + dz * 0.056), px(z - dx * 0.056));
-    g.rotate((Math.floor(t / 18) * Math.PI) / 2);
+    g.rotate((Math.floor(t / SECTION) * Math.PI) / 2);
     g.fillStyle = engraved;
-    g.fillText(String((t % 18) + 1), 0, 0);
+    if (t % SECTION) g.fillText(String(t % SECTION), 0, 0); // the start ring is blank
     g.restore();
   }
   for (const p of PLAYERS) {

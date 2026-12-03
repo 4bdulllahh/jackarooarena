@@ -22,7 +22,7 @@ test("an opponent's 5 lands past their home", () =>
   ).toEqual({ marble: 4, pos: 19 }));
 test("a partner's 5 lands in their home", () =>
   expect(
-    landing(board({ 8: 32 }), 0, { kind: 'move', card: cardOf(5, 'clubs'), marble: 8, steps: 5 }),
+    landing(board({ 8: 34 }), 0, { kind: 'move', card: cardOf(5, 'clubs'), marble: 8, steps: 5 }),
   ).toEqual({ marble: 8, pos: HOME + 2 }));
 test('a swap lands on the target', () =>
   expect(

@@ -86,16 +86,16 @@ describe('cards', () => {
     ]));
 
   test('5 can move any marble except one on its own start', () => {
-    const marbles = legalPlays(game([[FIVE], [], [], []], { 0: 10, 12: 30, 8: 40, 4: 54 }), 0).map(
+    const marbles = legalPlays(game([[FIVE], [], [], []], { 0: 10, 12: 30, 8: 40, 4: 57 }), 0).map(
       (p) => (p as { marble: number }).marble,
     );
     expect(marbles.sort((a, b) => a - b)).toEqual([0, 8, 12]);
   });
 
   test("an opponent's 5 pushes past their home; a partner's 5 pushes in", () => {
-    // Player 3's entrance is 16, player 2's is 34. Both marbles sit 2 before their entrance.
-    const g = game([[FIVE], [], [], []], { 0: 60, 12: 14, 8: 32 });
-    expect(play(g, 0, { kind: 'move', card: FIVE, marble: 12, steps: 5 })?.marbles[12]).toBe(19);
+    // Player 3's entrance is 17, player 2's is 36. Both marbles sit 2 before their entrance.
+    const g = game([[FIVE], [], [], []], { 0: 60, 12: 15, 8: 34 });
+    expect(play(g, 0, { kind: 'move', card: FIVE, marble: 12, steps: 5 })?.marbles[12]).toBe(20);
     expect(play(g, 0, { kind: 'move', card: FIVE, marble: 8, steps: 5 })?.marbles[8]).toBe(HOME + 2);
   });
 
@@ -111,7 +111,7 @@ describe('cards', () => {
   });
 
   test('7 split: once your 4th marble is home, the rest moves your partner', () => {
-    const g = game([[SEVEN], [], [], []], { 0: HOME + 3, 1: HOME + 2, 2: HOME + 1, 3: 69, 8: 40 });
+    const g = game([[SEVEN], [], [], []], { 0: HOME + 3, 1: HOME + 2, 2: HOME + 1, 3: 73, 8: 40 });
     const after = play(g, 0, {
       kind: 'split',
       card: SEVEN,
@@ -131,7 +131,7 @@ describe('cards', () => {
   });
 
   test('red J swaps with an opponent or partner marble on the track', () => {
-    const g = game([[J_RED], [], [], []], { 0: 10, 12: 30, 8: 40, 4: 54, 5: HOME });
+    const g = game([[J_RED], [], [], []], { 0: 10, 12: 30, 8: 40, 4: 57, 5: HOME });
     const targets = legalPlays(g, 0).map((p) => (p as { target: number }).target);
     expect(targets.sort((a, b) => a - b)).toEqual([8, 12]); // not 4 (own start), not 5 (home)
     const after = play(g, 0, { kind: 'swap', card: J_RED, marble: 0, target: 12 })!;
@@ -208,10 +208,10 @@ describe('teams', () => {
         kind: 'exit',
         card: A,
       })?.marbles[8],
-    ).toBe(36));
+    ).toBe(38));
 
   test('the team with all 8 home wins', () => {
-    // Player 0 is done and moves partner 2's last marble: 32 -> 33 -> 34 (entrance) -> HOME.
+    // Player 0 is done and moves partner 2's last marble: 34 -> 35 -> 36 (entrance) -> HOME.
     const placed = {
       0: HOME,
       1: HOME + 1,
@@ -220,7 +220,7 @@ describe('teams', () => {
       8: HOME + 1,
       9: HOME + 2,
       10: HOME + 3,
-      11: 32,
+      11: 34,
     };
     const after = play(game([[THREE], [TWO], [], []], placed), 0, {
       kind: 'move',

@@ -1,5 +1,5 @@
 // shortcut: flat 2D board used by the debug page and the temporary online view; the 3D table replaces it in M9-M11.
-import { PLAYERS, TRACK, ownerOf, startOf } from '../domain/board';
+import { PLAYERS, SECTION, TRACK, ownerOf, startOf } from '../domain/board';
 import { cardName } from '../domain/cards';
 import type { Play } from '../domain/game';
 import { STEP, baseHole, holeAt, homeHole, trackDir, trackHole } from '../scene/layout';
@@ -35,7 +35,7 @@ export function drawBoard(ctx: CanvasRenderingContext2D, marbles: readonly numbe
     if (start !== undefined) dot(px([x, z]), HOLE * 1.45, '#00000000', '#e0b47a');
     const [dx, dz] = trackDir(t);
     ctx.fillStyle = '#e0b47a';
-    ctx.fillText(String((t % 18) + 1), ...px([x + dz * STEP * 0.62, z - dx * STEP * 0.62]));
+    if (t % SECTION) ctx.fillText(String(t % SECTION), ...px([x + dz * STEP * 0.62, z - dx * STEP * 0.62]));
   }
   for (const p of PLAYERS) {
     for (let h = 0; h < 4; h++) dot(px(homeHole(p, h)), HOLE, COLORS[p]! + '88');

@@ -41,7 +41,7 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 | Folder | What's in it |
 | --- | --- |
 | `src/domain/` | Pure game logic shared by client and server, fully tested (`*.test.ts` next to the code) |
-| `src/domain/board.ts` | Board constants: track 0..71, marbles go clockwise and turns go right, so start = ((4 - p) % 4) * 18; home entrance = start - 2 (tile 17), positions (`BASE` = -1, `HOME` + 0..3) |
+| `src/domain/board.ts` | Board constants: track 0..75 (19 holes per section: blank ring + 1..18), marbles go clockwise and turns go right, so start = ((4 - p) % 4) * 19; home entrance = start - 2 (hole 17), positions (`BASE` = -1, `HOME` + 0..3) |
 | `src/scene/layout.ts` | Where every hole sits on the X-shaped board (track, home lanes, base slots, seat angles), pure maths shared by the 3D board and the debug page; tested |
 | `src/domain/move.ts` | `moveMarble` (normal and backward moves), `kingMove`, `exitMarble`, `fiveEntersHome`. Each returns new positions or `null` when illegal |
 | `src/domain/cards.ts` | Cards as ids 0..51 (`rankOf`, `suitOf`, `isRed`, `cardName`), shuffling |
@@ -161,6 +161,24 @@ browser and take a screenshot.
 | S14 | S | 43% | 44% |
 | S15 | S | 44% | 46% |
 | Buttons, README, release 0.3.0, playtest | S + S | 46% | 51% (README and playtest screenshots cost the most) |
+
+## Redesign 2026-12-03 (towards 0.4.0): the plan
+
+Approved by the user; the decisions are in docs/braindump.md items 18, 19, 26, 30, 45. Answers:
+other hands = face-down card backs by each seat; names = walnut pill at each table edge with
+taunt bubbles and a turn glow; in-game room stays, dimmed; seats = joining fills the next free
+seat, host moves anyone (seats or spectators), full room = spectator.
+
+| # | What | Size | Status |
+| --- | --- | --- | --- |
+| N1 | Board: 19 holes per section (blank ring + 1-18), 76 total, sharp corners on 5, 10, 15 and the ring; rules tests, bots, debug board, braindump | M | done |
+| N2 | Camera: remove POV, `V`, free look; menu = seated majlis view, match = fixed top-down tilted toward you, room dimmed | M | next |
+| N3 | No characters: delete heads/hands (keep card faces); own cards in a row bottom left, half hidden, rise on hover; card backs by each seat; played card to the middle, no pyramid | M | |
+| N4 | Seat pills at table edges, taunt bubbles, turn glow; red Q pick on card backs; burn flow without the camera turn | M | |
+| N5 | Centre window replaces the phone: menu, settings, how to play, Esc pause, match end | M | |
+| N6 | Lobby: name, Make room, copy link; 4-seat diagram; join fills seats, host moves anyone; spectators (server + tests) | M | |
+| N7 | HUD pass (impeccable) | S | |
+| N8 | Docs, README, release 0.4.0 | S | |
 
 ## Current state
 

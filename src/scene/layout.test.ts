@@ -26,26 +26,33 @@ test("seat 0's start is in front of them on the right, and marbles go clockwise"
   expect(trackHole(5)[0]).toBeLessThan(trackHole(4)[0]); // seat 0's straight runs right to left
 });
 
-test('each section reads like the real board: 1-5, 45°, 6-10, 45°, 11-15, 90°, 16-18', () => {
+test('each section reads like the real board: ring, 1-5, 45° on 5, 5-10, 45° on 10, 10-15, 90° on 15, 15-18-ring, 90° on the ring', () => {
   const dir = (a: number, b: number) => {
-    const [ax, az] = trackHole(a);
-    const [bx, bz] = trackHole(b);
+    const [ax, az] = trackHole(a % TRACK);
+    const [bx, bz] = trackHole(b % TRACK);
     return (Math.atan2(bz - az, bx - ax) * 180) / Math.PI;
   };
   const turn = (a: number, b: number) => ((b - a + 540) % 360) - 180;
-  // Engraved n is tile n - 1. Each run is one straight line.
+  // Tile n is engraved n; tile 0 is the blank ring, tile 19 the next player's ring. Each run is one straight line.
   for (const [from, to] of [
-    [0, 4],
-    [5, 9],
-    [10, 14],
-    [15, 17],
+    [0, 5],
+    [5, 10],
+    [10, 15],
+    [15, 19],
   ] as const)
     for (let t = from; t < to - 1; t++) expect(turn(dir(t, t + 1), dir(t + 1, t + 2))).toBeCloseTo(0);
-  expect(Math.abs(turn(dir(3, 4), dir(5, 6)))).toBeCloseTo(45);
-  expect(Math.abs(turn(dir(8, 9), dir(10, 11)))).toBeCloseTo(45);
-  expect(Math.abs(turn(dir(13, 14), dir(15, 16)))).toBeCloseTo(90);
+  // Turning at a corner hole c: the step into c against the step out of c.
+  const at = (c: number) => turn(dir(c + TRACK - 1, c + TRACK), dir(c + TRACK, c + TRACK + 1));
+  expect(Math.abs(at(5))).toBeCloseTo(45);
+  expect(Math.abs(at(10))).toBeCloseTo(45);
+  expect(Math.abs(at(15))).toBeCloseTo(90);
+  expect(Math.abs(at(19))).toBeCloseTo(90);
+  expect(Math.abs(at(0))).toBeCloseTo(90);
+  // 5 to 10 is the row across the middle of the board, mirrored left to right.
+  expect(trackHole(5)[0]).toBeCloseTo(-trackHole(10)[0]);
   // 17, the home entrance, sits on the arm's axis in the middle of the tip, and the lane runs inward.
-  const [ex, ez] = trackHole(16);
+  const [ex, ez] = trackHole(17);
   expect(Math.abs(ex)).toBeCloseTo(Math.abs(ez));
+  expect(dist(trackHole(17), trackHole(15))).toBeCloseTo(dist(trackHole(17), trackHole(19)));
   expect(Math.hypot(...homeHole(1, 3))).toBeLessThan(Math.hypot(...homeHole(1, 0)));
 });
