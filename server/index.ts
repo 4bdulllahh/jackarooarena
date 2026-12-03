@@ -3,7 +3,7 @@ import type { Player } from '../src/domain/board';
 import { botPlay } from '../src/domain/bot';
 import { TURN_MS, animationMs, thinkMs } from '../src/domain/timing';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from '../src/domain/game';
-import { type Lobby, join, leave, lobbyView, newLobby, sit, start } from '../src/domain/lobby';
+import { type Lobby, join, leave, lobbyView, move, newLobby, start } from '../src/domain/lobby';
 import { isRoomCode, newRoomCode } from '../src/domain/roomCode';
 import { type TauntId, isTaunt, killed } from '../src/domain/taunts';
 
@@ -100,8 +100,8 @@ export class Room extends DurableObject<Env> {
       this.lobby = result;
     } else if (!known) {
       return fail('Join the room first.');
-    } else if (msg.t === 'sit' || msg.t === 'start') {
-      const result = msg.t === 'sit' ? sit(this.lobby, known, msg.seat) : start(this.lobby, known);
+    } else if (msg.t === 'move' || msg.t === 'start') {
+      const result = msg.t === 'move' ? move(this.lobby, known, msg.from, msg.to) : start(this.lobby, known);
       if ('error' in result) return fail(result.error);
       this.lobby = result;
       if (msg.t === 'start') this.newMatch();
@@ -147,7 +147,8 @@ export class Room extends DurableObject<Env> {
     const open = this.ctx.getWebSockets().filter((s) => s !== ws);
     const stillHere = open.some((s) => (s.deserializeAttachment() as Attachment | null)?.id === id);
     // Before the start a dropped player gives up their seat; after it they keep it and can rejoin.
-    if (this.lobby && id && !stillHere && !this.lobby.started) {
+    // Spectators always leave (leave() keeps started seats).
+    if (this.lobby && id && !stillHere) {
       this.lobby = leave(this.lobby, id);
       await this.save();
       this.broadcast();
@@ -228,17 +229,20 @@ export class Room extends DurableObject<Env> {
       if (!id) continue;
       const view = lobbyView(lobby, id);
       ws.send(JSON.stringify({ t: 'lobby', ...view }));
-      if (match && view.you >= 0) {
-        const seat = view.you as Player;
+      if (match) {
+        // Spectators see the table from seat 0 with no cards in hand and nothing to play.
+        const seat = Math.max(0, view.you) as Player;
+        const watching = view.you < 0;
         ws.send(
           JSON.stringify({
             t: 'game',
             ...viewFor(match.game, seat),
+            ...(watching && { hand: [] }),
             bots: match.bots,
             deadline: botFor(match, actorOf(match.game)) ? null : match.deadline,
             auto: match.auto ?? [false, false, false, false],
             matchMs: match.endedAt && match.startedAt ? match.endedAt - match.startedAt : null,
-            plays: legalPlays(match.game, seat),
+            plays: watching ? [] : legalPlays(match.game, seat),
           }),
         );
       }

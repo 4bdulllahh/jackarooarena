@@ -6,8 +6,8 @@ import {
   join,
   leave,
   lobbyView,
+  move,
   newLobby,
-  sit,
   start,
 } from './lobby';
 
@@ -41,18 +41,42 @@ describe('lobby', () => {
     expect(l.seats[1]).toBeNull();
   });
 
-  test('a fifth player is turned away', () => {
+  test('a fifth player watches, and so does anyone joining after the start', () => {
     let l = newLobby();
-    for (const id of ['a', 'b', 'c', 'd']) l = ok(join(l, id, id));
-    expect(join(l, 'e', 'e')).toEqual({ error: 'This room is full.' });
+    for (const id of ['a', 'b', 'c', 'd', 'e']) l = ok(join(l, id, id));
+    expect(l.spectators?.map((s) => s.id)).toEqual(['e']);
+    const started = ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'));
+    const late = ok(join({ ...started, started: true }, 'c', 'Cyrus'));
+    expect(late.seats[2]).toBeNull();
+    expect(late.spectators?.[0]?.name).toBe('Cyrus');
   });
 
-  test('pick a seat to pick your team', () => {
-    const l = ok(sit(ok(join(newLobby(), 'a', 'Ali')), 'a', 2));
-    expect(l.seats.map((s) => s?.id ?? null)).toEqual([null, null, 'a', null]);
-    expect(sit(l, 'a', 5)).toEqual({ error: 'No such seat.' });
-    const two = ok(join(l, 'b', 'Badr'));
-    expect(sit(two, 'b', 2)).toEqual({ error: 'That seat is taken.' });
+  test('the host moves players: to an empty seat, swapping, to and from the spectators', () => {
+    let l = newLobby();
+    for (const id of ['a', 'b', 'c']) l = ok(join(l, id, id));
+    const ids = (x: Lobby) => [x.seats.map((s) => s?.id ?? null), x.spectators?.map((s) => s.id)];
+    l = ok(move(l, 'a', 1, 3)); // b to the empty seat 3
+    expect(ids(l)).toEqual([['a', null, 'c', 'b'], []]);
+    l = ok(move(l, 'a', 0, 3)); // a swaps with b
+    expect(ids(l)).toEqual([['b', null, 'c', 'a'], []]);
+    l = ok(move(l, 'a', 2, -1)); // c watches
+    expect(ids(l)).toEqual([['b', null, null, 'a'], ['c']]);
+    l = ok(move(l, 'a', 4, 0)); // c sits in b's seat, b watches
+    expect(ids(l)).toEqual([['c', null, null, 'a'], ['b']]);
+  });
+
+  test('only the host moves people, and only to real seats', () => {
+    const l = ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'));
+    expect(move(l, 'b', 1, 2)).toEqual({ error: 'Only the host can move players.' });
+    expect(move(l, 'a', 0, 4)).toEqual({ error: 'No such seat.' });
+    expect(move(l, 'a', 2, 3)).toEqual({ error: 'That seat is empty.' });
+    expect(move({ ...l, started: true }, 'a', 0, 1)).toEqual({ error: 'The game has already started.' });
+  });
+
+  test('a host who watches is still the host', () => {
+    const l = ok(move(ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr')), 'a', 0, -1));
+    expect(lobbyView(l, 'a')).toMatchObject({ you: -1, isHost: true, spectators: ['Ali'] });
+    expect(leave(l, 'a').host).toBe('b');
   });
 
   test('host leaving passes host on', () => {
@@ -65,7 +89,6 @@ describe('lobby', () => {
     const l = ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'));
     expect(start(l, 'b')).toEqual({ error: 'Only the host can start the game.' });
     const started = ok(start(l, 'a'));
-    expect(join(started, 'c', 'Cyrus')).toEqual({ error: 'This game has already started.' });
     expect(ok(join(started, 'b', 'Badr')).seats[1]?.id).toBe('b'); // reconnecting is fine
   });
 

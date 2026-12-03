@@ -198,6 +198,106 @@ button:disabled {
   color: var(--brass);
   text-align: center;
 }
+#lobby .center {
+  text-align: center;
+}
+#lobby:has(#room:not([hidden])) {
+  width: min(24rem, calc(100vw - 2rem));
+}
+
+/* The room: four seats round a little table (partners face each other), the watchers below. */
+#seats {
+  position: relative;
+  height: 15.5rem;
+  margin: 0.3rem 0;
+}
+#seats .table {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 5.5rem;
+  height: 5.5rem;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #6a4526, #2e1c0f);
+  border: 1px solid var(--edge);
+  box-shadow: var(--sheen);
+}
+#lobby .slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  width: auto;
+  padding: 0.45rem 0.7rem;
+  border-radius: 14px;
+  background: var(--panel-strong);
+  border: 1px solid var(--edge);
+  color: var(--cream);
+  font: inherit;
+  box-shadow: var(--sheen);
+}
+#seats .slot {
+  position: absolute;
+  width: 7.6rem;
+  box-sizing: border-box;
+}
+.slot strong {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.slot strong:empty {
+  display: none;
+}
+#seats .slot strong::before {
+  content: '';
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.slot small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+#seats [data-seat='0'] {
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+}
+#seats [data-seat='1'] {
+  top: 50%;
+  right: 0;
+  translate: 0 -50%;
+}
+#seats [data-seat='2'] {
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+}
+#seats [data-seat='3'] {
+  top: 50%;
+  left: 0;
+  translate: 0 -50%;
+}
+#lobby .slot[data-picked] {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 3px rgb(184 134 47 / 0.35);
+}
+#watchers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
 #message:empty {
   display: none;
 }

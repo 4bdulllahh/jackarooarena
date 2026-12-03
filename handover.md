@@ -64,7 +64,7 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 | `src/scene/retro.ts` | Render pipeline (three's EffectComposer): full-res render with MSAA, ACES tone mapping, gentle bloom on Medium/High (threshold 2.5: only flames and lamps). The CRT pass was removed in R2 |
 | `src/scene/quality.ts` | Graphics presets Low/Medium/High (`PRESETS`: pixel ratio cap, shadow map size, bloom, MSAA). `getQuality()` reads localStorage `graphics`; `?q=low` overrides for testing |
 | `server/index.ts` | Worker: `/api/health`, `POST /api/rooms` (claims a free code in its Durable Object), `GET /api/rooms/:code` (exists/full/started), `/api/rooms/:code/ws` (WebSocket). `Room` Durable Object: hibernating WebSockets, lobby saved in storage under `lobby`, empty rooms deleted by an alarm after 1 hour |
-| `src/domain/lobby.ts` | Lobby rules: join (name 1-14 letters), sit (pick seat/team), leave (host passes on), start (host only), `lobbyView` (no private ids) |
+| `src/domain/lobby.ts` | Lobby rules: `join` (name 1-14 letters; first free seat, else watch; after the start always watch), `move` (host only, before the start: from a seat 0-3 or watcher 4+i to a seat, swapping, or -1 to watch), `leave` (seats free up only before the start; watchers always; host passes to the next seated player, then a watcher), `start` (host only), `lobbyView` (no private ids; `spectators` names, `isHost`, `you` = -1 while watching) |
 | `src/lobby/rules.ts` | The 8 How to play pages (tested: short enough, no long dashes) |
 | `src/lobby/ui.ts` | Menu and lobby as the centre window (`#lobby`, styled in style.css; main.ts `setMenu` shows/hides it, Esc in a game toggles it as a pause menu) (screens `home`, `entry`, `bots`, `settings`, `rules`, `room`; rows marked `data-row`), networking (join, create, seats, start, auto-reconnect), turn bar states (`#game[data-state]`: mine, other, won, lost) and rematch. `local(view)` feeds offline games through the same path |
 | `src/debug/board2d.ts` | 2D board drawing and `describePlay`, shared by the debug page and the temporary online table |
@@ -78,7 +78,7 @@ No database. A room's state lives in its Durable Object storage (`lobby` key; th
 In the browser, localStorage keeps `name` and `id:<CODE>` (the private player id for that room,
 used to rejoin). Settings will go there too (M15).
 
-WebSocket messages, client to server: `{t:'join', name, id?}`, `{t:'sit', seat}`, `{t:'start'}`.
+WebSocket messages, client to server: `{t:'join', name, id?}`, `{t:'move', from, to}` (host), `{t:'start'}`. Watchers get the game from seat 0 with an empty hand and no plays.
 Also `{t:'auto', on}` (autoplay on or off for your seat), `{t:'play', play}` (a play copied from the server's `plays` list), `{t:'rematch'}` (host, after a win) and
 `{t:'taunt', id}` (preset id only, one per player per 2 s; broadcast as `{t:'taunt', seat, id}`; bots taunt after half their kills).
 Server to client: `{t:'welcome', id}`, `{t:'lobby', seats, hostSeat, you, started}`, `{t:'error', message}`,
@@ -177,8 +177,8 @@ seat, host moves anyone (seats or spectators), full room = spectator.
 | N3 | No characters: delete heads/hands (keep card faces); own cards in a row bottom left, half hidden, rise on hover; card backs by each seat; played card to the middle, no pyramid | M | done |
 | N4 | Seat pills at table edges, taunt bubbles, turn glow; red Q pick on card backs; burn flow without the camera turn | M | done |
 | N5 | Centre window replaces the phone: menu, settings, how to play, Esc pause, match end | M | done |
-| N6 (next) | Lobby: name, Make room, copy link; 4-seat diagram; join fills seats, host moves anyone; spectators (server + tests) | M | |
-| N7 | HUD pass (impeccable) | S | |
+| N6 | Lobby: name, Make room, copy link; 4-seat diagram; join fills seats, host moves anyone; spectators (server + tests) | M | |
+| N7 (next) | HUD pass (impeccable) | S | |
 | N8 | Docs, README, release 0.4.0 | S | |
 
 ## Current state

@@ -11,7 +11,10 @@ import { type TauntId, isTaunt } from '../domain/taunts';
 
 interface LobbyView {
   seats: ({ name: string; you: boolean } | null)[];
+  spectators: string[];
   hostSeat: number;
+  isHost: boolean;
+  /** Your seat, or -1 while you watch. */
   you: number;
   started: boolean;
 }
@@ -37,7 +40,7 @@ const TEAM = ['A', 'B', 'A', 'B'];
 const COLOR = ['red', 'blue', 'yellow', 'green'];
 
 export interface TableHooks {
-  /** Your seat once you have one (0-3). */
+  /** Your seat once you have one (0-3), or -1 while you watch. */
   onSeat(seat: number): void;
   /** Every game update from the server. */
   onGame(view: GameView): void;
@@ -86,11 +89,10 @@ export function startLobbyUi(
       <button type="button" id="rules-back">Back</button>
     </section>
     <form id="entry" hidden>
-      <h2>Play</h2>
+      <h2>Play online</h2>
       <input id="name" maxlength="${MAX_NAME}" aria-label="Your name" placeholder="Your name" autocomplete="nickname" />
-      <input id="code" maxlength="4" aria-label="Room code" placeholder="Room code (ABCD)" autocomplete="off" />
-      <button type="submit">Join room</button>
-      <button type="button" id="create">Create room</button>
+      <button type="submit" id="join">Join room</button>
+      <button type="button" id="create">Make room</button>
       <button type="button" data-go="home">Back</button>
     </form>
     <section id="settings" hidden>
@@ -102,9 +104,12 @@ export function startLobbyUi(
       <button type="button" data-go="home">Back</button>
     </section>
     <section id="room" hidden>
-      <h2>Room <span id="room-code"></span></h2>
+      <h2>Your room</h2>
+      <p class="center">Send this link to your friends.</p>
       <button type="button" id="copy">Copy link</button>
-      <div id="seats"></div>
+      <div id="seats" aria-label="Seats round the table"></div>
+      <div id="watchers"></div>
+      <p class="center" id="move-hint" hidden></p>
       <button type="button" id="start" hidden>Start game</button>
       <p id="wait" hidden>Waiting for the host</p>
     </section>
@@ -142,16 +147,14 @@ export function startLobbyUi(
   $('rules-next').onclick = () => (page === RULES.length - 1 ? show('home') : showPage(page + 1));
   $('rules-back').onclick = () => (page === 0 ? show('home') : showPage(page - 1));
   const nameInput = $<HTMLInputElement>('name');
-  const codeInput = $<HTMLInputElement>('code');
   nameInput.value = localStorage.getItem('name') ?? '';
-  codeInput.oninput = () => (codeInput.value = codeInput.value.toUpperCase());
   const say = (text: string) => ($('message').textContent = text);
   show('home');
-  // A room link opens straight on the Play screen with the code filled in.
-  if (isRoomCode(codeFromUrl)) {
-    codeInput.value = codeFromUrl;
-    show('entry');
-  }
+  // A room link opens straight on the name screen with Join room; otherwise it offers Make room.
+  const linked = isRoomCode(codeFromUrl);
+  $('join').hidden = !linked;
+  $('create').hidden = linked;
+  if (linked) show('entry');
 
   let socket: WebSocket | null = null;
   let lobby: LobbyView | null = null;
@@ -163,7 +166,6 @@ export function startLobbyUi(
     const name = nameInput.value.trim();
     localStorage.setItem('name', name);
     history.replaceState(null, '', `/${code}`);
-    $('room-code').textContent = code;
     const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
     socket = new WebSocket(`${protocol}://${location.host}/api/rooms/${code}/ws`);
     socket.onopen = () =>
@@ -183,7 +185,7 @@ export function startLobbyUi(
       else if (msg.t === 'lobby') {
         renderSeats((lobby = msg));
         hooks.onNames([0, 1, 2, 3].map(nameOf));
-        if (msg.you >= 0) hooks.onSeat(msg.you);
+        hooks.onSeat(msg.you);
       } else if (msg.t === 'taunt') {
         const t = msg as unknown as { seat: number; id: unknown };
         if (isTaunt(t.id)) hooks.onTaunt(t.seat, t.id);
@@ -194,21 +196,61 @@ export function startLobbyUi(
     };
   }
 
+  // The host moves people: tap a player (a seat 0-3, or 4 + their place among the watchers), then
+  // a seat to move or swap them there, or the watchers box to make them watch.
+  let picked: number | null = null;
   function renderSeats(view: LobbyView) {
+    const canMove = view.isHost && !view.started;
+    if (!canMove) picked = null;
+    const pick = (slot: number, filled: boolean) => {
+      if (picked === null) picked = filled ? slot : null;
+      else {
+        if (picked !== slot) send({ t: 'move', from: picked, to: slot < 4 ? slot : -1 });
+        picked = null;
+      }
+      renderSeats(view);
+    };
+    const slot = (i: number, name: string | null, note: string) => {
+      const el = document.createElement(canMove ? 'button' : 'div');
+      el.className = 'slot';
+      if (el instanceof HTMLButtonElement) {
+        el.type = 'button';
+        el.onclick = () => pick(i, name !== null);
+      }
+      el.toggleAttribute('data-picked', picked === i);
+      const who = document.createElement('strong');
+      who.textContent = name ?? (view.started ? 'Bot' : 'Empty seat');
+      const small = document.createElement('small');
+      small.textContent = note;
+      el.append(who, small);
+      return el;
+    };
+    const table = document.createElement('div');
+    table.className = 'table';
     $('seats').replaceChildren(
+      table,
       ...view.seats.map((seat, i) => {
-        const free = !seat && !view.started;
-        const row = document.createElement(free ? 'button' : 'p');
-        row.dataset.seat = String(i);
-        const who = seat ? seat.name + (seat.you ? ' (you)' : '') : view.started ? 'Bot' : 'Sit here';
-        row.textContent = `${TEAM[i]}: ${who}${i === view.hostSeat ? ', host' : ''}`;
-        if (free) row.onclick = () => send({ t: 'sit', seat: i });
-        return row;
+        const note = `Team ${TEAM[i]}${seat?.you ? ', you' : ''}${i === view.hostSeat ? ', host' : ''}`;
+        const el = slot(i, seat?.name ?? null, note);
+        el.dataset.seat = String(i);
+        el.style.setProperty('--dot', `var(--${COLOR[i]})`);
+        return el;
       }),
     );
-    const host = view.you === view.hostSeat;
-    $('start').hidden = view.started || !host;
-    $('wait').hidden = view.started || host;
+    const title = slot(99, null, view.spectators.length ? 'Watching' : 'Nobody is watching');
+    title.querySelector('strong')!.textContent =
+      canMove && picked !== null && picked < 4 ? 'Watch instead' : '';
+    $('watchers').replaceChildren(
+      title,
+      ...view.spectators.map((name, i) =>
+        slot(4 + i, name, view.you < 0 && view.isHost ? 'host' : 'watching'),
+      ),
+    );
+    $('move-hint').hidden = !canMove;
+    $('move-hint').textContent =
+      picked === null ? 'Tap a player to move them.' : 'Now tap a seat, or Watch instead.';
+    $('start').hidden = view.started || !view.isHost;
+    $('wait').hidden = view.started || view.isHost;
   }
 
   function renderGame(view: GameView) {
@@ -217,7 +259,7 @@ export function startLobbyUi(
     $('go-play').hidden = $('go-bots').hidden = $('chaos').hidden = true;
     const over = view.winner !== null;
     $('resume').hidden = over;
-    $('rematch').hidden = !over || lobby?.you !== lobby?.hostSeat;
+    $('rematch').hidden = !over || !lobby?.isHost;
     $('leave').hidden = !over;
     $('stats').hidden = !over;
     if (over) renderStats(view.stats, view.winner, view.matchMs);
@@ -258,9 +300,11 @@ export function startLobbyUi(
     const last = game.lastDiscard === null ? '' : ` · last card: ${cardName(game.lastDiscard)}`;
     const bar = $('game');
     if (game.winner !== null) {
-      const won = game.winner === (lobby?.you ?? 0) % 2;
-      bar.dataset.state = won ? 'won' : 'lost';
-      $('turn').textContent = won ? 'Your team wins!' : 'The other team wins.';
+      const you = lobby?.you ?? 0;
+      const won = game.winner === you % 2;
+      bar.dataset.state = won || you < 0 ? 'won' : 'lost';
+      $('turn').textContent =
+        you < 0 ? `Team ${TEAM[game.winner]} wins!` : won ? 'Your team wins!' : 'The other team wins.';
       return;
     }
     const actor = game.pending?.kind === 'pick' ? game.pending.by! : game.turn;
@@ -285,19 +329,15 @@ export function startLobbyUi(
       say('Could not reach the server. Try again.');
       return false;
     }
-    const info = (await res.json()) as { exists?: boolean; full?: boolean };
-    const rejoining = localStorage.getItem(`id:${code}`) !== null;
-    if (!info.exists) say('No room with that code.');
-    else if (info.full && !rejoining) say('That room is full.');
-    return Boolean(info.exists && (!info.full || rejoining));
+    const info = (await res.json()) as { exists?: boolean };
+    if (!info.exists) say('This room has closed. Make a new one from the start menu.');
+    return Boolean(info.exists);
   }
 
   $('entry').onsubmit = async (event) => {
     event.preventDefault();
     if (!named()) return;
-    const code = codeInput.value.trim().toUpperCase();
-    if (!isRoomCode(code)) return say('Room codes are 4 letters.');
-    if (await roomExists(code)) connect(code);
+    if (linked && (await roomExists(codeFromUrl))) connect(codeFromUrl);
   };
   $('create').onclick = async () => {
     if (!named()) return;
@@ -323,7 +363,14 @@ export function startLobbyUi(
     autoplay: (on) => send({ t: 'auto', on }),
     menu: () => show('home'),
     local: (view) => {
-      lobby ??= { seats: [{ name: 'You', you: true }, null, null, null], hostSeat: 0, you: 0, started: true };
+      lobby ??= {
+        seats: [{ name: 'You', you: true }, null, null, null],
+        spectators: [],
+        hostSeat: 0,
+        isHost: true,
+        you: 0,
+        started: true,
+      };
       renderGame((game = view));
       hooks.onNames([0, 1, 2, 3].map(nameOf));
       hooks.onGame(view);

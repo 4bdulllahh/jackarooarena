@@ -291,9 +291,9 @@ const controls = new Controls(camera, canvas, board, players, document.querySele
 
 const ui = startLobbyUi(document.querySelector('#lobby')!, {
   onSeat: (s) => {
-    seat = s as Player;
+    seat = Math.max(0, s) as Player; // spectators (-1) watch from seat 0
     rig.rotation.y = (seat * Math.PI) / 2;
-    players.setSeat(seat);
+    players.setSeat(s);
   },
   onGame: (view) => {
     if (!inGame) setMenu(false); // the first update of a game puts the menu away

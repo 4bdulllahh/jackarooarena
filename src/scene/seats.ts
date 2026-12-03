@@ -52,6 +52,7 @@ export class Seats {
     }
   }
 
+  /** Your seat, or -1 while watching (then every seat shows its cards on the table). */
   setSeat(seat: number): void {
     this.me = seat;
     this.backs.forEach((row, i) => (row.visible = i !== seat));
@@ -61,7 +62,7 @@ export class Seats {
   /** Your cards face up in the row, everyone else's face down at their seat. */
   setCards(view: SeatsView): void {
     const mine = view.hand.join(',');
-    if (mine !== this.shown[this.me]) {
+    if (this.me >= 0 && mine !== this.shown[this.me]) {
       this.shown[this.me] = mine;
       this.own.clear();
       view.hand.forEach((card) => {

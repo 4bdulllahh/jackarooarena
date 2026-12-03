@@ -1,4 +1,6 @@
-// The pre-game room: 4 seats (0 and 2 are a team, 1 and 3 the other), a host, and a start.
+// The pre-game room: 4 seats (0 and 2 are a team, 1 and 3 the other), spectators, a host, and a
+// start. Joining fills the next free seat; once they are full (or the game has started) newcomers
+// watch. Only the host moves people between seats and the spectators.
 // Pure functions so the Durable Object and tests share them.
 
 export const MAX_NAME = 14;
@@ -10,11 +12,18 @@ export interface Seat {
 
 export interface Lobby {
   seats: (Seat | null)[];
+  /** People watching. Missing in rooms saved before spectators existed. */
+  spectators?: Seat[];
   host: string | null;
   started: boolean;
 }
 
-export const newLobby = (): Lobby => ({ seats: [null, null, null, null], host: null, started: false });
+export const newLobby = (): Lobby => ({
+  seats: [null, null, null, null],
+  spectators: [],
+  host: null,
+  started: false,
+});
 
 /** Trim and validate a player name. Returns null if it's empty or too long. */
 export function cleanName(raw: unknown): string | null {
@@ -31,43 +40,58 @@ export type LobbyResult = Lobby | { error: string };
 
 const seatOf = (lobby: Lobby, id: string) => lobby.seats.findIndex((s) => s?.id === id);
 
-/** Join (or rejoin with a new name). Takes the first free seat. */
+const watching = (lobby: Lobby) => lobby.spectators ?? [];
+
+/** Join (or rejoin with a new name). Takes the first free seat, or watches if there is none. */
 export function join(lobby: Lobby, id: string, rawName: unknown): LobbyResult {
   const name = cleanName(rawName);
   if (!name) return { error: `Pick a name of 1 to ${MAX_NAME} letters.` };
   const seats = [...lobby.seats];
+  let spectators = [...watching(lobby)];
   const mine = seatOf(lobby, id);
-  if (mine >= 0) {
-    seats[mine] = { id, name };
-  } else {
-    if (lobby.started) return { error: 'This game has already started.' };
-    const free = seats.indexOf(null);
-    if (free < 0) return { error: 'This room is full.' };
-    seats[free] = { id, name };
-  }
-  return { ...lobby, seats, host: lobby.host ?? id };
+  const free = seats.indexOf(null);
+  if (mine >= 0) seats[mine] = { id, name };
+  else if (spectators.some((s) => s.id === id))
+    spectators = spectators.map((s) => (s.id === id ? { id, name } : s));
+  else if (!lobby.started && free >= 0) seats[free] = { id, name };
+  else spectators.push({ id, name });
+  return { ...lobby, seats, spectators, host: lobby.host ?? id };
 }
 
-/** Move to another empty seat (which also picks your team). */
-export function sit(lobby: Lobby, id: string, seat: unknown): LobbyResult {
-  const from = seatOf(lobby, id);
+/**
+ * The host moves someone. `from` is a seat (0-3) or a spectator (4 + their place in the list);
+ * `to` is a seat, where whoever sits there swaps places with them, or -1 for the spectators.
+ */
+export function move(lobby: Lobby, id: string, from: unknown, to: unknown): LobbyResult {
+  if (lobby.host !== id) return { error: 'Only the host can move players.' };
   if (lobby.started) return { error: 'The game has already started.' };
-  if (from < 0) return { error: 'Join the room first.' };
-  if (typeof seat !== 'number' || !Number.isInteger(seat) || seat < 0 || seat > 3)
-    return { error: 'No such seat.' };
-  if (lobby.seats[seat]) return { error: 'That seat is taken.' };
   const seats = [...lobby.seats];
-  seats[seat] = seats[from]!;
-  seats[from] = null;
-  return { ...lobby, seats };
+  const spectators = [...watching(lobby)];
+  const isInt = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n);
+  if (!isInt(from) || !isInt(to) || from < 0 || from >= 4 + spectators.length || to < -1 || to > 3)
+    return { error: 'No such seat.' };
+  const who = from < 4 ? seats[from] : spectators[from - 4];
+  if (!who) return { error: 'That seat is empty.' };
+  if (from < 4) seats[from] = null;
+  else spectators.splice(from - 4, 1);
+  if (to === -1) spectators.push(who);
+  else {
+    const there = seats[to];
+    seats[to] = who;
+    if (there && from < 4) seats[from] = there;
+    else if (there) spectators.push(there);
+  }
+  return { ...lobby, seats, spectators };
 }
 
-/** Leave before the game starts. The host role passes to the next seated player. */
+/** Leave. Before the start a seat frees up; spectators can always go. The host role passes on. */
 export function leave(lobby: Lobby, id: string): Lobby {
-  if (lobby.started) return lobby;
-  const seats = lobby.seats.map((s) => (s?.id === id ? null : s));
-  const host = lobby.host === id ? (seats.find((s) => s)?.id ?? null) : lobby.host;
-  return { ...lobby, seats, host };
+  const spectators = watching(lobby).filter((s) => s.id !== id);
+  const seats = lobby.started ? lobby.seats : lobby.seats.map((s) => (s?.id === id ? null : s));
+  const stillIn = seats.some((s) => s?.id === id);
+  const next = seats.find((s) => s)?.id ?? spectators[0]?.id ?? null;
+  const host = lobby.host === id && !stillIn ? next : lobby.host;
+  return { ...lobby, seats, spectators, host };
 }
 
 /** Only the host can start. Empty seats are played by bots. */
@@ -81,7 +105,9 @@ export function start(lobby: Lobby, id: string): LobbyResult {
 export function lobbyView(lobby: Lobby, id: string) {
   return {
     seats: lobby.seats.map((s) => (s ? { name: s.name, you: s.id === id } : null)),
+    spectators: watching(lobby).map((s) => s.name),
     hostSeat: lobby.seats.findIndex((s) => s !== null && s.id === lobby.host),
+    isHost: lobby.host === id,
     you: seatOf(lobby, id),
     started: lobby.started,
   };
