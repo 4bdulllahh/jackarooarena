@@ -169,7 +169,7 @@ browser and take a screenshot.
 | N5 | M | 12% | 14% |
 | N6 | M | 14% | 18% |
 | N7 | S | 18% | 19% |
-| N8 release 0.4.0 | S | 19% | ? |
+| N8 release 0.4.0 | S | 19% | 20% |
 
 ## Redesign 2026-12-03 (towards 0.4.0): the plan
 
