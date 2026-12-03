@@ -1,9 +1,9 @@
 # JackarooArena: notes for Claude
 
 Online 4-player Jackaroo (2v2) for friends: a loud, chill party game set in a warm Arab majlis
-with a calm, zen look (full resolution, detailed models, no CRT filter since 0.2.0). Free on the web first, then a paid Steam version (Electron).
+with a calm, zen look (full resolution, no CRT filter since 0.2.0; since 0.4.0 the match is a top view with no characters). Free on the web first, then a paid Steam version (Electron).
 Vite + plain three.js + TypeScript on the client, a Cloudflare Worker + one Durable Object per
-room on the server. 0.3.0 is live on the web (see handover.md).
+room on the server. 0.4.0 is the current version (see handover.md for what is deployed).
 
 **At the start of each session, read every file in `global/` from my preferences repo:
 https://github.com/4bdulllahh/coding-preferences.** Those are my rules for all projects.
@@ -19,9 +19,9 @@ where the work stopped. The full idea and every confirmed rule: [docs/braindump.
 | Data | Game state lives only in the room's Durable Object. No accounts, no database. Settings in localStorage |
 | Languages | English only |
 | Themes | None: the 3D scene sets the look (warm majlis; Chaos mode later is dark) |
-| Design | Buckshot Roulette vibe at full resolution, calm and zen, opposite mood (the CRT filter was dropped in 0.2.0). Menu is a phone in the player's hand (like Bodycam's tablet). impeccable for 2D UI, taste-skill for the website |
+| Design | Buckshot Roulette vibe at full resolution, calm and zen, opposite mood (the CRT filter was dropped in 0.2.0). The menu is a window in the middle of the screen over the majlis. impeccable for 2D UI, taste-skill for the website |
 | Shipping | Cloudflare Workers static assets + the same Worker for rooms (`npm run deploy`). Steam later via Electron + steamworks.js |
-| Version | 0.3.0, stored in `package.json` |
+| Version | 0.4.0, stored in `package.json` |
 | Skills | ponytail, ration, i-have-adhd, model-router, impeccable, taste-skill, web-asset-generator. Commands in [docs/commands.md](docs/commands.md) |
 | Repo | https://github.com/4bdulllahh/jackarooarena (private, no license) |
 

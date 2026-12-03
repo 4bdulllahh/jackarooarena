@@ -4,25 +4,25 @@
 
 <p align="center"><b>Online Jackaroo with your friends, in a warm majlis.</b></p>
 
-A loud, chill 4-player Jackaroo party game in the browser. Make a room, share the 4-letter
-code, and sabotage your friends' marbles around the board, 2 against 2. No account and no
+A loud, chill 4-player Jackaroo party game in the browser. Make a room, send the link, and
+sabotage your friends' marbles around the board, 2 against 2. No account and no
 download: bots fill empty seats, and the server keeps every hand hidden so nobody can cheat.
 
-**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.3.0 · **Plays in:** any modern desktop browser
+**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.4.0 · **Plays in:** any modern desktop browser
 
 [![Check](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml/badge.svg)](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml)
-![Version 0.3.0](https://img.shields.io/badge/version-0.3.0-d9a441.svg)
+![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-d9a441.svg)
 ![Platform: web](https://img.shields.io/badge/platform-web-5d8fe6.svg)
 
-<p align="center"><img src="docs/screenshots/table.jpg" alt="The board on a low table in the 3D majlis, three round-headed players around it and your cards at the bottom" width="860" /></p>
+<p align="center"><img src="docs/screenshots/table.jpg" alt="The board from above in the 3D majlis, name pills at every side and your cards in a row at the bottom left" width="860" /></p>
 
-> The players in the screenshots are bots, and the end screen uses made-up stats.
+> The players in the screenshots are bots, and the names are made up.
 
 ## Features
 
 ### Play
 
-- **Rooms with a code.** Create a room, share the 4-letter code or link, pick your seat and team.
+- **Rooms with a link.** Type your name, make a room and copy the link. The host moves players between seats and teams; extra friends watch.
 - **Bots fill empty seats.** Play with friends or alone. Bots play as a team and help a partner who falls behind.
 - **Autoplay.** Miss your 15 seconds and a bot plays for you until you take over again, or turn it on yourself.
 - **No cheating.** Dealing, hands and every move are handled on the server.
@@ -34,19 +34,20 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 
 ### At the table
 
-- **A 3D majlis.** Low table, Sadu cushions, lanterns, a brass chandelier, a dallah coffee set and incense.
-- **Real cards in your hand.** Your cards peek from the bottom left and rise when you reach for them. Played cards float in the middle for everyone, then land on a real pile.
-- **See where you'll land.** Pick a card and the camera looks down on the board, showing the path in your colour and a red X on every marble you'd kill.
+- **A 3D majlis.** Low table, Sadu cushions, lanterns, a brass chandelier, a dallah coffee set and incense. The menu floats over it.
+- **A view from above.** The match plays on a top view tilted toward you, with the room dimmed around the board.
+- **A board like the real one.** A blank start ring, then 1 to 18, turning on 5, 10 and 15, with the home entrance on 17.
+- **Your cards in a row.** They peek from the bottom left and rise when you reach for them. Everyone else's lie face down at their seat. Played cards float in the middle, then land on a real pile.
+- **See where you'll land.** Pick a card to see the path in your colour and a red X on every marble you'd kill.
 - **Kills you feel.** The killing step lands slow and heavy, with its own sound and a white flash on the victim.
-- **Goofy players.** Round heads in each player's colour that blink, grin at a kill, gasp when hit and sulk when they lose. Name tags over every player.
-- **Your phone is the menu.** Play, How to play and Settings on a phone in your hand. Esc brings it back in a game.
+- **Name pills** at every side of the table, with a brass ring on whoever's turn it is.
 - **Match stats.** The end screen names the MVP, most kills, most burned, longest move and how long the match took.
-- **Taunts.** Six quick taunts with sounds, speech bubbles and hand gestures (T).
+- **Taunts.** Six quick taunts with sounds and speech bubbles (T).
 - **Settings.** Master, game sound and taunt volume, and Low, Medium or High graphics.
 
-| The phone menu | Looking down on the board | The end screen |
-| --- | --- | --- |
-| ![The phone menu held in your hand, tea in the other](docs/screenshots/menu.jpg) | ![The board from above during a game](docs/screenshots/top.jpg) | ![The winner pill with match stats beside the phone](docs/screenshots/end.jpg) |
+| The menu | Your room |
+| --- | --- |
+| ![The menu window over the majlis](docs/screenshots/menu.jpg) | ![The room: copy link and four seats round a table](docs/screenshots/room.jpg) |
 
 ## Controls
 
@@ -54,14 +55,12 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 | --- | --- |
 | Click a card, then a marble | Play it (options like Move or Burn show as pills) |
 | 1 to 5 | Pick a card |
-| V | Switch between your seat and looking down on the board |
 | T | Taunts |
-| Esc | Cancel a choice, or raise the phone menu |
-| Screen edges | Turn your head |
+| Esc | Cancel a choice, or open the menu |
 
 ## What's next
 
-- **Feedback round 2:** what our friends find playing 0.3.0.
+- **Feedback round 2:** what our friends find playing 0.4.0.
 - **Music:** a calm background track to go with the room.
 - **Last move log:** a short feed of who did what, so you know who to blame.
 - **Chaos mode:** power-up cards and jokers in a dark, stormy room.

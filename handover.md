@@ -22,7 +22,7 @@ M2-M3 (rules) and M8-M16 (look and feel).
 | --- | --- |
 | Folder | `E:\Github Repos\jackarooarena`, branch `main` |
 | Remote | https://github.com/4bdulllahh/jackarooarena |
-| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.1.0, deployed 2026-11-26) |
+| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.3.0 deployed; 0.4.0 not yet) |
 | CI | `.github/workflows/ci.yml`: `npm run check` on every push to `main` |
 
 ## Starting a session
@@ -162,6 +162,14 @@ browser and take a screenshot.
 | S14 | S | 43% | 44% |
 | S15 | S | 44% | 46% |
 | Buttons, README, release 0.3.0, playtest | S + S | 46% | 51% (README and playtest screenshots cost the most) |
+| Redesign plan + N1 (new weekly usage) | M | 0% | 6% |
+| N2 | M | 6% | 8% |
+| N3 | M | 8% | 11% |
+| N4 | M | 11% | 12% |
+| N5 | M | 12% | 14% |
+| N6 | M | 14% | 18% |
+| N7 | S | 18% | 19% |
+| N8 release 0.4.0 | S | 19% | ? |
 
 ## Redesign 2026-12-03 (towards 0.4.0): the plan
 
@@ -179,9 +187,13 @@ seat, host moves anyone (seats or spectators), full room = spectator.
 | N5 | Centre window replaces the phone: menu, settings, how to play, Esc pause, match end | M | done |
 | N6 | Lobby: name, Make room, copy link; 4-seat diagram; join fills seats, host moves anyone; spectators (server + tests) | M | |
 | N7 | HUD pass: autoplay note bottom right, server note hidden in a match, Taunt and Autoplay hidden for watchers | S | done |
-| N8 (next) | Docs, README, release 0.4.0 | S | |
+| N8 | Docs, README, release 0.4.0 (tag `v0.4.0`) | S | done |
 
 ## Current state
+
+- **0.4.0 released 2026-12-03** (the redesign above, notes in `docs/releases/v0.4.0.md`, tag `v0.4.0`), pushed. **Not deployed yet:** the live site still runs 0.3.0 until the user says `npm run deploy`. Deploying swaps the board to 76 holes: a match running on the old 72-hole board would break, but rooms are deleted after an hour.
+- **Not checked by hand after the redesign:** a real 2-browser room (join by link, full room, host moves, a spectator watching), a dealt red Q pick and red 10 burn, the How to play and pause screens, real fps.
+- **Next:** the user decides (feedback round 2 on 0.4.0, music, last move log, Chaos mode).
 
 - **Released:** 0.3.0 is live at https://jackarooarena.abdullahkamran823.workers.dev (free workers.dev; a custom domain later = a `routes` entry in `wrangler.jsonc` plus updating `og:image` in `index.html` and the README link). Release notes in `docs/releases/`. Wrangler is logged in on the user's PC. `npm run deploy` only when the user says so.
 - **The big rework:** started 2026-11-29. 0.1.0 was a template; every part was redone section by section. The wish list, every decision and the milestone table are in [docs/rework.md](docs/rework.md): read it first. **Never write the word UNO anywhere** (legal).

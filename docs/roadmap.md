@@ -27,3 +27,4 @@
 | Logo, favicon, share image | 0.1.0 |
 | Full resolution calm look (no CRT filter), rebuilt room, board, cards and hands | 0.2.0 |
 | Feedback round 1: card hand, floating played cards, path preview, red card camera flows, kills that land heavy, goofy heads with name tags, match stats, team bots, walnut and brass HUD | 0.3.0 |
+| The big redesign: top view, no characters, cards in a row, name pills, the real 76-hole board, menu window, link rooms with host seating and spectators | 0.4.0 |
