@@ -99,41 +99,27 @@ function cardSounds(handSizes: number[], myTurn: boolean) {
   wasMyTurn = myTurn;
 }
 
-// Camera poses, in your seat's frame. `V` switches between sitting and looking straight down.
-// Development only: `?cam=overview` (corner of the room), `?cam=head` (the player opposite up close), `?demo` (play seat 0 against bots
-// locally), `?demo=auto` (bots play every seat).
+// Camera poses, in your seat's frame: the menu shows the majlis from your seat, a match looks down
+// on the board, tilted a little toward you, until the page reloads.
+// Development only: `?cam=overview` (corner of the room), `?cam=top`, `?demo` (play seat 0 against
+// bots locally), `?demo=auto` (bots play every seat).
 const params = new URLSearchParams(location.search);
 const POSES = {
   seat: { eye: new THREE.Vector3(0, 0.95, 1.35), target: new THREE.Vector3(0, 0.42, -0.45) },
-  top: { eye: new THREE.Vector3(0, BOARD_TOP + 1.45, 0.12), target: new THREE.Vector3(0, BOARD_TOP, 0) },
+  top: { eye: new THREE.Vector3(0, BOARD_TOP + 1.5, 0.5), target: new THREE.Vector3(0, BOARD_TOP, 0.03) },
   overview: { eye: new THREE.Vector3(2.6, 2.3, 2.6), target: new THREE.Vector3(-0.6, 0.9, -0.6) },
-  head: { eye: new THREE.Vector3(0.22, 0.96, -0.72), target: new THREE.Vector3(0, 0.9, -1.25) }, // close-up of the player opposite
-  hand: { eye: new THREE.Vector3(0.05, 0.82, 1.3), target: new THREE.Vector3(-0.06, 0.66, 1.0) }, // your card hand up close
-  victim: { eye: new THREE.Vector3(0, 0.95, 1.2), target: new THREE.Vector3() }, // a red 10 or Q: looking at their raised hand
 };
 const startPose = params.get('cam');
-let pose: keyof typeof POSES =
-  startPose === 'overview' || startPose === 'top' || startPose === 'head' || startPose === 'hand'
-    ? startPose
-    : 'seat';
+let pose: keyof typeof POSES = startPose === 'overview' || startPose === 'top' ? startPose : 'seat';
 const eye = POSES[pose].eye.clone();
 const target = POSES[pose].target.clone();
 players.setTopView(pose === 'top');
-// Choosing a marble turns the camera top-down by itself; it goes back once the move has played.
-let autoTop = false;
-const viewHint = document.querySelector<HTMLElement>('#view-hint span')!;
 function setPose(next: keyof typeof POSES) {
   if (next === pose) return;
   pose = next;
   players.setTopView(pose === 'top');
-  viewHint.textContent = pose === 'top' ? 'Seat view' : 'Top view';
   sounds.whoosh();
 }
-addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement || e.key.toLowerCase() !== 'v' || phone.shown > 0.5) return;
-  autoTop = false; // your own choice of view stays
-  setPose(pose === 'top' ? 'seat' : 'top');
-});
 
 // Development only: frames per second and the graphics setting, top left.
 const fps = import.meta.env.DEV ? fpsMeter() : null;
@@ -161,22 +147,14 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
-const look = new THREE.Vector3();
-// Free look while seated: the middle of the screen keeps the table still (so clicking stays easy),
-// moving toward a side edge turns your head that way, the top edge looks up. The bottom quarter of
-// the screen is where your cards are: there your hands lift them up to choose from.
-const pointer = { x: 0, y: 0, inside: false };
 canvas.addEventListener('pointermove', (e) => {
-  pointer.x = (e.clientX / innerWidth) * 2 - 1;
-  pointer.y = (e.clientY / innerHeight) * 2 - 1;
-  pointer.inside = true;
+  const x = (e.clientX / innerWidth) * 2 - 1;
+  const y = (e.clientY / innerHeight) * 2 - 1;
   // Your cards: the bottom left raises them; moving off them lowers them again.
-  handUp = handUp ? pointer.x < 0.1 && pointer.y > 0 : pointer.x < -0.2 && pointer.y > 0.55;
+  handUp = handUp ? x < 0.1 && y > 0 : x < -0.2 && y > 0.55;
 });
-canvas.addEventListener('pointerleave', () => (pointer.inside = false));
-const edge = (v: number, from: number) => Math.sign(v) * Math.max(0, (Math.abs(v) - from) / (1 - from)) ** 2;
-let yaw = 0;
-let pitch = 0;
+let dim = 0; // the room dims around the board during a match
+const look = new THREE.Vector3();
 let cardsUp = 0;
 let handUp = false;
 let turn: number | null = null;
@@ -192,20 +170,11 @@ renderer.setAnimationLoop((t) => {
     eye.y + Math.sin(t / 1900) * 0.008 * sway,
     eye.z,
   );
-  const free = pose === 'seat' && phone.shown < 0.5 && pointer.inside;
-  // The bottom of the screen is your cards, so it never turns your head.
-  yaw += ((free && pointer.y < 0.4 ? -edge(pointer.x, 0.45) * 1.1 : 0) - yaw) * ease;
-  pitch += ((free ? edge(Math.min(0, pointer.y), 0.6) * -0.5 : 0) - pitch) * ease;
   const raise = phone.shown < 0.5 && (handUp || players.raised === seat || controls.picked) ? 1 : 0;
   cardsUp += (raise - cardsUp) * ease * 0.8;
-  look.copy(target).sub(eye).applyAxisAngle(THREE.Object3D.DEFAULT_UP, yaw);
-  look.y += pitch * look.length();
-  camera.lookAt(rig.localToWorld(look.add(eye)));
-  if (autoTop && !controls.choosing && !board.moving) {
-    autoTop = false;
-    setPose('seat');
-  }
-  majlis.update(t);
+  camera.lookAt(rig.localToWorld(look.copy(target)));
+  dim += ((pose === 'top' ? 1 : 0) - dim) * ease * 0.3;
+  majlis.update(t, dim);
   board.update(t);
   pile.update(t, camera);
   phone.update(t);
@@ -279,33 +248,13 @@ addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 't') tauntMenu.hidden = !tauntMenu.hidden;
   if (e.key === 'Escape') tauntMenu.hidden = true;
 });
-const viewHintBox = document.querySelector<HTMLElement>('#view-hint')!;
 
-// A red 10 or red Q: the victim holds their cards up, and whoever played it looks at them.
-let lastKind: Play['kind'] | null = null; // what you played last
-let watching = false;
+// A red 10 or red Q: the victim holds their cards up.
 function burnView(view: GameView) {
   const pending = view.pending;
   const victim = pending?.kind === 'pick' ? pending.victim! : pending?.kind === 'mustBurn' ? view.turn : null;
   players.raised = victim;
   if (victim !== null) players.raisedFor = pending?.kind === 'pick' ? pending.by! : (victim + 3) % 4;
-  const mine =
-    victim !== null &&
-    victim !== seat &&
-    ((pending?.kind === 'pick' && pending.by === seat) ||
-      (pending?.kind === 'mustBurn' && lastKind === 'burnNext'));
-  if (mine) {
-    const r = (((victim - seat) % 4) + 4) % 4;
-    POSES.victim.target.set(0, 0.8, 0.65).applyAxisAngle(THREE.Object3D.DEFAULT_UP, (r * Math.PI) / 2);
-    POSES.victim.eye.copy(POSES.seat.eye).lerp(POSES.victim.target, 0.4).setY(0.95); // lean in toward them
-    autoTop = false;
-    watching = true;
-    setPose('victim');
-  } else if (watching) {
-    watching = false;
-    if (pose === 'victim') setPose('seat');
-  }
-  if (pending === null) lastKind = null;
 }
 let sendPlay: (play: Play) => void = () => {};
 // Autoplay: a bot plays your turns. It turns on by hand or after you miss a turn (15 s).
@@ -323,10 +272,9 @@ function showAuto(on: boolean) {
 }
 autoButton.onclick = () => sendAuto(!autoOn);
 document.querySelector<HTMLButtonElement>('#auto-off')!.onclick = () => sendAuto(false);
-const controls = new Controls(camera, canvas, board, players, document.querySelector('#choices')!, (play) => {
-  lastKind = play.kind;
-  sendPlay(play);
-});
+const controls = new Controls(camera, canvas, board, players, document.querySelector('#choices')!, (play) =>
+  sendPlay(play),
+);
 
 const ui = startLobbyUi(document.querySelector('#lobby')!, {
   onSeat: (s) => {
@@ -338,7 +286,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
   onGame: (view) => {
     if (!inGame) phone.setUp(false); // the first update of a game puts the phone away
     inGame = true;
-    viewHintBox.hidden = false;
+    setPose('top');
     board.setPositions(view.marbles);
     players.setCards(view);
     showAuto(Boolean(view.auto[seat]));
@@ -363,12 +311,6 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
   onTaunt: showTaunt,
   onBots: (level) => startOffline(level),
 });
-controls.onChoosing = (choosing) => {
-  if (choosing && pose === 'seat') {
-    autoTop = true;
-    setPose('top');
-  }
-};
 sendPlay = ui.play;
 sendTaunt = ui.taunt;
 sendAuto = ui.autoplay;

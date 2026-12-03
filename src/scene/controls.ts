@@ -160,8 +160,6 @@ export class Controls {
     depthTest: false,
   });
   private shown: THREE.Object3D | null | undefined = undefined;
-  /** True while you pick a marble on the board (main turns the camera top-down). */
-  onChoosing: (choosing: boolean) => void = () => {};
 
   constructor(
     private camera: THREE.Camera,
@@ -191,27 +189,21 @@ export class Controls {
     this.marbles = marbles;
     this.me = me;
     this.plays = plays;
-    this.reset(false); // after a play main waits for the marbles before turning the camera back
+    this.reset();
   }
 
-  private reset(toSeat = true): void {
+  private reset(): void {
     this.card = null;
     this.open = [];
     this.secondHalf = false;
     this.marble = null;
     this.players.select(null);
-    if (toSeat) this.onChoosing(false);
     this.render();
   }
 
   /** A card is chosen (its pills are showing, or you are picking its marble). */
   get picked(): boolean {
     return this.card !== null;
-  }
-
-  /** True from choosing a move until the play is sent and the server answers. */
-  get choosing(): boolean {
-    return this.open.length > 0;
   }
 
   private play(play: Play): void {
@@ -226,7 +218,6 @@ export class Controls {
     this.players.select(card);
     this.open = [];
     if (optionGroups(plays).size === 1) return this.choose(plays);
-    this.onChoosing(false);
     this.render();
   }
 
@@ -236,7 +227,6 @@ export class Controls {
     this.open = plays;
     this.secondHalf = false;
     this.marble = this.onlyMarble();
-    this.onChoosing(true);
     this.render();
   }
 

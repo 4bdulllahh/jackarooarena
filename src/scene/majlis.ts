@@ -260,7 +260,8 @@ function chandelier(parent: THREE.Group): THREE.Mesh[] {
 
 export interface Majlis {
   group: THREE.Group;
-  update(time: number): void;
+  /** `dim` 0..1 lowers the room lights during a match; the table spot stays. */
+  update(time: number, dim?: number): void;
 }
 
 /** A brass floor lantern with glowing amber panes, in each corner. Returns their lights (none on Low). */
@@ -539,11 +540,14 @@ export function buildMajlis(preset: Preset): Majlis {
 
   return {
     group,
-    update(time) {
+    update(time, dim = 0) {
       const flicker = 1 + Math.sin(time * 0.011) * 0.03 + Math.sin(time * 0.037) * 0.02;
-      lamp.intensity = 3 * flicker;
+      fill.intensity = 0.9 * (1 - 0.5 * dim);
+      lamp.intensity = 3 * flicker * (1 - 0.6 * dim);
       spot.intensity = 4 * flicker;
-      glows.forEach((l, i) => (l.intensity = 1.6 * (1 + Math.sin(time * 0.013 + i * 2.1) * 0.08)));
+      glows.forEach(
+        (l, i) => (l.intensity = 1.6 * (1 - 0.5 * dim) * (1 + Math.sin(time * 0.013 + i * 2.1) * 0.08)),
+      );
       bulbs.forEach((b, i) => b.scale.setScalar(1 + Math.sin(time * 0.02 + i * 1.7) * 0.08));
     },
   };
