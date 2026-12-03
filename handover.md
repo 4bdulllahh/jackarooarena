@@ -22,7 +22,7 @@ M2-M3 (rules) and M8-M16 (look and feel).
 | --- | --- |
 | Folder | `E:\Github Repos\jackarooarena`, branch `main` |
 | Remote | https://github.com/4bdulllahh/jackarooarena |
-| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.3.0 deployed; 0.4.0 not yet) |
+| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.4.0, deployed 2026-12-03) |
 | CI | `.github/workflows/ci.yml`: `npm run check` on every push to `main` |
 
 ## Starting a session
@@ -191,7 +191,7 @@ seat, host moves anyone (seats or spectators), full room = spectator.
 
 ## Current state
 
-- **0.4.0 released 2026-12-03** (the redesign above, notes in `docs/releases/v0.4.0.md`, tag `v0.4.0`), pushed. **Not deployed yet:** the live site still runs 0.3.0 until the user says `npm run deploy`. Deploying swaps the board to 76 holes: a match running on the old 72-hole board would break, but rooms are deleted after an hour.
+- **0.4.0 released 2026-12-03** (the redesign above, notes in `docs/releases/v0.4.0.md`, tag `v0.4.0`), pushed and **deployed 2026-12-03**.
 - **Not checked by hand after the redesign:** a real 2-browser room (join by link, full room, host moves, a spectator watching), a dealt red Q pick and red 10 burn, the How to play and pause screens, real fps.
 - **Next:** the user decides (feedback round 2 on 0.4.0, music, last move log, Chaos mode).
 
