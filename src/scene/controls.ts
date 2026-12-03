@@ -1,13 +1,15 @@
 // Playing with the mouse in 3D. Hover a card and it pops out of the hand; click it. A card with
 // one possible play is played at once. A card that can do different things (a red 10: Move or
 // Burn) shows those as pills at the bottom centre. Choosing a move turns the camera top-down:
-// the marbles that can go glow, click one, rings show where it can land, click a ring to play.
+// the marbles that can go glow, click one, rings show where it can land, click a ring (or the same
+// marble again, when it has one place to go) to play. Hovering a card says what it does.
 // After the move the camera goes back to your seat. Number keys pick a card, Esc cancels.
 import * as THREE from 'three';
 import { BASE, HOME, type Player, marblesOf, ownerOf, partnerOf } from '../domain/board';
 import { type Card, rankOf } from '../domain/cards';
 import type { Play } from '../domain/game';
 import { exitMarble, fiveEntersHome, kingMove, moveMarble } from '../domain/move';
+import { cardHelp } from '../lobby/rules';
 import { BOARD_TOP, type Board, PLAYER_COLORS, holeWorld, route } from './board';
 import type { Seats } from './seats';
 
@@ -135,6 +137,8 @@ export class Controls {
   private open: Play[] = [];
   private secondHalf = false; // a 7 split: picking the second marble
   private marble: number | null = null;
+  /** The marble you clicked to see its path: clicking it again moves it. */
+  private clicked: number | null = null;
   private rings = new THREE.Group();
   private raycaster = new THREE.Raycaster();
   // A filled disc, not a thin ring, so a click anywhere on the hole hits it.
@@ -167,6 +171,7 @@ export class Controls {
     private board: Board,
     private players: Seats,
     private pills: HTMLElement,
+    private tip: HTMLElement,
     private send: (play: Play) => void,
   ) {
     board.group.add(this.rings, this.preview);
@@ -197,6 +202,7 @@ export class Controls {
     this.open = [];
     this.secondHalf = false;
     this.marble = null;
+    this.clicked = null;
     this.players.select(null);
     this.render();
   }
@@ -257,7 +263,9 @@ export class Controls {
   /** The pills: a card's different options, or Burn all when a fresh hand has nothing to play. */
   private pillGroups(): Map<string, Play[]> {
     const all = this.plays.filter((p) => p.kind === 'burnAll');
-    if (this.card === null) return all.length ? new Map([['Burn all', all]]) : new Map();
+    const hand = this.plays.filter((p) => p.kind === 'burn').length;
+    if (this.card === null)
+      return all.length ? new Map([[`Nothing fits: burn all ${hand} cards`, all]]) : new Map();
     if (this.open.length > 0) return new Map();
     return optionGroups(this.plays.filter((p) => 'card' in p && p.card === this.card));
   }
@@ -327,6 +335,13 @@ export class Controls {
       .some((h) => h.object.userData.plays || this.canPick(h.object.userData.marble));
     const victim = this.picking ? this.victimUnder() : undefined;
     this.players.hover(playable ? card : null);
+    this.tip.hidden = card === undefined || this.players.ownUp < 0.5;
+    if (card !== undefined) {
+      this.tip.textContent = cardHelp(card);
+      const half = this.tip.offsetWidth / 2 + 8;
+      this.tip.style.left = `${Math.min(innerWidth - half, Math.max(half, event.clientX))}px`;
+      this.tip.style.top = `${event.clientY}px`;
+    }
     this.players.hoveredVictim = victim ?? null;
     this.canvas.style.cursor = playable || target || victim !== undefined ? 'pointer' : '';
     this.showPath(this.targetUnder() ?? null);
@@ -404,12 +419,17 @@ export class Controls {
       // A 7: the first marble's spot is chosen, now the second marble and where it goes.
       this.open = options;
       this.secondHalf = true;
+      this.clicked = null;
       this.marble = this.onlyMarble();
       return this.render();
     }
     const marble = hit.userData.marble as number | undefined;
+    // The second click on a marble moves it, when it has only one place to go.
+    const only = this.rings.children.length === 1 ? (this.rings.children[0]!.userData.plays as Play[]) : null;
+    if (marble !== undefined && marble === this.clicked && marble === this.marble && only?.length === 1)
+      return this.play(only[0]!);
     if (this.canPick(marble)) {
-      this.marble = marble!;
+      this.marble = this.clicked = marble!;
       this.render();
     }
   }

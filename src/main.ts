@@ -9,6 +9,7 @@ import { Controls } from './scene/controls';
 import { buildMajlis, setShadows } from './scene/majlis';
 import { cardTexture } from './scene/cards';
 import { Seats } from './scene/seats';
+import { TurnSpark } from './scene/spark';
 import { PRESETS, QUALITIES, getQuality, setQuality } from './scene/quality';
 import { Retro } from './scene/retro';
 import { Pile } from './scene/pile';
@@ -34,10 +35,15 @@ const board = new Board(!preset.shadows);
 const players = new Seats(camera);
 // The menu window: up on the start screen; in a game Esc raises it as a pause menu.
 const menu = document.querySelector<HTMLElement>('#lobby')!;
-const setMenu = (up: boolean) => (menu.hidden = !up);
+const tip = document.querySelector<HTMLElement>('#tip')!;
+const setMenu = (up: boolean) => {
+  menu.hidden = !up;
+  if (up) tip.hidden = true;
+};
 let menuShown = 1; // eased 0..1: the window pushes your cards off the screen
 const pile = new Pile();
-scene.add(majlis.group, board.group, players.group, pile.group, rig);
+const spark = new TurnSpark();
+scene.add(majlis.group, board.group, players.group, pile.group, spark.group, rig);
 const retro = new Retro(renderer, scene, camera, preset);
 if (preset.shadows) setShadows(scene);
 // Reflections: the room itself, rendered once from above the table, shows in shiny things.
@@ -172,6 +178,7 @@ renderer.setAnimationLoop((t) => {
   majlis.update(t, dim);
   board.update(t);
   pile.update(t, camera);
+  spark.update(t);
   menuShown += ((menu.hidden ? 0 : 1) - menuShown) * ease;
   players.ownDrop = menuShown;
   players.ownUp = cardsUp;
@@ -214,7 +221,7 @@ function placePills() {
     seatPos.copy(players.seatPoint(s)).multiplyScalar(1.22).setY(BOARD_TOP).project(camera);
     const at = pillAt[s]!;
     at.x = Math.min(92, Math.max(8, ((seatPos.x + 1) / 2) * 100));
-    at.y = Math.min(95, Math.max(16, ((1 - seatPos.y) / 2) * 100)); // clear of the turn bar
+    at.y = Math.min(95, Math.max(6, ((1 - seatPos.y) / 2) * 100));
     el.style.left = `${at.x}%`;
     el.style.top = `${at.y}%`;
   });
@@ -264,30 +271,46 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape') tauntMenu.hidden = true;
 });
 
-// A red 10 or red Q: the victim holds their cards up.
+// A red 10 or red Q: the victim holds their cards up. Your own red Q pick floats their cards into
+// the middle of your screen.
 function burnView(view: GameView) {
   const pending = view.pending;
   const victim = pending?.kind === 'pick' ? pending.victim! : pending?.kind === 'mustBurn' ? view.turn : null;
   players.raised = victim;
+  const picking = pending?.kind === 'pick' && view.plays.some((p) => p.kind === 'pickBurn') && !autoOn;
+  players.pickCount = picking ? view.handSizes[victim!]! : 0;
+}
+
+// Whose move it is: the spark runs to them; on your move the bottom of the screen glows warm.
+let actorBefore: number | null = null;
+const glow = document.querySelector<HTMLElement>('#glow')!;
+function turnEffects(view: GameView) {
+  const actor = view.winner !== null ? null : view.pending?.kind === 'pick' ? view.pending.by! : view.turn;
+  if (actor !== null && actorBefore !== null && actor !== actorBefore)
+    spark.go(players.seatPoint(actorBefore), players.seatPoint(actor), actor === seat && !watching);
+  actorBefore = actor;
+  glow.toggleAttribute('data-on', view.plays.length > 0 && !autoOn);
 }
 let sendPlay: (play: Play) => void = () => {};
 // Autoplay: a bot plays your turns. It turns on by hand or after you miss a turn (15 s).
 let sendAuto: (on: boolean) => void = () => {};
 let autoOn = false;
 const autoButton = document.querySelector<HTMLButtonElement>('#auto')!;
-const autoNote = document.querySelector<HTMLElement>('#auto-note')!;
 function showAuto(on: boolean) {
   autoOn = on;
   autoButton.hidden = watching;
-  autoButton.setAttribute('aria-pressed', String(on));
-  autoButton.textContent = on ? 'Autoplay on' : 'Autoplay off';
-  autoNote.hidden = !on;
+  autoButton.setAttribute('aria-checked', String(on));
   players.grey = on;
 }
 autoButton.onclick = () => sendAuto(!autoOn);
-document.querySelector<HTMLButtonElement>('#auto-off')!.onclick = () => sendAuto(false);
-const controls = new Controls(camera, canvas, board, players, document.querySelector('#choices')!, (play) =>
-  sendPlay(play),
+const controls = new Controls(
+  camera,
+  canvas,
+  board,
+  players,
+  document.querySelector('#choices')!,
+  tip,
+  (play) => sendPlay(play),
 );
 
 const ui = startLobbyUi(document.querySelector('#lobby')!, {
@@ -308,6 +331,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     players.setCards(view);
     showAuto(Boolean(view.auto[seat]));
     burnView(view);
+    turnEffects(view);
     controls.setState(view.marbles, seat, autoOn ? [] : view.plays);
     cardSounds(view.handSizes, view.plays.length > 0);
     throwPlayed(view.lastDiscard, view.handSizes, view.turn);

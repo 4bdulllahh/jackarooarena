@@ -36,5 +36,5 @@ export function animationMs(before: readonly number[], after: readonly number[])
   return Math.max(CARD_MS, longest + kills * (KILL_MS - HOP_MS) + (kills ? JUMP_MS : 0));
 }
 
-/** A human-looking pause before a bot plays: about one to two and a half seconds. */
-export const thinkMs = (random: () => number): number => 900 + random() * random() * 1600;
+/** A human-looking pause before a bot plays: about one and a half to four seconds, mostly two or three. */
+export const thinkMs = (random: () => number): number => 1500 + random() * 1000 + random() * random() * 1500;

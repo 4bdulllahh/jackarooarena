@@ -66,14 +66,18 @@ export function startLobbyUi(
   root.innerHTML = `
     <section id="home">
       <h1><img src="/logo.svg" alt="JackarooArena" width="132" height="132" /></h1>
-      <button type="button" data-go="entry" id="go-play">Play online</button>
-      <button type="button" data-go="bots" id="go-bots">Play with bots</button>
-      <button type="button" disabled id="chaos">Chaos (coming soon)</button>
+      <div class="big" id="big">
+        <button type="button" data-go="entry" id="go-play"><strong>Play online</strong><small>Make a room and send the link</small></button>
+        <button type="button" data-go="bots" id="go-bots"><strong>Play with bots</strong><small>Easy, medium or hard</small></button>
+      </div>
+      <button type="button" id="resume" hidden>Back to the game</button>
       <button type="button" id="rematch" hidden>Rematch</button>
       <button type="button" id="leave" hidden>Back to start menu</button>
-      <button type="button" id="go-rules">How to play</button>
-      <button type="button" data-go="settings">Settings</button>
-      <button type="button" id="resume" hidden>Back to the game</button>
+      <div class="small">
+        <button type="button" id="go-rules" data-go="rules">How to play</button>
+        <button type="button" data-go="settings">Settings</button>
+        <button type="button" disabled id="chaos">Chaos (soon)</button>
+      </div>
     </section>
     <section id="bots" hidden>
       <h2>Play with bots</h2>
@@ -83,10 +87,9 @@ export function startLobbyUi(
       <button type="button" data-go="home">Back</button>
     </section>
     <section id="rules" hidden>
-      <h2 id="rules-title"></h2>
-      <p id="rules-text"></p>
-      <button type="button" id="rules-next">Next</button>
-      <button type="button" id="rules-back">Back</button>
+      <h2>How to play</h2>
+      <dl id="rules-list">${RULES.map(([title, text]) => `<dt>${title}</dt><dd>${text}</dd>`).join('')}</dl>
+      <button type="button" data-go="home">Back</button>
     </section>
     <form id="entry" hidden>
       <h2>Play online</h2>
@@ -133,19 +136,6 @@ export function startLobbyUi(
     show('home');
   });
 
-  let page = 0;
-  function showPage(n: number) {
-    page = n;
-    $('rules-title').textContent = `How to play ${n + 1}/${RULES.length}`;
-    $('rules-text').textContent = RULES[n]!;
-    $('rules-next').textContent = n === RULES.length - 1 ? 'Done' : 'Next';
-  }
-  $('go-rules').onclick = () => {
-    showPage(0);
-    show('rules');
-  };
-  $('rules-next').onclick = () => (page === RULES.length - 1 ? show('home') : showPage(page + 1));
-  $('rules-back').onclick = () => (page === 0 ? show('home') : showPage(page - 1));
   const nameInput = $<HTMLInputElement>('name');
   nameInput.value = localStorage.getItem('name') ?? '';
   const say = (text: string) => ($('message').textContent = text);
@@ -256,7 +246,7 @@ export function startLobbyUi(
   function renderGame(view: GameView) {
     $('game').hidden = false;
     // In a game the window is a pause menu: no Play or Chaos, a way back to the table instead.
-    $('go-play').hidden = $('go-bots').hidden = $('chaos').hidden = true;
+    $('big').hidden = $('chaos').hidden = true;
     const over = view.winner !== null;
     $('resume').hidden = over;
     $('rematch').hidden = !over || !lobby?.isHost;

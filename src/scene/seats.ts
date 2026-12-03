@@ -1,15 +1,18 @@
 // Everyone's cards in the top view. Yours sit in a straight row at the bottom left of the screen,
 // half below the edge, and rise when you hover them. The others lie face down on the table by
-// their seat; a red Q's victim lifts theirs so the attacker can click one. Seat s sits at s * 90°.
+// their seat; a red Q's victim lifts theirs, and for the attacker they float big in the middle of
+// the screen to pick one. Seat s sits at s * 90°.
 import * as THREE from 'three';
 import type { Card } from '../domain/cards';
 import { CARD_GEOMETRY, cardMaterial, cardTexture } from './cards';
 import { TABLE_HEIGHT } from './majlis';
 
 const ROW_DIST = 0.5; // your row's distance in front of the camera
-const ROW_HEIGHT = 0.21; // a card's height as a share of the screen height
+const ROW_HEIGHT = 0.25; // a card's height as a share of the screen height
+const PICK_HEIGHT = 0.3; // a red Q pick: the victim's cards in the middle of the screen
 const BACKS_R = 0.76; // where the other players' cards lie, from the table's centre
-const BACKS_GAP = 0.072;
+const BACKS_SCALE = 1.3; // a little bigger than real so they read from the top view
+const BACKS_GAP = 0.072 * BACKS_SCALE;
 
 export interface SeatsView {
   hand: Card[];
@@ -23,6 +26,9 @@ export class Seats {
   readonly group = new THREE.Group();
   /** Your row, riding on the camera. */
   private own = new THREE.Group();
+  /** A red Q pick for you: the victim's face-down cards, big in the middle of the screen. */
+  private pickRow = new THREE.Group();
+  private pickShown = 0;
   private backs: THREE.Group[] = [];
   private shown = ['', '', '', ''];
   private me = 0;
@@ -38,9 +44,11 @@ export class Seats {
   raised: number | null = null;
   /** The lifted card under the mouse, by its index in the hand. */
   hoveredVictim: number | null = null;
+  /** How many cards you pick from with a red Q (0 when you are not picking). */
+  pickCount = 0;
 
   constructor(private camera: THREE.PerspectiveCamera) {
-    camera.add(this.own);
+    camera.add(this.own, this.pickRow);
     for (let s = 0; s < 4; s++) {
       const seat = new THREE.Group();
       seat.rotation.y = (s * Math.PI) / 2;
@@ -89,6 +97,7 @@ export class Seats {
       for (let i = 0; i < n; i++) {
         const mesh = new THREE.Mesh(CARD_GEOMETRY, cardMaterial('back', false));
         mesh.rotation.x = -Math.PI / 2;
+        mesh.scale.setScalar(BACKS_SCALE);
         mesh.position.x = (i - (n - 1) / 2) * BACKS_GAP;
         mesh.userData = { index: i, pop: 0 };
         row.add(mesh);
@@ -103,6 +112,7 @@ export class Seats {
 
   /** The lifted cards of a red Q's victim, for picking. Each has `userData.index`. */
   victimCards(): THREE.Object3D[] {
+    if (this.pickCount > 0) return this.pickRow.children;
     if (this.raised === null || this.raised === this.me) return [];
     return this.backs[this.raised]!.children;
   }
@@ -152,21 +162,52 @@ export class Seats {
       const material = mesh.material as THREE.MeshBasicMaterial;
       material.color.setScalar(this.grey ? 0.45 : 1).lerp(new THREE.Color(1, 0.93, 0.78), pop * 0.6);
     });
+    this.updatePick(halfH, halfW);
     // A red Q's victim: their cards stand up off the table; the one under the mouse rises and glows.
     this.backs.forEach((row, s) => {
       const lift = (row.userData.lift = ease((row.userData.lift as number) ?? 0, s === this.raised ? 1 : 0));
       row.position.y = TABLE_HEIGHT + 0.002 + lift * 0.06;
       for (const mesh of row.children as THREE.Mesh[]) {
-        const pop = (mesh.userData.pop = ease(
-          mesh.userData.pop as number,
-          mesh.userData.index === this.hoveredVictim ? 1 : 0,
-        ));
+        const hovered = s === this.raised && mesh.userData.index === this.hoveredVictim;
+        const pop = (mesh.userData.pop = ease(mesh.userData.pop as number, hovered ? 1 : 0));
         mesh.rotation.x = -Math.PI / 2 + lift * 0.9;
         mesh.position.z = -pop * 0.03;
         (mesh.material as THREE.MeshStandardMaterial).emissive
           .setRGB(0.35, 0.22, 0.05)
           .multiplyScalar(pop + lift * 0.3);
       }
+    });
+  }
+
+  /** Your red Q pick: the victim's cards rise into the middle of the screen, the hovered one pops. */
+  private updatePick(halfH: number, halfW: number): void {
+    if (this.pickRow.children.length !== this.pickCount) {
+      this.pickRow.clear();
+      for (let i = 0; i < this.pickCount; i++) {
+        const mesh = new THREE.Mesh(
+          CARD_GEOMETRY,
+          new THREE.MeshBasicMaterial({ map: cardTexture('back'), depthTest: false, toneMapped: false }),
+        );
+        mesh.renderOrder = 10;
+        mesh.userData = { index: i, pop: 0 };
+        this.pickRow.add(mesh);
+      }
+    }
+    this.pickShown = ease(this.pickShown, this.pickCount > 0 ? 1 : 0);
+    this.pickRow.visible = this.pickCount > 0;
+    const scale = (PICK_HEIGHT * 2 * halfH) / 0.088;
+    const w = 0.063 * scale;
+    const n = this.pickRow.children.length;
+    const gap = Math.min(w * 1.2, (halfW * 1.6) / Math.max(1, n));
+    (this.pickRow.children as THREE.Mesh[]).forEach((mesh, i) => {
+      const pop = (mesh.userData.pop = ease(mesh.userData.pop as number, i === this.hoveredVictim ? 1 : 0));
+      mesh.scale.setScalar(scale * (1 + pop * 0.08));
+      mesh.position.set(
+        (i - (n - 1) / 2) * gap,
+        (this.pickShown - 1) * halfH + pop * halfH * 0.06,
+        -ROW_DIST,
+      );
+      (mesh.material as THREE.MeshBasicMaterial).color.setScalar(0.85 + pop * 0.15);
     });
   }
 }

@@ -1,12 +1,54 @@
-// How to play, one short page at a time in the menu window.
+// How to play: one scrolling list in the menu window, and the short help shown when you hover a card.
 // The house rules in full are in docs/braindump.md.
-export const RULES: string[] = [
-  "2 against 2, partners sit opposite. Get all 8 of your team's marbles home to win. All yours home? Your cards move your partner's.",
-  'Everyone gets 4 cards, then 4, then 5. Play one card a turn; turns pass to your right. No card fits? You burn (throw away) one.',
-  'Leave base with an A or a K. A move can jump over 1 marble, never your own. Land on a marble to kill it: it goes back to base.',
-  'A marble on its own start tile is safe: nothing can jump, kill or swap it. Tile 17 is your home entrance; a marble there blocks it.',
-  'A: out, 1 or 11. 2, 3, 6, 8, 9: move that many. 4: back 4, a shortcut home. Black 10, J, Q: move 10, 11, 12.',
-  "5: move any marble 5, even an opponent's. 7: move 7 or split it, like 4 + 3. K: out, or move 13 killing every marble in its path.",
-  "Red 10: the next player burns a card. Red J: swap with any marble. Red Q: pick one of the next player's cards to burn.",
-  'Reaching tile 17 means you go in. Moves inside home need the exact count. Sabotage wins games. Press T to taunt!',
+import { type Card, isRed, rankOf } from '../domain/cards';
+
+export const RULES: [title: string, text: string][] = [
+  [
+    'The goal',
+    "2 against 2, partners sit opposite. Get all 8 of your team's marbles home to win. All yours home? Your cards move your partner's.",
+  ],
+  [
+    'Cards and turns',
+    'Everyone gets 4 cards, then 4, then 5. Play one card a turn; turns pass to your right. No card fits? You burn (throw away) one.',
+  ],
+  ['Burn all', 'Nothing playable in a fresh hand? Burn the whole hand at once and sit out the round.'],
+  [
+    'Leaving base and killing',
+    'Leave base with an A or a K. A move can jump over 1 marble, never your own. Land on a marble to kill it: it goes back to base.',
+  ],
+  [
+    'Safe tiles',
+    'A marble on its own start tile is safe: nothing can jump, kill or swap it. Tile 17 is your home entrance; a marble there blocks it.',
+  ],
+  [
+    'Number cards',
+    'A: out, 1 or 11. 2, 3, 6, 8, 9: move that many. 4: back 4, a shortcut home. Black 10, J, Q: move 10, 11, 12.',
+  ],
+  [
+    '5, 7 and K',
+    "5: move any marble 5, even an opponent's. 7: move 7 or split it, like 4 + 3. K: out, or move 13 killing every marble in its path.",
+  ],
+  [
+    'Red cards',
+    "Red 10: the next player burns a card. Red J: swap with any marble. Red Q: pick one of the next player's cards to burn.",
+  ],
+  [
+    'Going home',
+    'Reaching tile 17 means you go in. Moves inside home need the exact count. Sabotage wins games. Press T to taunt!',
+  ],
 ];
+
+/** What a card does, in one short line (shown when you hover it in your hand). */
+export function cardHelp(card: Card): string {
+  const rank = rankOf(card);
+  const red = isRed(card);
+  if (rank === 1) return 'Bring a marble out, or move 1 or 11';
+  if (rank === 13) return 'Bring a marble out, or move 13 killing every marble in its path';
+  if (rank === 4) return 'Move back 4';
+  if (rank === 5) return "Move any marble 5, even an opponent's";
+  if (rank === 7) return 'Move 7, or split it between two marbles';
+  if (rank === 10) return red ? 'The next player must burn a card' : 'Move 10';
+  if (rank === 11) return red ? 'Swap one of your marbles with any other marble' : 'Move 11';
+  if (rank === 12) return red ? "Pick one of the next player's cards to burn" : 'Move 12';
+  return `Move ${rank}`;
+}
