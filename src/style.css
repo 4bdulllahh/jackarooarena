@@ -351,7 +351,44 @@ button:disabled {
   animation-delay: 90ms;
 }
 
-/* A taunt: a cream speech bubble with a tail, over the speaker's head. */
+/* A player's name at their edge of the table: a walnut pill with a dot in their colour. */
+.seat {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.85rem 0.3rem 0.6rem;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  color: var(--cream);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--sheen), var(--shadow);
+  transition:
+    border-color 0.3s var(--ease),
+    box-shadow 0.3s var(--ease);
+}
+.seat::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.seat[data-turn] {
+  border-color: var(--brass);
+  box-shadow:
+    var(--sheen),
+    0 0 0 3px rgb(184 134 47 / 0.35),
+    var(--shadow);
+}
+
+/* A taunt: a cream speech bubble with a tail, over the speaker's name pill. */
 .bubble {
   position: fixed;
   transform: translate(-50%, -100%);

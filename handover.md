@@ -52,6 +52,7 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 | `src/scene/board.ts` | 3D board: dark rosewood veneer, light holes, engraved numbers (upright per section), start rings, home lanes and curved base slots painted on one canvas texture plus height map; light wood edge; recessed card well (`WELL`) in the middle; 16 marbles. `setPositions(marbles)` animates hole-by-hole hops (kills fly back to base after the killer lands); `onLand(marble)` hook for sounds; `route` tested |
 | `src/scene/majlis.ts` | The room: walls with arch niches and star frieze, wood ceiling and beams, carpet, Sadu wall seating, floor cushions, low round table (`TABLE_HEIGHT` 0.34), brass chandelier, 4 lanterns. `props()`: lit mashrabiya lattice in each centre niche, brass vases in the side niches, a dallah coffee set and an incense burner in the front corners |
 | `src/scene/seats.ts` | `Seats`: your cards in a straight row in camera space at the bottom left (`ROW_HEIGHT` share of the screen, half hidden at `ownUp` 0, fully up at 1, chosen/hovered card pops), the others' face-down backs on the table rim by their seat (`BACKS_R`); `raised` lifts a red Q victim's backs (`victimCards`, `hoveredVictim`); `reach(seat)`, `seatPoint(seat)` |
+| Name pills (main.ts) | `.seat` pills in style.css, one per seat, placed each frame by projecting `seatPoint` pushed out past the table rim; `data-turn` rings the player to move; taunt bubbles sit over the speaker's pill (`pillAt`). Hidden in the menu |
 | `src/scene/cards.ts` | Card art in code: `cardTexture`, `cardMaterial`, `CARD_GEOMETRY` (63 x 88 real deck proportions) |
 | `src/scene/players.ts` | Only `hand()`, `istikana()`, `SKINS` left, for the phone; deleted with the phone in N5 |
 | `src/domain/timing.ts` | Move animation lengths (`HOP_MS`, `JUMP_MS`, `CARD_MS`), `animationMs(before, after)` and bot `thinkMs`: used by the board, the server (bots and the turn clock wait for the table) and offline play |
@@ -176,8 +177,8 @@ seat, host moves anyone (seats or spectators), full room = spectator.
 | N1 | Board: 19 holes per section (blank ring + 1-18), 76 total, sharp corners on 5, 10, 15 and the ring; rules tests, bots, debug board, braindump | M | done |
 | N2 | Camera: remove POV, `V`, free look; menu = seated majlis view, match = fixed top-down tilted toward you, room dimmed | M | done |
 | N3 | No characters: delete heads/hands (keep card faces); own cards in a row bottom left, half hidden, rise on hover; card backs by each seat; played card to the middle, no pyramid | M | done |
-| N4 (next) | Seat pills at table edges, taunt bubbles, turn glow; red Q pick on card backs; burn flow without the camera turn | M | |
-| N5 | Centre window replaces the phone: menu, settings, how to play, Esc pause, match end | M | |
+| N4 | Seat pills at table edges, taunt bubbles, turn glow; red Q pick on card backs; burn flow without the camera turn | M | done |
+| N5 (next) | Centre window replaces the phone: menu, settings, how to play, Esc pause, match end | M | |
 | N6 | Lobby: name, Make room, copy link; 4-seat diagram; join fills seats, host moves anyone; spectators (server + tests) | M | |
 | N7 | HUD pass (impeccable) | S | |
 | N8 | Docs, README, release 0.4.0 | S | |

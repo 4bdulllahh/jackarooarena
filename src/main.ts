@@ -4,7 +4,7 @@ import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
 import { CARD_MS, TURN_MS, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
-import { BOARD_TOP, Board } from './scene/board';
+import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
 import { Controls } from './scene/controls';
 import { buildMajlis, setShadows } from './scene/majlis';
 import { Phone } from './scene/phone';
@@ -175,6 +175,7 @@ renderer.setAnimationLoop((t) => {
   players.ownDrop = phone.shown; // the menu pushes your cards off the screen
   players.ownUp = cardsUp;
   players.update();
+  placePills();
   placeBubbles(t);
   retro.render();
   fps?.(t);
@@ -189,9 +190,36 @@ fetch('/api/health')
 let seat: Player = 0;
 let inGame = false;
 
-// Taunts: speech bubbles over the speaker's head for 2.5 s (yours shows above your cards).
+// Name pills at each player's edge of the table: a dot in their colour, their name, and a brass
+// ring on whoever's turn it is. Hidden in the menu.
+let names: readonly string[] = [];
+const pills = PLAYER_COLORS.map((color) => {
+  const el = document.createElement('p');
+  el.className = 'seat';
+  el.hidden = true;
+  el.style.setProperty('--dot', color);
+  document.body.append(el);
+  return el;
+});
+const pillAt = pills.map(() => ({ x: 50, y: 50 }));
+function showNames() {
+  pills.forEach((el, s) => (el.textContent = names[s] ?? ''));
+}
+const seatPos = new THREE.Vector3();
+function placePills() {
+  pills.forEach((el, s) => {
+    el.hidden = !inGame || phone.shown > 0.5;
+    seatPos.copy(players.seatPoint(s)).multiplyScalar(1.22).setY(BOARD_TOP).project(camera);
+    const at = pillAt[s]!;
+    at.x = Math.min(92, Math.max(8, ((seatPos.x + 1) / 2) * 100));
+    at.y = Math.min(95, Math.max(16, ((1 - seatPos.y) / 2) * 100)); // clear of the turn bar
+    el.style.left = `${at.x}%`;
+    el.style.top = `${at.y}%`;
+  });
+}
+
+// Taunts: a speech bubble over the speaker's name pill for 2.5 s.
 const bubbles: { el: HTMLElement; seat: number; until: number }[] = [];
-const headPos = new THREE.Vector3();
 function showTaunt(from: number, id: TauntId) {
   const el = document.createElement('div');
   el.className = 'bubble';
@@ -208,17 +236,9 @@ function placeBubbles(now: number) {
       bubbles.splice(i, 1);
       continue;
     }
-    let x = 0.5;
-    let y = 0.62;
-    if (b.seat !== seat) {
-      headPos.copy(players.seatPoint(b.seat));
-      headPos.y += 0.1;
-      headPos.project(camera);
-      x = (headPos.x + 1) / 2;
-      y = (1 - headPos.y) / 2;
-    }
-    b.el.style.left = `${Math.min(92, Math.max(8, x * 100))}%`;
-    b.el.style.top = `${Math.min(90, Math.max(6, y * 100))}%`;
+    const at = pillAt[b.seat]!;
+    b.el.style.left = `${at.x}%`;
+    b.el.style.top = `calc(${Math.max(10, at.y)}% - 1.4rem)`;
   }
 }
 
@@ -279,6 +299,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     inGame = true;
     setPose('top');
     board.setPositions(view.marbles);
+    pills.forEach((el, s) => el.toggleAttribute('data-turn', view.winner === null && view.turn === s));
     players.setCards(view);
     showAuto(Boolean(view.auto[seat]));
     burnView(view);
@@ -297,7 +318,10 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     }
     wonBefore = view.winner;
   },
-  onNames: () => {},
+  onNames: (list) => {
+    names = list;
+    showNames();
+  },
   onTaunt: showTaunt,
   onBots: (level) => startOffline(level),
 });
