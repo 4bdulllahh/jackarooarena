@@ -7,7 +7,14 @@ export const JUMP_MS = 700; // leaving base, going back to base, swaps
 export const CARD_MS = 520; // a played card flying to the pile
 export const KILL_MS = 720; // the killer's step onto its victim: slow and heavy so a kill reads
 export const SWAP_MS = 980; // a red J: two marbles float over each other
-export const TURN_MS = 15_000; // a human's turn, then autoplay takes over
+export const TURN_MS = 15_000; // a human's turn, then autoplay plays it for them
+export const MISSES_FOR_AUTO = 3; // missed turns in a row before autoplay stays on
+
+/** A human ran out of time: autoplay plays this turn, and the third miss in a row keeps it on. */
+export const missTurn = (missed: number): { missed: number; auto: boolean } => ({
+  missed: missed + 1,
+  auto: missed + 1 >= MISSES_FOR_AUTO,
+});
 
 /** True when marble m traded holes with another marble (a red J swap). */
 export const isSwap = (before: readonly number[], after: readonly number[], m: number): boolean =>

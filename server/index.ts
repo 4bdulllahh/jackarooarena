@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { Player } from '../src/domain/board';
 import { botPlay } from '../src/domain/bot';
-import { TURN_MS, animationMs, thinkMs } from '../src/domain/timing';
+import { TURN_MS, animationMs, missTurn, thinkMs } from '../src/domain/timing';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from '../src/domain/game';
 import { type Lobby, join, leave, lobbyView, move, newLobby, start } from '../src/domain/lobby';
 import { isRoomCode, newRoomCode } from '../src/domain/roomCode';
@@ -20,7 +20,8 @@ interface Match {
   game: Game;
   bots: boolean[]; // seats nobody sat in at the start
   deadline: number; // when the current human's turn runs out (ms since epoch)
-  auto?: boolean[]; // seats on autoplay (turned on by hand, or after missing a turn); missing in older saves
+  auto?: boolean[]; // seats on autoplay (turned on by hand, or after 3 missed turns); missing in older saves
+  missed?: number[]; // turns in a row each seat let run out; missing in older saves
   startedAt?: number; // ms since epoch; missing in older saves
   endedAt?: number; // when a team won
 }
@@ -130,6 +131,7 @@ export class Room extends DurableObject<Env> {
       if (!this.match || seat < 0 || typeof msg.on !== 'boolean') return;
       this.match.auto ??= [false, false, false, false];
       this.match.auto[seat] = msg.on;
+      (this.match.missed ??= [0, 0, 0, 0])[seat] = 0;
       // Your own turn: autoplay plays after a moment; turning it off gives you a fresh clock.
       if (actorOf(this.match.game) === seat) {
         this.botAt = Date.now() + thinkMs(random);
@@ -142,6 +144,7 @@ export class Room extends DurableObject<Env> {
       // applyPlay only accepts plays that match a legal play exactly, so the shape is checked there.
       const next = applyPlay(this.match.game, seat as Player, msg.play as Play, random);
       if (!next) return fail('That move is not allowed.');
+      (this.match.missed ??= [0, 0, 0, 0])[seat] = 0;
       this.advance(next);
     } else {
       return;
@@ -177,8 +180,13 @@ export class Room extends DurableObject<Env> {
     if (!match || match.game.winner !== null) return;
     const actor = actorOf(match.game);
     if (botFor(match, actor) || Date.now() >= match.deadline - 50) {
-      // Missing a turn turns autoplay on until the player turns it off.
-      if (!match.bots[actor]) (match.auto ??= [false, false, false, false])[actor] = true;
+      // A missed turn: autoplay plays it once; three in a row keep it on until the player turns it off.
+      if (!botFor(match, actor)) {
+        const missed = (match.missed ??= [0, 0, 0, 0]);
+        const miss = missTurn(missed[actor]!);
+        missed[actor] = miss.auto ? 0 : miss.missed;
+        if (miss.auto) (match.auto ??= [false, false, false, false])[actor] = true;
+      }
       const before = match.game.marbles;
       this.advance(applyPlay(match.game, actor, botPlay(match.game, actor, random), random)!);
       await this.save();
@@ -199,6 +207,7 @@ export class Room extends DurableObject<Env> {
       bots,
       deadline: 0,
       auto: [false, false, false, false],
+      missed: [0, 0, 0, 0],
       startedAt: Date.now(),
     };
     this.advance(this.match.game);

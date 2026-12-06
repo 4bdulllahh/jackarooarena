@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Player } from './domain/board';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
-import { CARD_MS, TURN_MS, thinkMs } from './domain/timing';
+import { CARD_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
 import { Controls } from './scene/controls';
@@ -292,7 +292,8 @@ function turnEffects(view: GameView) {
   glow.toggleAttribute('data-on', view.plays.length > 0 && !autoOn);
 }
 let sendPlay: (play: Play) => void = () => {};
-// Autoplay: a bot plays your turns. It turns on by hand or after you miss a turn (15 s).
+// Autoplay: a bot plays your turns. A missed turn (15 s) is played for you once; it stays on by
+// hand or after 3 missed turns in a row, and then a click anywhere turns it off.
 let sendAuto: (on: boolean) => void = () => {};
 let autoOn = false;
 const autoButton = document.querySelector<HTMLButtonElement>('#auto')!;
@@ -301,8 +302,14 @@ function showAuto(on: boolean) {
   autoButton.hidden = watching;
   autoButton.setAttribute('aria-checked', String(on));
   players.grey = on;
+  autoNote.hidden = !on || watching;
 }
+const autoNote = document.querySelector<HTMLElement>('#auto-note')!;
 autoButton.onclick = () => sendAuto(!autoOn);
+addEventListener('pointerdown', (e) => {
+  const target = e.target as Element;
+  if (autoOn && !watching && inGame && !target.closest('#auto, #lobby')) sendAuto(false);
+});
 const controls = new Controls(
   camera,
   canvas,
@@ -395,6 +402,7 @@ function startOffline(level: Level, auto = false) {
   pile.clear();
   let game: Game = newGame(Math.random);
   let mine = false; // autoplay for you
+  let missed = 0; // your turns in a row that ran out
   let deadline: number | null = null; // your 15 s turn clock, started once the table settles
   let startedAt = Date.now();
   let endedAt: number | null = null;
@@ -408,12 +416,11 @@ function startOffline(level: Level, auto = false) {
     });
   sendPlay = (play) => {
     game = applyPlay(game, 0, play, Math.random) ?? game;
-    deadline = null;
+    [deadline, missed] = [null, 0];
     show();
   };
   sendAuto = (on) => {
-    mine = on;
-    deadline = null;
+    [mine, deadline, missed] = [on, null, 0];
     show();
   };
   sendTaunt = (id) => showTaunt(0, id);
@@ -425,16 +432,21 @@ function startOffline(level: Level, auto = false) {
       return auto ? show() : undefined;
     }
     const actor = (game.pending?.kind === 'pick' ? game.pending.by : game.turn) as Player;
+    let timedOut = false;
     if (actor === 0 && !auto && !mine && !board.moving) {
       if (deadline === null) {
         [deadline, botAt] = [Date.now() + TURN_MS, 0];
         show();
       }
       if (Date.now() < deadline) return;
-      [mine, deadline] = [true, null]; // missed the turn: autoplay takes over until you turn it off
-      show();
+      timedOut = true; // missed the turn: autoplay plays it now
     }
-    if ((actor === 0 && !auto && !mine) || board.moving) return; // your move, or the table is still moving
+    if ((actor === 0 && !auto && !mine && !timedOut) || board.moving) return; // your move, or the table is still moving
+    if (timedOut) {
+      const miss = missTurn(missed);
+      [missed, mine] = [miss.auto ? 0 : miss.missed, miss.auto];
+      botAt = performance.now(); // play at once, the clock already ran
+    }
     if (!botAt) botAt = performance.now() + thinkMs(Math.random);
     if (performance.now() < botAt) return;
     botAt = 0;

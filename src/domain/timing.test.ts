@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { BASE, HOME } from './board';
-import { CARD_MS, HOP_MS, JUMP_MS, KILL_MS, SWAP_MS, animationMs, isSwap } from './timing';
+import { CARD_MS, HOP_MS, JUMP_MS, KILL_MS, SWAP_MS, animationMs, isSwap, missTurn } from './timing';
 
 const board = (moves: Record<number, number>) => Array.from({ length: 16 }, (_, m) => moves[m] ?? BASE);
 
@@ -27,4 +27,10 @@ test('a red J swap floats, however far apart the marbles are', () => {
   expect(isSwap(before, after, 0)).toBe(true);
   expect(isSwap(board({ 0: 3 }), board({ 0: 8 }), 0)).toBe(false);
   expect(animationMs(before, after)).toBe(SWAP_MS);
+});
+
+test('autoplay plays one missed turn, and stays on after three in a row', () => {
+  expect(missTurn(0)).toEqual({ missed: 1, auto: false });
+  expect(missTurn(1)).toEqual({ missed: 2, auto: false });
+  expect(missTurn(2)).toEqual({ missed: 3, auto: true });
 });

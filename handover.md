@@ -85,9 +85,9 @@ Also `{t:'auto', on}` (autoplay on or off for your seat), `{t:'play', play}` (a 
 Server to client: `{t:'welcome', id}`, `{t:'lobby', seats, hostSeat, you, started}`, `{t:'error', message}`,
 `{t:'game', ...viewFor(game, seat), bots, deadline, plays, auto}` (`auto`: seats on autoplay) (only your own hand; `plays` = your legal plays now).
 
-Storage keys in the Room: `lobby` and `match` (`{game, bots, deadline, auto}`). One alarm runs bots
-and autoplay seats, the 15 s human timeout (`TURN_MS` in `domain/timing.ts`: autoplay turns on
-for that seat until they turn it off) and the 1-hour empty-room delete.
+Storage keys in the Room: `lobby` and `match` (`{game, bots, deadline, auto, missed}`). `{t:'quit'}` mid-match hands your seat to a bot. One alarm runs bots
+and autoplay seats, the 15 s human timeout (`TURN_MS` in `domain/timing.ts`: autoplay plays that one turn; `missTurn`
+turns autoplay on after 3 missed turns in a row, counted in `match.missed`; a click anywhere turns it off) and the 1-hour empty-room delete.
 
 ## Rules that must not break
 
@@ -197,7 +197,7 @@ User answers: logo = bold ink comic (lower half of an angry face, teeth crushing
 | # | What | Size | Status |
 | --- | --- | --- | --- |
 | P1 | Quit game in the pause menu (tap twice); the server gives the seat to a bot (`{t:'quit'}`, `leave(lobby, id, true)`) | S | done |
-| P2 | Autoplay: 15 s away plays one turn only; 3 missed turns in a row turns autoplay on; cards grey out, "Autoplay is on. Click anywhere to turn it off." | S | |
+| P2 | Autoplay: 15 s away plays one turn only; 3 missed turns in a row turns autoplay on; cards grey out, "Autoplay is on. Click anywhere to turn it off." | S | done |
 | P3 | Custom cursors in code: wooden arrow (menu), open hand over cards, fist while grabbing | S | |
 | P4 | Bigger name tags centred on the cushions, gold glow on turn; the player to move lifts and fans their card backs | M | |
 | P5 | Bigger card backs and pile cards; deal flies cards in one by one with a braking settle | M | |

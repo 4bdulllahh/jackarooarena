@@ -788,3 +788,31 @@ button:disabled {
     transition: none !important;
   }
 }
+
+/* Autoplay stayed on after missed turns: one line over your greyed cards says how to take back control. */
+#auto-note {
+  position: fixed;
+  left: 50%;
+  bottom: 30%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--sheen), var(--shadow);
+  color: var(--cream);
+  font-size: 1rem;
+  pointer-events: none;
+  animation: note-breathe 2.4s ease-in-out infinite;
+}
+@keyframes note-breathe {
+  50% {
+    scale: 1.04;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #auto-note {
+    animation: none;
+  }
+}
