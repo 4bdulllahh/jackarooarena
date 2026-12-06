@@ -9,8 +9,8 @@ import { CARD_MS } from '../domain/timing';
 import { BOARD_RADIUS, BOARD_TOP, WELL } from './board';
 import { cardMaterial } from './cards';
 
-const SCALE = 1.6; // the board is about twice a real one, so its cards are too
-const SHOW_SCALE = 3.2; // the card floating in the middle
+const SCALE = 2; // the board is about twice a real one, so its cards are too
+const SHOW_SCALE = 3.9; // the card floating in the middle
 const SHOW_MS = 1300; // how long it floats before dropping
 const DROP_MS = 420;
 const LEAVE_MS = 900;

@@ -11,7 +11,7 @@ const ROW_DIST = 0.5; // your row's distance in front of the camera
 const ROW_HEIGHT = 0.25; // a card's height as a share of the screen height
 const PICK_HEIGHT = 0.3; // a red Q pick: the victim's cards in the middle of the screen
 const BACKS_R = 0.76; // where the other players' cards lie, from the table's centre
-const BACKS_SCALE = 1.3; // a little bigger than real so they read from the top view
+const BACKS_SCALE = 1.65; // bigger than real so they read from the top view
 const BACKS_GAP = 0.072 * BACKS_SCALE;
 const FAN_R = 0.2; // the fanned hand's radius, from the point the cards are held at
 
@@ -21,6 +21,13 @@ export interface SeatsView {
 }
 
 const fract = (n: number) => n - Math.floor(n);
+const DEAL_MS = 520; // one card's flight from the deck into a hand
+const DEAL_GAP_MS = 150; // between cards, so they come one by one
+/** 0..1 with a small overshoot and settle: a card arriving fast and braking into its place. */
+const settle = (t: number) => (t >= 1 ? 1 : 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2);
+/** How far along its deal flight a card is (1 once it has landed, or if it was never dealt). */
+const dealt = (mesh: THREE.Object3D, now: number) =>
+  Math.min(1, Math.max(0, (now - ((mesh.userData.born as number) ?? 0)) / DEAL_MS));
 const ease = (from: number, to: number) => THREE.MathUtils.lerp(from, to, 0.22);
 
 export class Seats {
@@ -74,7 +81,11 @@ export class Seats {
   /** Your cards face up in the row, everyone else's face down at their seat. */
   setCards(view: SeatsView): void {
     const mine = view.hand.join(',');
+    const now = performance.now();
     if (this.me >= 0 && mine !== this.shown[this.me]) {
+      // Cards you already held keep their place; new ones fly in from the deck one by one.
+      const before = new Map(this.own.children.map((m) => [m.userData.card as Card, m.userData]));
+      let fresh = 0;
       this.shown[this.me] = mine;
       this.own.clear();
       view.hand.forEach((card) => {
@@ -89,13 +100,15 @@ export class Seats {
           }),
         );
         mesh.renderOrder = 10;
-        mesh.userData = { card, pop: 0 };
+        const old = before.get(card);
+        mesh.userData = old ?? { card, pop: 0, born: now + fresh++ * DEAL_GAP_MS, x: null };
         this.own.add(mesh);
       });
     }
     this.backs.forEach((row, s) => {
       const n = s === this.me ? 0 : (view.handSizes[s] ?? 0);
       if (String(n) === this.shown[s] || s === this.me) return;
+      const had = row.children.length;
       this.shown[s] = String(n);
       row.clear();
       for (let i = 0; i < n; i++) {
@@ -103,7 +116,8 @@ export class Seats {
         mesh.rotation.x = -Math.PI / 2;
         mesh.scale.setScalar(BACKS_SCALE);
         mesh.position.x = (i - (n - 1) / 2) * BACKS_GAP;
-        mesh.userData = { index: i, pop: 0 };
+        // A deal adds cards: the new ones fly in after the others, one by one.
+        mesh.userData = { index: i, pop: 0, born: i < had ? 0 : now + (i - had) * DEAL_GAP_MS };
         row.add(mesh);
       }
     });
@@ -153,23 +167,32 @@ export class Seats {
     const margin = halfH * 0.05;
     const low = -halfH + h * 0.02; // half below the bottom edge
     const high = -halfH + h / 2 + margin;
+    const now = performance.now();
     (this.own.children as THREE.Mesh[]).forEach((mesh, i) => {
       const card = mesh.userData.card as Card;
       const up = this.ownUp > 0.5 && (card === this.selected || card === this.hovered) ? 1 : 0;
       const pop = (mesh.userData.pop = ease(mesh.userData.pop as number, up));
-      mesh.scale.setScalar(scale);
+      // Cards slide along when one leaves the row; a dealt card flies in from the middle, spinning,
+      // and brakes into place.
+      const slot = -halfW + margin + w / 2 + i * w * 1.08;
+      const x = (mesh.userData.x = mesh.userData.x === null ? slot : ease(mesh.userData.x as number, slot));
+      const t = dealt(mesh, now);
+      const e = settle(t);
+      const y = THREE.MathUtils.lerp(low, high, this.ownUp) + pop * h * 0.12 - this.ownDrop * h;
+      mesh.visible = now >= (mesh.userData.born as number);
+      mesh.scale.setScalar(scale * (0.55 + 0.45 * e));
       mesh.position.set(
-        -halfW + margin + w / 2 + i * w * 1.08,
-        THREE.MathUtils.lerp(low, high, this.ownUp) + pop * h * 0.12 - this.ownDrop * h,
+        THREE.MathUtils.lerp(0, x, e),
+        THREE.MathUtils.lerp(halfH * 0.15, y, e) + Math.sin(t * Math.PI) * h * 0.25,
         -ROW_DIST,
       );
+      mesh.rotation.z = (1 - e) * 2.2;
       const material = mesh.material as THREE.MeshBasicMaterial;
       material.color.setScalar(this.grey ? 0.45 : 1).lerp(new THREE.Color(1, 0.93, 0.78), pop * 0.6);
     });
     this.updatePick(halfH, halfW);
     // A red Q's victim: their cards stand up off the table; the one under the mouse rises and glows.
     // The player to move picks theirs up into a swaying fan and keeps lifting one, as if choosing.
-    const now = performance.now();
     this.backs.forEach((row, s) => {
       const lift = (row.userData.lift = ease((row.userData.lift as number) ?? 0, s === this.raised ? 1 : 0));
       const thinking = s === this.thinking && s !== this.raised && s !== this.me;
@@ -199,6 +222,14 @@ export class Seats {
           Math.sin(tilt) * along,
           -pop * 0.03 + Math.cos(tilt) * along,
         );
+        // Being dealt: flying in from the middle of the table in an arc, then braking into place.
+        const t = dealt(mesh, now);
+        const away = 1 - settle(t);
+        mesh.visible = now >= (mesh.userData.born as number);
+        mesh.position.x *= 1 - away;
+        mesh.position.z -= BACKS_R * away;
+        mesh.position.y += Math.sin(t * Math.PI) * 0.12;
+        mesh.rotation.z += away * 2.5;
         (mesh.material as THREE.MeshStandardMaterial).emissive
           .setRGB(0.35, 0.22, 0.05)
           .multiplyScalar(pop + lift * 0.3 + mull * 0.5);
