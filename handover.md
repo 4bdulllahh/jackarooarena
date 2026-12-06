@@ -198,7 +198,7 @@ User answers: logo = bold ink comic (lower half of an angry face, teeth crushing
 | --- | --- | --- | --- |
 | P1 | Quit game in the pause menu (tap twice); the server gives the seat to a bot (`{t:'quit'}`, `leave(lobby, id, true)`) | S | done |
 | P2 | Autoplay: 15 s away plays one turn only; 3 missed turns in a row turns autoplay on; cards grey out, "Autoplay is on. Click anywhere to turn it off." | S | done |
-| P3 | Custom cursors in code: wooden arrow (menu), open hand over cards, fist while grabbing | S | |
+| P3 | Custom cursors in code (`public/cursors/*.svg`, set in style.css; `controls.ts` sets `canvas.dataset.cursor` hand/fist): wooden arrow, open hand over anything pickable, fist while pressed | S | done |
 | P4 | Bigger name tags centred on the cushions, gold glow on turn; the player to move lifts and fans their card backs | M | |
 | P5 | Bigger card backs and pile cards; deal flies cards in one by one with a braking settle | M | |
 | P6 | Thrown cards swirl to the middle (magic carpet path); livelier hover | M | |

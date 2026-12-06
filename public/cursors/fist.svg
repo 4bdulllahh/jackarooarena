@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- The hand closed round a card. Outline first, then the fill, then the thumb across the front. -->
+  <defs>
+    <g id="f">
+      <circle cx="10.6" cy="11" r="3.3" />
+      <circle cx="15.2" cy="9.8" r="3.3" />
+      <circle cx="19.8" cy="9.8" r="3.3" />
+      <circle cx="24.2" cy="11" r="3.1" />
+      <rect x="7.3" y="10.5" width="20.1" height="16.5" rx="6" />
+    </g>
+  </defs>
+  <use href="#f" fill="#2a1408" stroke="#2a1408" stroke-width="2.6" />
+  <use href="#f" fill="#f0c69a" />
+  <path d="M13 11 V15.6 M17.5 10.2 V15.6 M22 11 V15.6" stroke="#8a5226" stroke-width="0.9" stroke-linecap="round" />
+  <rect x="5.6" y="16.4" width="14.5" height="5.6" rx="2.8" fill="#f0c69a" stroke="#2a1408" stroke-width="1.4" />
+  <path d="M10.6 8.6 C12 7.4 13.6 7 15 7.2" stroke="#fff1dc" stroke-opacity="0.8" stroke-width="1" stroke-linecap="round" fill="none" />
+</svg>

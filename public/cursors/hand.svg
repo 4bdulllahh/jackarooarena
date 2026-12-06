@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- An open hand, ready to pick up a card. Outline first, then the fill on top, so only the edge shows. -->
+  <defs>
+    <g id="h">
+      <rect x="9" y="3.2" width="4.4" height="14" rx="2.2" />
+      <rect x="13.6" y="1.4" width="4.4" height="15" rx="2.2" />
+      <rect x="18.2" y="2.8" width="4.4" height="14" rx="2.2" />
+      <rect x="22.7" y="6" width="4" height="12" rx="2" />
+      <rect x="3.4" y="12.6" width="4.4" height="11" rx="2.2" transform="rotate(-38 5.6 18)" />
+      <path d="M8.6 13 H26.7 V21 C26.7 26 23 29.6 18 29.6 H15 C11 29.6 8.6 26.4 8.6 22.5 Z" />
+    </g>
+  </defs>
+  <use href="#h" fill="#2a1408" stroke="#2a1408" stroke-width="2.6" stroke-linejoin="round" />
+  <use href="#h" fill="#f0c69a" />
+  <path d="M13.5 5.4 V16 M18.1 5 V16 M22.65 8.2 V16.5" stroke="#2a1408" stroke-width="1.1" stroke-linecap="round" />
+  <path d="M15 3.2 V9" stroke="#fff1dc" stroke-opacity="0.8" stroke-width="1" stroke-linecap="round" />
+</svg>

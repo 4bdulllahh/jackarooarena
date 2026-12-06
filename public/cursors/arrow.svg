@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- The usual arrow, carved from light walnut with a dark outline. Drawn by hand for JackarooArena. -->
+  <defs>
+    <linearGradient id="w" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e2b373" />
+      <stop offset="0.55" stop-color="#b9793d" />
+      <stop offset="1" stop-color="#8a5226" />
+    </linearGradient>
+    <clipPath id="c"><path id="a" d="M2 2 L2 24.5 L7.6 19.4 L11.3 27.6 L15.2 25.9 L11.6 17.9 L19 17.9 Z" /></clipPath>
+  </defs>
+  <path d="M2 2 L2 24.5 L7.6 19.4 L11.3 27.6 L15.2 25.9 L11.6 17.9 L19 17.9 Z" fill="url(#w)" />
+  <g clip-path="url(#c)" fill="none" stroke="#6b3a17" stroke-opacity="0.55" stroke-width="0.8">
+    <path d="M3 4 C6 9 4 14 7 20 S9 26 12 29" />
+    <path d="M5 4 C9 8 8 13 11 17" />
+    <path d="M2.5 12 C4 15 3.5 19 5 22" />
+    <path d="M8 9 C11 11 13 13 16 16" />
+  </g>
+  <path d="M2 2 L2 24.5 L7.6 19.4 L11.3 27.6 L15.2 25.9 L11.6 17.9 L19 17.9 Z" fill="none" stroke="#2a1408" stroke-width="1.6" stroke-linejoin="round" />
+  <path d="M3.6 5.6 L3.6 13" stroke="#ffe2b0" stroke-opacity="0.7" stroke-width="1" stroke-linecap="round" />
+</svg>

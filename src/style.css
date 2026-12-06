@@ -47,6 +47,29 @@
   display: none !important;
 }
 
+/* Cursors drawn for the game (public/cursors): a wooden arrow everywhere, an open hand over
+   anything you can pick up on the table, a fist while you hold it (controls.ts sets data-cursor). */
+html,
+button,
+button:disabled {
+  cursor:
+    url('/cursors/arrow.svg') 2 2,
+    default;
+}
+canvas[data-cursor='hand'] {
+  cursor:
+    url('/cursors/hand.svg') 15 12,
+    pointer;
+}
+canvas[data-cursor='fist'] {
+  cursor:
+    url('/cursors/fist.svg') 16 16,
+    grabbing;
+}
+input:not([type='range']) {
+  cursor: text;
+}
+
 html,
 body {
   margin: 0;
@@ -78,7 +101,6 @@ button {
   border: 1px solid var(--edge);
   border-radius: 999px;
   padding: 0.5rem 1rem;
-  cursor: pointer;
   box-shadow: var(--sheen), var(--shadow);
   transition:
     background 0.25s var(--ease),
@@ -100,7 +122,6 @@ button:focus-visible {
 }
 button:disabled {
   opacity: 0.45;
-  cursor: default;
   transform: none;
 }
 

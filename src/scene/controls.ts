@@ -177,6 +177,13 @@ export class Controls {
     board.group.add(this.rings, this.preview);
     canvas.addEventListener('click', (e) => this.click(e));
     canvas.addEventListener('pointermove', (e) => this.hover(e));
+    // The open hand closes into a fist while you press on something you can pick up.
+    canvas.addEventListener('pointerdown', () => {
+      if (canvas.dataset.cursor === 'hand') canvas.dataset.cursor = 'fist';
+    });
+    addEventListener('pointerup', () => {
+      if (canvas.dataset.cursor === 'fist') canvas.dataset.cursor = 'hand';
+    });
     addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement) return;
       const n = Number(e.key);
@@ -323,7 +330,7 @@ export class Controls {
     return typeof marble === 'number' && this.open.some((p) => this.landingOf(p)?.marble === marble);
   }
 
-  /** Pop out the card under the mouse when it can be played; a hand cursor over anything clickable. */
+  /** Pop out the card under the mouse when it can be played; an open hand cursor over anything clickable. */
   private hover(event: MouseEvent): void {
     this.aim(event);
     const card = this.raycaster.intersectObjects(this.players.ownCards(), false)[0]?.object.userData.card as
@@ -343,7 +350,8 @@ export class Controls {
       this.tip.style.top = `${event.clientY}px`;
     }
     this.players.hoveredVictim = victim ?? null;
-    this.canvas.style.cursor = playable || target || victim !== undefined ? 'pointer' : '';
+    if (this.canvas.dataset.cursor !== 'fist')
+      this.canvas.dataset.cursor = playable || target || victim !== undefined ? 'hand' : '';
     this.showPath(this.targetUnder() ?? null);
   }
 
