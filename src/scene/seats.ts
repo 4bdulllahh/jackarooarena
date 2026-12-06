@@ -55,6 +55,9 @@ export class Seats {
   hoveredVictim: number | null = null;
   /** How many cards you pick from with a red Q (0 when you are not picking). */
   pickCount = 0;
+  /** Your card being dragged: where the pointer is (-1..1 across the screen), and whether it is over the well. */
+  drag: { card: Card; x: number; y: number; over: boolean } | null = null;
+  private throwStart: THREE.Vector3 | null = null;
   /** The seat to move: another player lifts their cards into a fanned hand and mulls them over. */
   thinking: number | null = null;
 
@@ -145,8 +148,19 @@ export class Seats {
     this.hovered = card;
   }
 
+  /** A card you let go of to play: the throw to the pile starts where you dropped it. */
+  thrownFrom(card: Card): void {
+    const mesh = this.own.children.find((m) => m.userData.card === card);
+    this.throwStart = mesh ? mesh.getWorldPosition(new THREE.Vector3()) : null;
+  }
+
   /** Where a card played by `seat` leaves from, in world space. */
   reach(seat: number): THREE.Vector3 {
+    if (seat === this.me && this.throwStart) {
+      const from = this.throwStart;
+      this.throwStart = null;
+      return from;
+    }
     const from = seat === this.me ? this.own : this.backs[seat]!;
     from.updateWorldMatrix(true, false);
     return from.getWorldPosition(new THREE.Vector3());
@@ -191,8 +205,33 @@ export class Seats {
         -ROW_DIST + pop * 0.001,
       );
       mesh.rotation.z = (1 - e) * 2.2 - pop * 0.06 + Math.sin(now / 700 + i) * 0.012 * this.ownUp;
+      // Held in your fist: it follows the pointer, leaning the way it moves, and glows over the well.
+      const held = this.drag?.card === card ? this.drag : null;
+      const dx = held ? held.x * halfW - mesh.position.x : 0;
+      const dy = held ? held.y * halfH - mesh.position.y : 0;
+      const ox = (mesh.userData.ox = THREE.MathUtils.lerp(
+        (mesh.userData.ox as number) ?? 0,
+        dx,
+        held ? 0.5 : 0.2,
+      ));
+      const oy = (mesh.userData.oy = THREE.MathUtils.lerp(
+        (mesh.userData.oy as number) ?? 0,
+        dy,
+        held ? 0.5 : 0.2,
+      ));
+      const lean = (mesh.userData.lean = THREE.MathUtils.lerp(
+        (mesh.userData.lean as number) ?? 0,
+        held ? (dx - ox) * -40 : 0,
+        0.3,
+      ));
+      mesh.position.x += ox;
+      mesh.position.y += oy;
+      mesh.rotation.z += THREE.MathUtils.clamp(lean, -0.5, 0.5);
+      if (held) mesh.scale.multiplyScalar(held.over ? 1.18 : 1.08);
       const material = mesh.material as THREE.MeshBasicMaterial;
-      material.color.setScalar(this.grey ? 0.45 : 1).lerp(new THREE.Color(1, 0.93, 0.78), pop * 0.6);
+      material.color
+        .setScalar(this.grey ? 0.45 : 1)
+        .lerp(new THREE.Color(1, 0.93, 0.78), Math.max(pop * 0.6, held?.over ? 0.9 : 0));
     });
     this.updatePick(halfH, halfW);
     // A red Q's victim: their cards stand up off the table; the one under the mouse rises and glows.

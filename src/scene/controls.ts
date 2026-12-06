@@ -10,7 +10,7 @@ import { type Card, rankOf } from '../domain/cards';
 import type { Play } from '../domain/game';
 import { exitMarble, fiveEntersHome, kingMove, moveMarble } from '../domain/move';
 import { cardHelp } from '../lobby/rules';
-import { BOARD_TOP, type Board, PLAYER_COLORS, holeWorld, route } from './board';
+import { BOARD_RADIUS, BOARD_TOP, type Board, PLAYER_COLORS, WELL, holeWorld, route } from './board';
 import type { Seats } from './seats';
 
 /** Every marble's position after a play (null for plays that move no marble). */
@@ -175,14 +175,30 @@ export class Controls {
     private send: (play: Play) => void,
   ) {
     board.group.add(this.rings, this.preview);
-    canvas.addEventListener('click', (e) => this.click(e));
-    canvas.addEventListener('pointermove', (e) => this.hover(e));
-    // The open hand closes into a fist while you press on something you can pick up.
-    canvas.addEventListener('pointerdown', () => {
-      if (canvas.dataset.cursor === 'hand') canvas.dataset.cursor = 'fist';
+    canvas.addEventListener('click', (e) => {
+      if (this.dragged)
+        this.dragged = false; // the end of a drag is not a click
+      else this.click(e);
     });
-    addEventListener('pointerup', () => {
+    canvas.addEventListener('pointermove', (e) => (this.grab ? this.drag(e) : this.hover(e)));
+    // The open hand closes into a fist while you press on something you can pick up, and a card
+    // you press on can be dragged: let go over the card well, or flick it there, to play it.
+    canvas.addEventListener('pointerdown', (e) => {
+      if (canvas.dataset.cursor === 'hand') canvas.dataset.cursor = 'fist';
+      const card = this.playableUnder(e);
+      if (card === undefined || this.picking) return;
+      this.grab = {
+        card,
+        x: e.clientX,
+        y: e.clientY,
+        moved: false,
+        trail: [[e.clientX, e.clientY, e.timeStamp]],
+      };
+      canvas.setPointerCapture(e.pointerId);
+    });
+    addEventListener('pointerup', (e) => {
       if (canvas.dataset.cursor === 'fist') canvas.dataset.cursor = 'hand';
+      if (this.grab) this.release(e);
     });
     addEventListener('keydown', (e) => {
       if (e.target instanceof HTMLInputElement) return;
@@ -328,6 +344,83 @@ export class Controls {
 
   private canPick(marble: unknown): boolean {
     return typeof marble === 'number' && this.open.some((p) => this.landingOf(p)?.marble === marble);
+  }
+
+  /** A card being held: where the press started, whether it moved, and the last few pointer spots. */
+  private grab: {
+    card: Card;
+    x: number;
+    y: number;
+    moved: boolean;
+    trail: [number, number, number][];
+  } | null = null;
+  private dragged = false;
+
+  /** Your playable card under the pointer, if any. */
+  private playableUnder(event: MouseEvent): Card | undefined {
+    if (this.board.moving) return undefined;
+    this.aim(event);
+    const card = this.raycaster.intersectObjects(this.players.ownCards(), false)[0]?.object.userData.card as
+      Card | undefined;
+    return card !== undefined && this.plays.some((p) => 'card' in p && p.card === card) ? card : undefined;
+  }
+
+  private ndc(event: MouseEvent): [number, number] {
+    const rect = this.canvas.getBoundingClientRect();
+    return [
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    ];
+  }
+
+  private drag(event: PointerEvent): void {
+    const grab = this.grab!;
+    grab.trail = [
+      ...grab.trail.filter((p) => event.timeStamp - p[2] < 90),
+      [event.clientX, event.clientY, event.timeStamp],
+    ];
+    if (!grab.moved && Math.hypot(event.clientX - grab.x, event.clientY - grab.y) < 8) return;
+    grab.moved = true;
+    this.tip.hidden = true;
+    const [x, y] = this.ndc(event);
+    this.players.drag = { card: grab.card, x, y, over: this.overWell(event) };
+  }
+
+  /** Let go: over the card well, or a fast flick toward it, plays the card; anywhere else it goes back. */
+  private release(event: PointerEvent): void {
+    const grab = this.grab!;
+    this.grab = null;
+    const drag = this.players.drag;
+    this.players.drag = null;
+    if (!grab.moved) return; // a plain click: the click handler plays it
+    this.dragged = true;
+    const [x0, y0, t0] = grab.trail[0]!;
+    const dt = Math.max(1, event.timeStamp - t0);
+    const [vx, vy] = [(event.clientX - x0) / dt, (event.clientY - y0) / dt]; // px per ms
+    const well = this.wellOnScreen();
+    const [tx, ty] = [well.x - event.clientX, well.y - event.clientY];
+    const toward = (vx * tx + vy * ty) / (Math.hypot(vx, vy) * Math.hypot(tx, ty) || 1);
+    const flick = Math.hypot(vx, vy) > 1.1 && toward > 0.75;
+    if (!drag?.over && !flick) return; // short of the well: it slides back into your hand
+    this.players.thrownFrom(grab.card);
+    this.pickCard(grab.card);
+  }
+
+  /** The card well's centre and radius in screen pixels. */
+  private wellOnScreen(): { x: number; y: number; r: number } {
+    const rect = this.canvas.getBoundingClientRect();
+    const screen = (v: THREE.Vector3) => {
+      v.project(this.camera);
+      return [rect.left + ((v.x + 1) / 2) * rect.width, rect.top + ((1 - v.y) / 2) * rect.height] as const;
+    };
+    const [x, y] = screen(new THREE.Vector3(0, BOARD_TOP, 0));
+    const [ex, ey] = screen(new THREE.Vector3(WELL * BOARD_RADIUS, BOARD_TOP, 0));
+    return { x, y, r: Math.hypot(ex - x, ey - y) };
+  }
+
+  private overWell(event: MouseEvent): boolean {
+    const well = this.wellOnScreen();
+    return Math.hypot(event.clientX - well.x, event.clientY - well.y) < well.r * 1.15;
   }
 
   /** Pop out the card under the mouse when it can be played; an open hand cursor over anything clickable. */
