@@ -1,4 +1,4 @@
-<p align="center"><img src="public/icon-512.png" alt="JackarooArena icon: a screaming mouth and a red marble" width="110" /></p>
+<p align="center"><img src="public/icon-512.png" alt="JackarooArena icon: clenched teeth crushing a red marble" width="110" /></p>
 
 <h1 align="center">JackarooArena</h1>
 
@@ -8,13 +8,13 @@ A loud, chill 4-player Jackaroo party game in the browser. Make a room, send the
 sabotage your friends' marbles around the board, 2 against 2. No account and no
 download: bots fill empty seats, and the server keeps every hand hidden so nobody can cheat.
 
-**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.4.0 · **Plays in:** any modern desktop browser
+**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.5.0 · **Plays in:** any modern desktop browser
 
 [![Check](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml/badge.svg)](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml)
-![Version 0.4.0](https://img.shields.io/badge/version-0.4.0-d9a441.svg)
+![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-d9a441.svg)
 ![Platform: web](https://img.shields.io/badge/platform-web-5d8fe6.svg)
 
-<p align="center"><img src="docs/screenshots/table.jpg" alt="The board from above in the 3D majlis, name pills at every side and your cards in a row at the bottom left" width="860" /></p>
+<p align="center"><img src="docs/screenshots/table.jpg" alt="The board from above in the 3D majlis, gold name tag on the player to move, a fanned hand and your cards at the bottom left" width="860" /></p>
 
 > The players in the screenshots are bots, and the names are made up.
 
@@ -24,7 +24,8 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 
 - **Rooms with a link.** Type your name, make a room and copy the link. The host moves players between seats and teams; extra friends watch.
 - **Bots fill empty seats.** Play with friends or alone. Bots play as a team and help a partner who falls behind.
-- **Autoplay.** Miss your 15 seconds and a bot plays for you until you take over again, or turn it on yourself.
+- **Gentle autoplay.** Miss your 15 seconds and a bot plays that one turn. Miss three in a row and it stays on until you click. Or turn it on yourself.
+- **Quit any time.** Leave from the pause menu and a bot takes your seat.
 - **No cheating.** Dealing, hands and every move are handled on the server.
 - **Upgraded Levant house rules.** 7 splits, the 5 that moves any marble, the K that kills its whole path, and the red cards:
   - **Red J** swaps any two marbles on the track, they float over each other.
@@ -37,10 +38,14 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 - **A 3D majlis.** Low table, Sadu cushions, lanterns, a brass chandelier, a dallah coffee set and incense. The menu floats over it.
 - **A view from above.** The match plays on a top view tilted toward you, with the room dimmed around the board.
 - **A board like the real one.** A blank start ring, then 1 to 18, turning on 5, 10 and 15, with the home entrance on 17.
-- **Your cards in a row.** They peek from the bottom left and rise when you reach for them. Everyone else's lie face down at their seat. Played cards float in the middle, then land on a real pile.
+- **Cards you can throw.** Grab a card and drag or flick it into the well, or just click it. Cards are dealt into your hand one by one and swirl into the middle when played.
+- **Your cards in a row.** They peek from the bottom left and rise when you reach for them. Everyone else's lie face down at their seat, and the player to move picks theirs up and thinks.
 - **See where you'll land.** Pick a card to see the path in your colour and a red X on every marble you'd kill.
-- **Kills you feel.** The killing step lands slow and heavy, with its own sound and a white flash on the victim.
-- **Name pills** at every side of the table, with a brass ring on whoever's turn it is.
+- **Kills you feel.** The killing step lands slow and heavy, bursts into sparks and plays a random mocking sting for the victim.
+- **Marbles with personality.** Each move leaves its own trail: dust, a glowing whoosh or sparkles.
+- **Red cards up close.** A red Q's victim watches the attacker's hand hover their cards; a red 10 brings your cards to the middle to burn one.
+- **Name tags** on every cushion, glowing gold on whoever's turn it is.
+- **Real sounds.** Cards, chips and marbles on wood, recorded (public domain).
 - **Match stats.** The end screen names the MVP, most kills, most burned, longest move and how long the match took.
 - **Taunts.** Six quick taunts with sounds and speech bubbles (T).
 - **Settings.** Master, game sound and taunt volume, and Low, Medium or High graphics.
@@ -60,7 +65,7 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 
 ## What's next
 
-- **Feedback round 2:** what our friends find playing 0.4.0.
+- **Feedback round 3:** what our friends find playing 0.5.0.
 - **Music:** a calm background track to go with the room.
 - **Last move log:** a short feed of who did what, so you know who to blame.
 - **Chaos mode:** power-up cards and jokers in a dark, stormy room.
