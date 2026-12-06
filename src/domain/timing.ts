@@ -4,7 +4,7 @@ import { BASE, HOME, TRACK, entranceOf, ownerOf } from './board';
 
 export const HOP_MS = 240; // one hole: slow enough to follow, like a hand stepping the marble
 export const JUMP_MS = 700; // leaving base, going back to base, swaps
-export const CARD_MS = 520; // a played card flying to the pile
+export const CARD_MS = 760; // a played card swirling to the middle
 export const KILL_MS = 720; // the killer's step onto its victim: slow and heavy so a kill reads
 export const SWAP_MS = 980; // a red J: two marbles float over each other
 export const TURN_MS = 15_000; // a human's turn, then autoplay plays it for them

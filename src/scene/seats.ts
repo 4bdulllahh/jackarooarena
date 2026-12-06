@@ -168,6 +168,7 @@ export class Seats {
     const low = -halfH + h * 0.02; // half below the bottom edge
     const high = -halfH + h / 2 + margin;
     const now = performance.now();
+    const hoveredAt = this.own.children.findIndex((m) => m.userData.card === this.hovered);
     (this.own.children as THREE.Mesh[]).forEach((mesh, i) => {
       const card = mesh.userData.card as Card;
       const up = this.ownUp > 0.5 && (card === this.selected || card === this.hovered) ? 1 : 0;
@@ -180,13 +181,16 @@ export class Seats {
       const e = settle(t);
       const y = THREE.MathUtils.lerp(low, high, this.ownUp) + pop * h * 0.12 - this.ownDrop * h;
       mesh.visible = now >= (mesh.userData.born as number);
-      mesh.scale.setScalar(scale * (0.55 + 0.45 * e));
+      // Held up, the row breathes; the hovered card grows, leans and nudges its neighbours aside.
+      const near = hoveredAt < 0 || i === hoveredAt ? 0 : Math.sign(i - hoveredAt) / Math.abs(i - hoveredAt);
+      const bob = Math.sin(now / 520 + i * 1.3) * h * 0.012 * this.ownUp;
+      mesh.scale.setScalar(scale * (0.55 + 0.45 * e) * (1 + pop * 0.07));
       mesh.position.set(
-        THREE.MathUtils.lerp(0, x, e),
-        THREE.MathUtils.lerp(halfH * 0.15, y, e) + Math.sin(t * Math.PI) * h * 0.25,
-        -ROW_DIST,
+        THREE.MathUtils.lerp(0, x + near * w * 0.07 * this.ownUp, e),
+        THREE.MathUtils.lerp(halfH * 0.15, y + bob, e) + Math.sin(t * Math.PI) * h * 0.25,
+        -ROW_DIST + pop * 0.001,
       );
-      mesh.rotation.z = (1 - e) * 2.2;
+      mesh.rotation.z = (1 - e) * 2.2 - pop * 0.06 + Math.sin(now / 700 + i) * 0.012 * this.ownUp;
       const material = mesh.material as THREE.MeshBasicMaterial;
       material.color.setScalar(this.grey ? 0.45 : 1).lerp(new THREE.Color(1, 0.93, 0.78), pop * 0.6);
     });

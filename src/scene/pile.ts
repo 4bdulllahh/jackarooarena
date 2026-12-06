@@ -17,6 +17,8 @@ const LEAVE_MS = 900;
 const THICK = 0.00045; // one card's thickness (before scaling)
 const FLOOR = BOARD_TOP - 0.006; // the well's floor
 const SHOW_AT = new THREE.Vector3(0, BOARD_TOP + 0.26, 0);
+const ripple = new THREE.Quaternion();
+const rippleEuler = new THREE.Euler();
 const FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
 
 const cardGeometry = new THREE.BoxGeometry(0.063, 0.088, THICK);
@@ -33,6 +35,7 @@ interface Flight {
   start: number;
   dropAt: number; // when it leaves the middle for the pile (sooner if another card comes)
   dropping: boolean;
+  spin: number; // where its swirl starts, so no two throws look alike
 }
 
 export class Pile {
@@ -72,6 +75,7 @@ export class Pile {
       start: now,
       dropAt: now + CARD_MS + SHOW_MS,
       dropping: false,
+      spin: Math.random() * Math.PI * 2,
     });
   }
 
@@ -95,12 +99,25 @@ export class Pile {
     this.flights = this.flights.filter((f) => {
       const { mesh } = f;
       if (now < f.dropAt) {
-        // Up to the middle, growing and turning to face you, then a gentle float.
+        // Up to the middle like a magic carpet: it swirls in a shrinking loop, rippling and rolling,
+        // grows and turns to face you, then floats gently.
         const fly = Math.min(1, Math.max(0, (now - f.start) / CARD_MS));
         const e = 1 - (1 - fly) ** 3;
+        const loose = 1 - e; // how much swirl is left
+        const turn = fly * Math.PI * 2.6 + f.spin;
         mesh.position.lerpVectors(f.from, SHOW_AT, e);
-        mesh.position.y += Math.sin((now - f.start) / 380) * 0.008 * e;
+        mesh.position.x += Math.cos(turn) * 0.22 * loose;
+        mesh.position.z += Math.sin(turn) * 0.22 * loose;
+        mesh.position.y += Math.sin(fly * Math.PI) * 0.12 + Math.sin((now - f.start) / 380) * 0.008 * e;
         mesh.quaternion.slerpQuaternions(f.fromQ, this.camQ, e);
+        ripple.setFromEuler(
+          rippleEuler.set(
+            Math.sin(fly * 14) * 0.5 * loose,
+            Math.cos(fly * 11) * 0.4 * loose,
+            turn * loose * 0.6,
+          ),
+        );
+        mesh.quaternion.multiply(ripple);
         mesh.scale.setScalar(THREE.MathUtils.lerp(SCALE, SHOW_SCALE, e));
         return true;
       }
