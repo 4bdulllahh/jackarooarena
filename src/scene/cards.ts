@@ -5,17 +5,6 @@ import { type Card, cardName, isRed } from '../domain/cards';
 
 const GOLD = '#b8862f';
 
-/** An eight-point star (two squares) around (x, y). */
-function star(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
-  for (const turn of [0, Math.PI / 4]) {
-    g.save();
-    g.translate(x, y);
-    g.rotate(turn);
-    g.strokeRect(-r, -r, r * 2, r * 2);
-    g.restore();
-  }
-}
-
 /** Sadu weave bands: red, black, cream and orange rows with rows of little triangles. */
 function sadu(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
   const rows = ['#9c1c1c', '#1b1410', '#e9dcc0', '#9c1c1c', '#d18a2c', '#1b1410', '#e9dcc0', '#9c1c1c'];
@@ -280,13 +269,28 @@ export function cardTexture(card: Card | 'back'): THREE.CanvasTexture {
     g.lineWidth = 0.6;
     g.strokeStyle = GOLD;
     g.strokeRect(3.5, 3.5, W - 7, H - 7);
+    // The game's mark (the teeth crushing a marble) in a gold-rimmed medallion, drawn once it loads.
+    const r = 15;
     g.fillStyle = PAPER;
     g.beginPath();
-    g.arc(W / 2, H / 2, 12, 0, Math.PI * 2);
+    g.arc(W / 2, H / 2, r, 0, Math.PI * 2);
     g.fill();
-    g.lineWidth = 1;
-    g.stroke();
-    star(g, W / 2, H / 2, 6.5);
+    const mark = new Image();
+    mark.onload = () => {
+      g.save();
+      g.beginPath();
+      g.arc(W / 2, H / 2, r, 0, Math.PI * 2);
+      g.clip();
+      g.drawImage(mark, W / 2 - r, H / 2 - r, r * 2, r * 2);
+      g.restore();
+      g.lineWidth = 1.2;
+      g.strokeStyle = GOLD;
+      g.beginPath();
+      g.arc(W / 2, H / 2, r, 0, Math.PI * 2);
+      g.stroke();
+      tex.needsUpdate = true;
+    };
+    mark.src = '/favicon.svg';
   } else {
     const name = cardName(card);
     const rank = name.slice(0, -1);

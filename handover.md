@@ -71,7 +71,7 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 | `src/debug/board2d.ts` | 2D board drawing and `describePlay`, shared by the debug page and the temporary online table |
 | `wrangler.jsonc` | Worker config: static assets, SPA fallback for room links, `ROOMS` Durable Object binding |
 | `docs/reference/` | Board layout, groove look, logo meme references |
-| `public/` | `logo.svg` (square meme logo: the screaming shemagh player holds up the killed marble, the calm bearded one smirks with his cards), `favicon.svg` (mouth + marble), PNGs and `og.png` share image made by `node tools/assets.mjs` (renders the SVGs in Edge) |
+| `public/` | `logo.svg` (ink comic: the lower half of an angry face, teeth crushing a marble, name below), `favicon.svg` (the same art cropped to the mouth, also on card backs), `cursors/`, PNGs and `og.png` share image made by `node tools/assets.mjs` (renders the SVGs in Edge) |
 
 ## Data and storage
 
@@ -206,7 +206,7 @@ User answers: logo = bold ink comic (lower half of an angry face, teeth crushing
 | P7 | Drag and throw (controls.ts `grab`/`release`, seats.ts `drag`, `thrownFrom`): let go within 1.15x the well's screen radius, or a flick faster than 1.1 px/ms toward it, plays the card; else it slides back. Not tried by hand yet | M | done |
 | P8 | `src/scene/effects.ts`: each move picks dust, whoosh or sparkle (`newMove` on every played card) for trails and landings; kills burst in the victim's colour; amount 0.35/0.7/1 by preset. Yellow is lemon `#ffd60a` with amber swirls and a colour boost; every marble has a dark halo under it | M | done |
 | P9 | CC0 sounds (wood, marbles, cards), random mocking kill stings | M | |
-| P10 | New logo (ink comic teeth crushing a marble), icons, logo on card backs | M | |
+| P10 | New logo: ink comic lower face, clenched teeth crushing a red marble, steam from the nose (`public/logo.svg`; `favicon.svg` is the same art cropped to the mouth); PNGs and og.png re-rendered; card backs show the favicon in a gold medallion | M | done |
 | P11 | Red Q victim sees own cards in the middle with the burner's live hover; red 10 burn picks from the middle with "Pick a card to burn" | M | |
 | P12 | Docs, README, release 0.5.0 | S | |
 

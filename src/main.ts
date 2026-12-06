@@ -488,4 +488,5 @@ function startOffline(level: Level, auto = false) {
 if (params.has('demo')) startOffline('hard', params.get('demo') === 'auto');
 
 // Development only: reach the table from the browser console (and tools/shot.mjs `eval:` steps).
-if (import.meta.env.DEV) Object.assign(window, { dev: { board, controls, players, pile, ui, cardTexture, effects } });
+if (import.meta.env.DEV)
+  Object.assign(window, { dev: { board, controls, players, pile, ui, cardTexture, effects } });
