@@ -213,7 +213,7 @@ User answers: logo = bold ink comic (lower half of an angry face, teeth crushing
 
 ## Current state
 
-- **0.5.0 (the lively update, plan above) is committed and tagged `v0.5.0`;** push and `npm run deploy` need the user's OK. Not tried by hand yet: drag and throw with a real mouse, the red Q peek in a real 2-browser room, a real red 10 burn, quit mid-match online, how the new sounds feel.
+- **0.5.0 (the lively update, plan above) is pushed, tagged `v0.5.0` and deployed (2026-12-06).** Not tried by hand yet: drag and throw with a real mouse, the red Q peek in a real 2-browser room, a real red 10 burn, quit mid-match online, how the new sounds feel.
 - **Released before:** 0.4.0 (the 2026-12-03 redesign, plan above, notes in `docs/releases/v0.4.0.md`, tag `v0.4.0`) is pushed and deployed at https://jackarooarena.abdullahkamran823.workers.dev (free workers.dev; a custom domain later = a `routes` entry in `wrangler.jsonc` plus updating `og:image` in `index.html` and the README link). Wrangler is logged in on the user's PC. `npm run deploy` only when the user says so.
 - **Next:** the user decides: feedback round 2 on 0.4.0, music, last move log, Chaos mode (roadmap in `docs/roadmap.md`).
 - **How it plays now:** the menu is the centre window over the seated majlis view; the first game update moves the camera to the tilted top view for good and dims the room. Your cards are a row at the bottom left (`seats.ts`), the others' backs lie by their seat, name pills sit at each table edge, played cards float in the middle and land on the pile. No heads, hands, phone or light pyramid any more (removed in N2-N5).
