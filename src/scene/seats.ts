@@ -13,12 +13,14 @@ const PICK_HEIGHT = 0.3; // a red Q pick: the victim's cards in the middle of th
 const BACKS_R = 0.76; // where the other players' cards lie, from the table's centre
 const BACKS_SCALE = 1.3; // a little bigger than real so they read from the top view
 const BACKS_GAP = 0.072 * BACKS_SCALE;
+const FAN_R = 0.2; // the fanned hand's radius, from the point the cards are held at
 
 export interface SeatsView {
   hand: Card[];
   handSizes: number[];
 }
 
+const fract = (n: number) => n - Math.floor(n);
 const ease = (from: number, to: number) => THREE.MathUtils.lerp(from, to, 0.22);
 
 export class Seats {
@@ -46,6 +48,8 @@ export class Seats {
   hoveredVictim: number | null = null;
   /** How many cards you pick from with a red Q (0 when you are not picking). */
   pickCount = 0;
+  /** The seat to move: another player lifts their cards into a fanned hand and mulls them over. */
+  thinking: number | null = null;
 
   constructor(private camera: THREE.PerspectiveCamera) {
     camera.add(this.own, this.pickRow);
@@ -164,17 +168,40 @@ export class Seats {
     });
     this.updatePick(halfH, halfW);
     // A red Q's victim: their cards stand up off the table; the one under the mouse rises and glows.
+    // The player to move picks theirs up into a swaying fan and keeps lifting one, as if choosing.
+    const now = performance.now();
     this.backs.forEach((row, s) => {
       const lift = (row.userData.lift = ease((row.userData.lift as number) ?? 0, s === this.raised ? 1 : 0));
-      row.position.y = TABLE_HEIGHT + 0.002 + lift * 0.06;
+      const thinking = s === this.thinking && s !== this.raised && s !== this.me;
+      const fan = (row.userData.fan = ease((row.userData.fan as number) ?? 0, thinking ? 1 : 0));
+      row.position.y = TABLE_HEIGHT + 0.002 + lift * 0.06 + fan * 0.05;
+      const n = row.children.length;
+      const beat = Math.floor(now / 650 + s * 7);
+      const choosing = Math.floor(fract(Math.sin(beat * 12.9898) * 43758.5453) * n);
+      const sway = Math.sin(now / 700 + s) * 0.05 * fan;
+      const tilt = lift * 0.9 + fan * 1.05;
       for (const mesh of row.children as THREE.Mesh[]) {
-        const hovered = s === this.raised && mesh.userData.index === this.hoveredVictim;
+        const i = mesh.userData.index as number;
+        const hovered = s === this.raised && i === this.hoveredVictim;
         const pop = (mesh.userData.pop = ease(mesh.userData.pop as number, hovered ? 1 : 0));
-        mesh.rotation.x = -Math.PI / 2 + lift * 0.9;
-        mesh.position.z = -pop * 0.03;
+        const mull = (mesh.userData.mull = ease(
+          (mesh.userData.mull as number) ?? 0,
+          thinking && i === choosing ? 1 : 0,
+        ));
+        // Fanned round a point below the cards, so the bottoms bunch up like a held hand.
+        // Standing up means leaning back toward their owner, the printed back facing the table:
+        // tilted past flat and turned half round so the card's top still points up.
+        const angle = (i - (n - 1) / 2) * 0.26 * fan + sway;
+        const along = (Math.cos(angle) - 1) * FAN_R + mull * 0.03; // along the card's own up
+        mesh.rotation.set(-Math.PI / 2 - tilt, 0, Math.PI * Math.min(1, tilt * 4) + angle);
+        mesh.position.set(
+          (i - (n - 1) / 2) * BACKS_GAP * (1 - fan) + Math.sin(angle) * FAN_R,
+          Math.sin(tilt) * along,
+          -pop * 0.03 + Math.cos(tilt) * along,
+        );
         (mesh.material as THREE.MeshStandardMaterial).emissive
           .setRGB(0.35, 0.22, 0.05)
-          .multiplyScalar(pop + lift * 0.3);
+          .multiplyScalar(pop + lift * 0.3 + mull * 0.5);
       }
     });
   }

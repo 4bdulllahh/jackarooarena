@@ -152,6 +152,10 @@ function seating(group: THREE.Group) {
   }
 }
 
+/** How far each player's floor cushion sits from the table's centre, and its top. */
+export const CUSHION_R = 1.25;
+export const CUSHION_TOP = 0.12;
+
 /** The low round table everyone sits around (a turned top and legs), plus the 4 floor cushions. */
 function table(group: THREE.Group) {
   const top = lambert(wood('#7a4522', 8), '#ffffff', 0.5);
@@ -192,7 +196,7 @@ function table(group: THREE.Group) {
   const cushion = lambert(sadu(9), '#ffffff', 0.6);
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2;
-    const c = soft(0.75, 0.12, 0.75, 0.05, cushion, Math.sin(a) * 1.25, 0.06, Math.cos(a) * 1.25);
+    const c = soft(0.75, 0.12, 0.75, 0.05, cushion, Math.sin(a) * CUSHION_R, 0.06, Math.cos(a) * CUSHION_R);
     c.rotation.y = a;
     group.add(c);
   }

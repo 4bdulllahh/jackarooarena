@@ -6,7 +6,7 @@ import { CARD_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
 import { Controls } from './scene/controls';
-import { buildMajlis, setShadows } from './scene/majlis';
+import { CUSHION_R, CUSHION_TOP, buildMajlis, setShadows } from './scene/majlis';
 import { cardTexture } from './scene/cards';
 import { Seats } from './scene/seats';
 import { TurnSpark } from './scene/spark';
@@ -199,8 +199,8 @@ let seat: Player = 0;
 let inGame = false;
 let watching = false;
 
-// Name pills at each player's edge of the table: a dot in their colour, their name, and a brass
-// ring on whoever's turn it is. Hidden in the menu.
+// Name pills in the middle of each player's cushion: a dot in their colour and their name; the
+// player to move gets a glowing gold pill. Hidden in the menu.
 let names: readonly string[] = [];
 const pills = PLAYER_COLORS.map((color) => {
   const el = document.createElement('p');
@@ -218,7 +218,7 @@ const seatPos = new THREE.Vector3();
 function placePills() {
   pills.forEach((el, s) => {
     el.hidden = !inGame || !menu.hidden;
-    seatPos.copy(players.seatPoint(s)).multiplyScalar(1.22).setY(BOARD_TOP).project(camera);
+    seatPos.copy(players.seatPoint(s)).setY(0).setLength(CUSHION_R).setY(CUSHION_TOP).project(camera);
     const at = pillAt[s]!;
     at.x = Math.min(92, Math.max(8, ((seatPos.x + 1) / 2) * 100));
     at.y = Math.min(95, Math.max(6, ((1 - seatPos.y) / 2) * 100));
@@ -334,7 +334,9 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     document.querySelector<HTMLElement>('#taunt')!.hidden = watching;
     status.hidden = true; // the server note is for the menu
     board.setPositions(view.marbles);
-    pills.forEach((el, s) => el.toggleAttribute('data-turn', view.winner === null && view.turn === s));
+    const actor = view.winner !== null ? null : view.pending?.kind === 'pick' ? view.pending.by! : view.turn;
+    pills.forEach((el, s) => el.toggleAttribute('data-turn', actor === s));
+    players.thinking = actor;
     players.setCards(view);
     showAuto(Boolean(view.auto[seat]));
     burnView(view);
