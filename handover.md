@@ -172,6 +172,7 @@ browser and take a screenshot.
 | N7 | S | 18% | 19% |
 | N8 release 0.4.0 | S | 19% | 20% |
 | P1-P4 (new weekly usage) | S + S + S + M | 0% | 8% |
+| P5-P12 release 0.5.0 | 7 x M + S | 8% | 21% |
 
 ## Redesign 2026-12-03 (0.4.0): the plan, finished
 
