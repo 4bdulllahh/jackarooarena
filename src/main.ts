@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Player } from './domain/board';
+import { type Player, ownerOf } from './domain/board';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
 import { CARD_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
@@ -10,6 +10,7 @@ import { CUSHION_R, CUSHION_TOP, buildMajlis, setShadows } from './scene/majlis'
 import { cardTexture } from './scene/cards';
 import { Seats } from './scene/seats';
 import { TurnSpark } from './scene/spark';
+import { Effects } from './scene/effects';
 import { PRESETS, QUALITIES, getQuality, setQuality } from './scene/quality';
 import { Retro } from './scene/retro';
 import { Pile } from './scene/pile';
@@ -40,10 +41,12 @@ const setMenu = (up: boolean) => {
   menu.hidden = !up;
   if (up) tip.hidden = true;
 };
+let frameBefore = performance.now();
 let menuShown = 1; // eased 0..1: the window pushes your cards off the screen
 const pile = new Pile();
 const spark = new TurnSpark();
-scene.add(majlis.group, board.group, players.group, pile.group, spark.group, rig);
+const effects = new Effects({ low: 0.35, medium: 0.7, high: 1 }[quality]);
+scene.add(majlis.group, board.group, players.group, pile.group, spark.group, effects.group, rig);
 const retro = new Retro(renderer, scene, camera, preset);
 if (preset.shadows) setShadows(scene);
 // Reflections: the room itself, rendered once from above the table, shows in shiny things.
@@ -52,8 +55,26 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(scene, 0.04, 0.
 }).texture;
 scene.environmentIntensity = 0.45;
 
-board.onLand = (_marble, final) => (final ? sounds.drop() : sounds.tick());
-board.onKill = () => sounds.kill();
+const marbleColors = PLAYER_COLORS.map((c) => new THREE.Color(c));
+const marbleAt = (m: number) => board.marbleMeshes()[m]!.position;
+board.onLand = (m, final) => {
+  effects.land(marbleAt(m), marbleColors[ownerOf(m)]!, final);
+  if (final) sounds.drop();
+  else sounds.tick();
+};
+board.onKill = (m) => {
+  effects.kill(marbleAt(m), marbleColors[ownerOf(m)]!);
+  sounds.kill();
+};
+// Every frame a marble moves, it leaves this move's trail.
+const marblesBefore = board.marbleMeshes().map((mesh) => mesh.position.clone());
+function marbleTrails() {
+  board.marbleMeshes().forEach((mesh, m) => {
+    if (mesh.position.distanceToSquared(marblesBefore[m]!) > 1e-7)
+      effects.trail(mesh.position, marbleColors[ownerOf(m)]!);
+    marblesBefore[m]!.copy(mesh.position);
+  });
+}
 
 const muteButton = document.querySelector<HTMLButtonElement>('#mute')!;
 const showMute = () => {
@@ -82,6 +103,7 @@ function throwPlayed(discard: number | null, handSizes: number[], turnNow: numbe
   else if (discard !== shownDiscard) {
     const from = handSizes.findIndex((n, s) => n === (sizesBefore[s] ?? 0) - 1);
     pile.throw(discard, players.reach(from >= 0 ? from : turnBefore));
+    effects.newMove();
     sounds.land((CARD_MS / 1000) * 0.9);
   }
   shownDiscard = discard;
@@ -177,6 +199,9 @@ renderer.setAnimationLoop((t) => {
   dim += ((pose === 'top' ? 1 : 0) - dim) * ease * 0.3;
   majlis.update(t, dim);
   board.update(t);
+  marbleTrails();
+  effects.update(t, Math.min(50, t - frameBefore));
+  frameBefore = t;
   pile.update(t, camera);
   spark.update(t);
   menuShown += ((menu.hidden ? 0 : 1) - menuShown) * ease;
@@ -463,4 +488,4 @@ function startOffline(level: Level, auto = false) {
 if (params.has('demo')) startOffline('hard', params.get('demo') === 'auto');
 
 // Development only: reach the table from the browser console (and tools/shot.mjs `eval:` steps).
-if (import.meta.env.DEV) Object.assign(window, { dev: { board, controls, players, pile, ui, cardTexture } });
+if (import.meta.env.DEV) Object.assign(window, { dev: { board, controls, players, pile, ui, cardTexture, effects } });

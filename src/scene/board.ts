@@ -30,7 +30,7 @@ const HOLE = 0.028; // groove radius, as a fraction of the board radius
 export const WELL = 0.34;
 const WELL_DEPTH = 0.006;
 const MARBLE = HOLE * BOARD_RADIUS * 0.85;
-export const PLAYER_COLORS = ['#d63a3a', '#3a72d6', '#e0b52a', '#2f9e55'];
+export const PLAYER_COLORS = ['#d63a3a', '#3a72d6', '#ffd60a', '#2f9e55']; // yellow is a bright lemon so it stands out from the light holes
 
 /**
  * The board's face: dark wood veneer with light holes drilled through, engraved numbers, start
@@ -164,7 +164,7 @@ const lightWood = () => {
 };
 
 /** A glass marble's colour with two pale swirls through it. */
-function marbleTexture(color: string): THREE.CanvasTexture {
+function marbleTexture(color: string, swirl = '255,250,235'): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 64;
@@ -176,7 +176,7 @@ function marbleTexture(color: string): THREE.CanvasTexture {
     [0.55, 0, 5],
     [0.3, 40, 3],
   ] as const) {
-    g.strokeStyle = `rgba(255,250,235,${alpha})`;
+    g.strokeStyle = `rgba(${swirl},${alpha})`;
     g.lineWidth = width;
     g.beginPath();
     for (let x = 0; x <= 128; x += 4) g.lineTo(x, 32 + Math.sin((x + shift) / 13) * 18);
@@ -264,7 +264,7 @@ export class Board {
     this.group.add(body, face, wellWall, wellFloor);
 
     const geometry = new THREE.SphereGeometry(MARBLE, 32, 20);
-    const swirls = PLAYER_COLORS.map(marbleTexture);
+    const swirls = PLAYER_COLORS.map((c, p) => marbleTexture(c, p === 2 ? '190,95,0' : undefined)); // yellow: amber swirls, not white
     // Every marble shows its swirl turned a different way (clones share the same image).
     const swirl = (m: number) => {
       const tex = swirls[ownerOf(m)]!.clone();
@@ -273,7 +273,9 @@ export class Board {
       return tex;
     };
     const blob = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
-    const blobGeometry = new THREE.PlaneGeometry(MARBLE * 3.2, MARBLE * 3.2).rotateX(-Math.PI / 2);
+    // A dark halo under every marble keeps it apart from the light holes (bigger on Low, where it is the shadow).
+    const blobSize = MARBLE * (blobs ? 3.2 : 2.5);
+    const blobGeometry = new THREE.PlaneGeometry(blobSize, blobSize).rotateX(-Math.PI / 2);
     for (let m = 0; m < 16; m++) {
       // Glassy, with a clear coat: the room shows in it through the environment map.
       const material = new THREE.MeshPhysicalMaterial({
@@ -283,7 +285,8 @@ export class Board {
         clearcoatRoughness: 0.05,
       });
       const mesh = new THREE.Mesh(geometry, material);
-      if (blobs) {
+      if (ownerOf(m) === 2) material.color.setRGB(1.35, 1.2, 0.55); // yellow: brighter and more lemon under the warm light
+      {
         const shadow = new THREE.Mesh(blobGeometry, blob);
         shadow.position.y = -MARBLE + 0.001;
         mesh.add(shadow);

@@ -204,7 +204,7 @@ User answers: logo = bold ink comic (lower half of an angry face, teeth crushing
 | P5 | Bigger card backs (`BACKS_SCALE` 1.65) and pile cards (`SCALE` 2, `SHOW_SCALE` 3.9); new cards fly in one by one from the middle (`DEAL_MS`, `DEAL_GAP_MS`, `settle` overshoot in seats.ts); your row slides when a card leaves | M | done |
 | P6 | Thrown cards swirl to the middle in a shrinking loop with a ripple (pile.ts, `CARD_MS` 760); your row breathes when up, the hovered card grows, leans and nudges its neighbours | M | done |
 | P7 | Drag and throw (controls.ts `grab`/`release`, seats.ts `drag`, `thrownFrom`): let go within 1.15x the well's screen radius, or a flick faster than 1.1 px/ms toward it, plays the card; else it slides back. Not tried by hand yet | M | done |
-| P8 | Marble hop effects randomized per turn (puffs, whoosh streaks, sparkles), kill burst, yellow marbles more visible | M | |
+| P8 | `src/scene/effects.ts`: each move picks dust, whoosh or sparkle (`newMove` on every played card) for trails and landings; kills burst in the victim's colour; amount 0.35/0.7/1 by preset. Yellow is lemon `#ffd60a` with amber swirls and a colour boost; every marble has a dark halo under it | M | done |
 | P9 | CC0 sounds (wood, marbles, cards), random mocking kill stings | M | |
 | P10 | New logo (ink comic teeth crushing a marble), icons, logo on card backs | M | |
 | P11 | Red Q victim sees own cards in the middle with the burner's live hover; red 10 burn picks from the middle with "Pick a card to burn" | M | |
