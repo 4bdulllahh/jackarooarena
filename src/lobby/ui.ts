@@ -250,7 +250,9 @@ export function startLobbyUi(
     const over = view.winner !== null;
     $('resume').hidden = over;
     $('rematch').hidden = !over || !lobby?.isHost;
-    $('leave').hidden = !over;
+    $('leave').hidden = false;
+    if ($('leave').dataset.sure === undefined)
+      $('leave').textContent = over ? 'Back to start menu' : 'Quit game';
     $('stats').hidden = !over;
     if (over) renderStats(view.stats, view.winner, view.matchMs);
     renderTurn();
@@ -341,7 +343,21 @@ export function startLobbyUi(
   let level: Level | null = null;
   for (const button of root.querySelectorAll<HTMLElement>('[data-level]'))
     button.onclick = () => hooks.onBots((level = button.dataset.level as Level));
-  $('leave').onclick = () => location.assign('/'); // a fresh page leaves the room and resets the table
+  // A fresh page leaves the room and resets the table. Mid-match, a second tap confirms the quit
+  // and the server hands the seat to a bot; the page waits for the socket to close so it gets there.
+  $('leave').onclick = () => {
+    const quitting = game !== null && game.winner === null;
+    if (quitting && $('leave').dataset.sure === undefined) {
+      $('leave').dataset.sure = '';
+      $('leave').textContent = 'Tap again to quit';
+      return;
+    }
+    if (!quitting || !socket) return location.assign('/');
+    send({ t: 'quit' });
+    socket.onclose = () => location.assign('/');
+    socket.close();
+    setTimeout(() => location.assign('/'), 1500);
+  };
   $('rematch').onclick = () => (level ? hooks.onBots(level) : send({ t: 'rematch' }));
   // Coming back to a room link you were already in: rejoin your seat straight away.
   if (isRoomCode(codeFromUrl) && nameInput.value && localStorage.getItem(`id:${codeFromUrl}`))
@@ -351,7 +367,11 @@ export function startLobbyUi(
     play: (play) => send({ t: 'play', play }),
     taunt: (id) => send({ t: 'taunt', id }),
     autoplay: (on) => send({ t: 'auto', on }),
-    menu: () => show('home'),
+    menu: () => {
+      delete $('leave').dataset.sure;
+      if (game) renderGame(game);
+      show('home');
+    },
     local: (view) => {
       lobby ??= {
         seats: [{ name: 'You', you: true }, null, null, null],

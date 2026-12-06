@@ -190,6 +190,25 @@ seat, host moves anyone (seats or spectators), full room = spectator.
 | N7 | HUD pass: autoplay note bottom right, server note hidden in a match, Taunt and Autoplay hidden for watchers | S | done |
 | N8 | Docs, README, release 0.4.0 (tag `v0.4.0`) | S | done |
 
+## Feedback round 2 (2026-12-06, toward 0.5.0): approved plan
+
+User answers: logo = bold ink comic (lower half of an angry face, teeth crushing a marble); kill sound = a random mocking sting each kill; effects bold but scaled by the Graphics preset; drag a card into the card well (or flick it) to play, short of it slides back. Sounds: free CC0 audio is allowed (overrides "assets made in code" for audio; credit in THIRD-PARTY-NOTICES.md). Custom cursors are wanted (overrides the global "no custom cursor" rule). Also: make yellow marbles stand out from the light holes.
+
+| # | What | Size | Status |
+| --- | --- | --- | --- |
+| P1 | Quit game in the pause menu (tap twice); the server gives the seat to a bot (`{t:'quit'}`, `leave(lobby, id, true)`) | S | done |
+| P2 | Autoplay: 15 s away plays one turn only; 3 missed turns in a row turns autoplay on; cards grey out, "Autoplay is on. Click anywhere to turn it off." | S | |
+| P3 | Custom cursors in code: wooden arrow (menu), open hand over cards, fist while grabbing | S | |
+| P4 | Bigger name tags centred on the cushions, gold glow on turn; the player to move lifts and fans their card backs | M | |
+| P5 | Bigger card backs and pile cards; deal flies cards in one by one with a braking settle | M | |
+| P6 | Thrown cards swirl to the middle (magic carpet path); livelier hover | M | |
+| P7 | Drag and throw cards: into the well or a flick plays, else slides back | M | |
+| P8 | Marble hop effects randomized per turn (puffs, whoosh streaks, sparkles), kill burst, yellow marbles more visible | M | |
+| P9 | CC0 sounds (wood, marbles, cards), random mocking kill stings | M | |
+| P10 | New logo (ink comic teeth crushing a marble), icons, logo on card backs | M | |
+| P11 | Red Q victim sees own cards in the middle with the burner's live hover; red 10 burn picks from the middle with "Pick a card to burn" | M | |
+| P12 | Docs, README, release 0.5.0 | S | |
+
 ## Current state
 
 - **Released:** 0.4.0 (the 2026-12-03 redesign, plan above, notes in `docs/releases/v0.4.0.md`, tag `v0.4.0`) is pushed and deployed at https://jackarooarena.abdullahkamran823.workers.dev (free workers.dev; a custom domain later = a `routes` entry in `wrangler.jsonc` plus updating `og:image` in `index.html` and the README link). Wrangler is logged in on the user's PC. `npm run deploy` only when the user says so.

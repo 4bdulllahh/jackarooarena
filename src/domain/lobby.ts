@@ -84,10 +84,13 @@ export function move(lobby: Lobby, id: string, from: unknown, to: unknown): Lobb
   return { ...lobby, seats, spectators };
 }
 
-/** Leave. Before the start a seat frees up; spectators can always go. The host role passes on. */
-export function leave(lobby: Lobby, id: string): Lobby {
+/**
+ * Leave. Before the start a seat frees up; spectators can always go. A player who quits a started
+ * game (`quit`) gives up their seat too, and a bot takes it. The host role passes on.
+ */
+export function leave(lobby: Lobby, id: string, quit = false): Lobby {
   const spectators = watching(lobby).filter((s) => s.id !== id);
-  const seats = lobby.started ? lobby.seats : lobby.seats.map((s) => (s?.id === id ? null : s));
+  const seats = lobby.started && !quit ? lobby.seats : lobby.seats.map((s) => (s?.id === id ? null : s));
   const stillIn = seats.some((s) => s?.id === id);
   const next = seats.find((s) => s)?.id ?? spectators[0]?.id ?? null;
   const host = lobby.host === id && !stillIn ? next : lobby.host;

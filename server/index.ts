@@ -116,6 +116,15 @@ export class Room extends DurableObject<Env> {
       this.lastTaunt.set(known, now);
       this.tauntAll(seat, msg.id);
       return;
+    } else if (msg.t === 'quit') {
+      // Quitting mid-match: a bot takes the seat so the others can finish.
+      const seat = this.lobby.seats.findIndex((s) => s?.id === known);
+      if (seat < 0 || !this.lobby.started) return;
+      this.lobby = leave(this.lobby, known, true);
+      if (this.match) {
+        this.match.bots[seat] = true;
+        if (actorOf(this.match.game) === seat) this.botAt = Date.now() + thinkMs(random);
+      }
     } else if (msg.t === 'auto') {
       const seat = this.lobby.seats.findIndex((s) => s?.id === known);
       if (!this.match || seat < 0 || typeof msg.on !== 'boolean') return;

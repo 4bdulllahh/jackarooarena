@@ -85,6 +85,14 @@ describe('lobby', () => {
     expect(l.seats[0]).toBeNull();
   });
 
+  test('quitting a started game frees the seat for a bot; dropping out keeps it', () => {
+    const l = ok(start(ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr')), 'a'));
+    expect(leave(l, 'b').seats[1]?.name).toBe('Badr');
+    const q = leave(l, 'a', true);
+    expect(q.seats[0]).toBeNull();
+    expect(q.host).toBe('b');
+  });
+
   test('only the host starts, and no one joins after', () => {
     const l = ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'));
     expect(start(l, 'b')).toEqual({ error: 'Only the host can start the game.' });
