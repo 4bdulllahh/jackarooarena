@@ -99,8 +99,10 @@ let shownDiscard: number | null = null;
 let sizesBefore: number[] = [];
 let turnBefore = 0;
 function throwPlayed(discard: number | null, handSizes: number[], turnNow: number) {
-  if (discard === null) pile.clear();
-  else if (discard !== shownDiscard) {
+  if (discard === null) {
+    if (shownDiscard !== null) sounds.shuffle(); // a new round after a reshuffle
+    pile.clear();
+  } else if (discard !== shownDiscard) {
     const from = handSizes.findIndex((n, s) => n === (sizesBefore[s] ?? 0) - 1);
     pile.throw(discard, players.reach(from >= 0 ? from : turnBefore));
     effects.newMove();
