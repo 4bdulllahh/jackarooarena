@@ -55,6 +55,11 @@ export class Seats {
   hoveredVictim: number | null = null;
   /** How many cards you pick from with a red Q (0 when you are not picking). */
   pickCount = 0;
+  /** Your cards come to the middle of the screen: to burn one (red 10), or as a red Q's victim. */
+  middle: 'burn' | 'victim' | null = null;
+  /** As the victim: the card the attacker is hovering, by its index in your hand. */
+  middleHover: number | null = null;
+  private middleShown = 0;
   /** Your card being dragged: where the pointer is (-1..1 across the screen), and whether it is over the well. */
   drag: { card: Card; x: number; y: number; over: boolean } | null = null;
   private throwStart: THREE.Vector3 | null = null;
@@ -183,6 +188,10 @@ export class Seats {
     const high = -halfH + h / 2 + margin;
     const now = performance.now();
     const hoveredAt = this.own.children.findIndex((m) => m.userData.card === this.hovered);
+    const mid = (this.middleShown = ease(this.middleShown, this.middle ? 1 : 0));
+    const midScale = (PICK_HEIGHT * 2 * halfH) / 0.088;
+    const midGap = Math.min(0.063 * midScale * 1.15, (halfW * 1.6) / Math.max(1, this.own.children.length));
+    const midTarget = this.middle === 'victim' ? this.middleHover : hoveredAt;
     (this.own.children as THREE.Mesh[]).forEach((mesh, i) => {
       const card = mesh.userData.card as Card;
       const up = this.ownUp > 0.5 && (card === this.selected || card === this.hovered) ? 1 : 0;
@@ -228,10 +237,22 @@ export class Seats {
       mesh.position.y += oy;
       mesh.rotation.z += THREE.MathUtils.clamp(lean, -0.5, 0.5);
       if (held) mesh.scale.multiplyScalar(held.over ? 1.18 : 1.08);
+      // In the middle of the screen, big. As a red Q's victim, the card the attacker hovers jumps
+      // up and shakes, teasing you; to burn, the one under your mouse rises.
+      const lift = (mesh.userData.lift = ease((mesh.userData.lift as number) ?? 0, i === midTarget ? 1 : 0));
+      if (mid > 0.001) {
+        const n = this.own.children.length;
+        const lerp = THREE.MathUtils.lerp;
+        mesh.position.x = lerp(mesh.position.x, (i - (n - 1) / 2) * midGap, mid);
+        mesh.position.y = lerp(mesh.position.y, -halfH * 0.05 + lift * halfH * 0.12, mid);
+        mesh.scale.setScalar(lerp(mesh.scale.x, midScale * (1 + lift * 0.1), mid));
+        const shake = this.middle === 'victim' ? Math.sin(now / 45) * 0.06 * lift : 0;
+        mesh.rotation.z = lerp(mesh.rotation.z, shake, mid);
+      }
       const material = mesh.material as THREE.MeshBasicMaterial;
       material.color
-        .setScalar(this.grey ? 0.45 : 1)
-        .lerp(new THREE.Color(1, 0.93, 0.78), Math.max(pop * 0.6, held?.over ? 0.9 : 0));
+        .setScalar(this.grey && !this.middle ? 0.45 : 1)
+        .lerp(new THREE.Color(1, 0.93, 0.78), Math.max(pop * 0.6, held?.over ? 0.9 : 0, lift * mid * 0.8));
     });
     this.updatePick(halfH, halfW);
     // A red Q's victim: their cards stand up off the table; the one under the mouse rises and glows.

@@ -80,7 +80,7 @@ In the browser, localStorage keeps `name` and `id:<CODE>` (the private player id
 used to rejoin). Settings will go there too (M15).
 
 WebSocket messages, client to server: `{t:'join', name, id?}`, `{t:'move', from, to}` (host), `{t:'start'}`. Watchers get the game from seat 0 with an empty hand and no plays.
-Also `{t:'auto', on}` (autoplay on or off for your seat), `{t:'play', play}` (a play copied from the server's `plays` list), `{t:'rematch'}` (host, after a win) and
+Also `{t:'peek', index}` (red Q attacker's hover, relayed only to the victim as `{t:'peek', index}`), `{t:'quit'}`, `{t:'auto', on}` (autoplay on or off for your seat), `{t:'play', play}` (a play copied from the server's `plays` list), `{t:'rematch'}` (host, after a win) and
 `{t:'taunt', id}` (preset id only, one per player per 2 s; broadcast as `{t:'taunt', seat, id}`; bots taunt after half their kills).
 Server to client: `{t:'welcome', id}`, `{t:'lobby', seats, hostSeat, you, started}`, `{t:'error', message}`,
 `{t:'game', ...viewFor(game, seat), bots, deadline, plays, auto}` (`auto`: seats on autoplay) (only your own hand; `plays` = your legal plays now).
@@ -207,7 +207,7 @@ User answers: logo = bold ink comic (lower half of an angry face, teeth crushing
 | P8 | `src/scene/effects.ts`: each move picks dust, whoosh or sparkle (`newMove` on every played card) for trails and landings; kills burst in the victim's colour; amount 0.35/0.7/1 by preset. Yellow is lemon `#ffd60a` with amber swirls and a colour boost; every marble has a dark halo under it | M | done |
 | P9 | CC0 recordings in `public/sounds/` (Kenney Casino Audio, OpenGameArt laugh and crowd; credits in THIRD-PARTY-NOTICES.md), loaded on the first click (`sample()` in sound.ts, falls back to the synth). Kill = thud + clack + a random sting (`STINGS`: laugh, sad trombone in code, crowd, buzzer). Your turn = card fan + soft low chime; reshuffle = shuffle sound. Ogg only (no old Safari) | M | done |
 | P10 | New logo: ink comic lower face, clenched teeth crushing a red marble, steam from the nose (`public/logo.svg`; `favicon.svg` is the same art cropped to the mouth); PNGs and og.png re-rendered; card backs show the favicon in a gold medallion | M | done |
-| P11 | Red Q victim sees own cards in the middle with the burner's live hover; red 10 burn picks from the middle with "Pick a card to burn" | M | |
+| P11 | `Seats.middle` ('burn' / 'victim') moves your own row to the middle of the screen. Red 10: click one there, `#center-note` says "Pick a card to burn". Red Q victim: `{t:'peek', index}` relays the attacker's hover to the victim only; with no peek for 1.5 s (bots, offline) the hover wanders at random. Not seen in a real 2-browser room yet | M | done |
 | P12 | Docs, README, release 0.5.0 | S | |
 
 ## Current state

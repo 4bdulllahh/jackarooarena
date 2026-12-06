@@ -824,6 +824,7 @@ button:disabled {
 }
 
 /* Autoplay stayed on after missed turns: one line over your greyed cards says how to take back control. */
+#center-note,
 #auto-note {
   position: fixed;
   left: 50%;
@@ -845,7 +846,15 @@ button:disabled {
     scale: 1.04;
   }
 }
+/* A red 10 hit you: above your cards in the middle of the screen. */
+#center-note {
+  bottom: auto;
+  top: 22%;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
 @media (prefers-reduced-motion: reduce) {
+  #center-note,
   #auto-note {
     animation: none;
   }

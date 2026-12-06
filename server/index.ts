@@ -117,6 +117,19 @@ export class Room extends DurableObject<Env> {
       this.lastTaunt.set(known, now);
       this.tauntAll(seat, msg.id);
       return;
+    } else if (msg.t === 'peek') {
+      // A red Q attacker's hover, shown live to the victim only. It says which of the victim's own
+      // cards is under the mouse, so nobody learns a hidden card.
+      const seat = this.lobby.seats.findIndex((s) => s?.id === known);
+      const pending = this.match?.game.pending;
+      if (pending?.kind !== 'pick' || pending.by !== seat || typeof msg.index !== 'number') return;
+      const size = this.match!.game.hands[pending.victim]!.length;
+      const index = Number.isInteger(msg.index) && msg.index >= 0 && msg.index < size ? msg.index : -1;
+      const victimId = this.lobby.seats[pending.victim]?.id;
+      for (const ws of this.ctx.getWebSockets())
+        if ((ws.deserializeAttachment() as Attachment | null)?.id === victimId)
+          ws.send(JSON.stringify({ t: 'peek', index }));
+      return;
     } else if (msg.t === 'quit') {
       // Quitting mid-match: a bot takes the seat so the others can finish.
       const seat = this.lobby.seats.findIndex((s) => s?.id === known);

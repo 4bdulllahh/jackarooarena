@@ -48,6 +48,8 @@ export interface TableHooks {
   onNames(names: string[]): void;
   /** Someone threw a taunt. */
   onTaunt(seat: number, id: TauntId): void;
+  /** You are a red Q's victim: the attacker is hovering your card at this index (null: none). */
+  onPeek(index: number | null): void;
   /** Start (or restart) a game against bots on this device. */
   onBots(level: Level): void;
 }
@@ -61,6 +63,7 @@ export function startLobbyUi(
   menu(): void;
   local(view: GameView): void;
   autoplay(on: boolean): void;
+  peek(index: number): void;
 } {
   const codeFromUrl = location.pathname.slice(1).toUpperCase();
   root.innerHTML = `
@@ -179,6 +182,9 @@ export function startLobbyUi(
       } else if (msg.t === 'taunt') {
         const t = msg as unknown as { seat: number; id: unknown };
         if (isTaunt(t.id)) hooks.onTaunt(t.seat, t.id);
+      } else if (msg.t === 'peek') {
+        const index = (msg as unknown as { index: unknown }).index;
+        hooks.onPeek(typeof index === 'number' && index >= 0 ? index : null);
       } else if (msg.t === 'game') {
         renderGame((game = msg));
         hooks.onGame(msg);
@@ -367,6 +373,7 @@ export function startLobbyUi(
     play: (play) => send({ t: 'play', play }),
     taunt: (id) => send({ t: 'taunt', id }),
     autoplay: (on) => send({ t: 'auto', on }),
+    peek: (index) => send({ t: 'peek', index }),
     menu: () => {
       delete $('leave').dataset.sure;
       if (game) renderGame(game);

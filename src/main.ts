@@ -210,6 +210,7 @@ renderer.setAnimationLoop((t) => {
   players.ownDrop = menuShown;
   players.ownUp = cardsUp;
   players.update();
+  peeks(t);
   placePills();
   placeBubbles(t);
   retro.render();
@@ -306,6 +307,32 @@ function burnView(view: GameView) {
   players.raised = victim;
   const picking = pending?.kind === 'pick' && view.plays.some((p) => p.kind === 'pickBurn') && !autoOn;
   players.pickCount = picking ? view.handSizes[victim!]! : 0;
+  // Hit yourself: your cards come to the middle, to burn one or to watch the attacker choose.
+  const burning = pending?.kind === 'mustBurn' && view.plays.some((p) => p.kind === 'burn') && !autoOn;
+  players.middle = watching
+    ? null
+    : burning
+      ? 'burn'
+      : pending?.kind === 'pick' && victim === seat
+        ? 'victim'
+        : null;
+  centerNote.hidden = !burning;
+}
+const centerNote = document.querySelector<HTMLElement>('#center-note')!;
+
+// The red Q attacker's hover goes to the victim, who sees that card jump. When none comes (a bot
+// is picking, or offline), the victim sees the attacker's hand wander over their cards anyway.
+let sendPeek: (index: number) => void = () => {};
+let peekSent: number | null = null;
+let peekAt = 0;
+let wanderAt = 0;
+function peeks(now: number) {
+  const hovered = players.pickCount > 0 ? players.hoveredVictim : null;
+  if (hovered !== peekSent) sendPeek((peekSent = hovered) ?? -1);
+  if (players.middle !== 'victim' || now - peekAt < 1500 || now < wanderAt) return;
+  wanderAt = now + 450 + Math.random() * 700;
+  const n = players.ownCards().length;
+  players.middleHover = Math.random() < 0.2 ? null : Math.floor(Math.random() * n);
 }
 
 // Whose move it is: the spark runs to them; on your move the bottom of the screen glows warm.
@@ -388,11 +415,16 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     showNames();
   },
   onTaunt: showTaunt,
+  onPeek: (index) => {
+    peekAt = performance.now();
+    players.middleHover = index;
+  },
   onBots: (level) => startOffline(level),
 });
 sendPlay = ui.play;
 sendTaunt = ui.taunt;
 sendAuto = ui.autoplay;
+sendPeek = ui.peek;
 showMute();
 
 // Settings in the menu: three volume sliders and the graphics level (applied by reloading).
