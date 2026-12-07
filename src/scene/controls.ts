@@ -9,6 +9,8 @@ import { BASE, HOME, type Player, marblesOf, ownerOf, partnerOf } from '../domai
 import { type Card, rankOf } from '../domain/cards';
 import type { Play } from '../domain/game';
 import { CARD_MS } from '../domain/timing';
+
+const CYCLE_MS = 900;
 import { exitMarble, fiveEntersHome, kingMove, moveMarble } from '../domain/move';
 import { cardHelp } from '../lobby/rules';
 import { BOARD_RADIUS, BOARD_TOP, type Board, PLAYER_COLORS, WELL, holeWorld, route } from './board';
@@ -149,8 +151,8 @@ export class Controls {
     opacity: 0, // only there to be clicked; the white landing ring is what you see
     depthWrite: false,
   });
-  // The path preview: a ring in your colour on every hole the marble passes, a white ring where
-  // it lands, a red X on every marble it would kill.
+  // The path preview: every hole the marble passes filled in your colour, the hole it lands in
+  // filled white, a red X on every marble it would kill.
   private preview = new THREE.Group();
   /** Every move of the hovered card, before you pick it. */
   private cardPreview = new THREE.Group();
@@ -160,8 +162,12 @@ export class Controls {
   sound: (kind: 'hover' | 'select' | 'click') => void = () => {};
   /** When your card left for the middle: the move waits until it gets there. */
   private thrownAt = 0;
-  private pathGeometry = new THREE.RingGeometry(0.021, 0.028, 28).rotateX(-Math.PI / 2);
-  private landGeometry = new THREE.RingGeometry(0.019, 0.03, 28).rotateX(-Math.PI / 2);
+  private pathGeometry = new THREE.CircleGeometry(0.027, 24).rotateX(-Math.PI / 2);
+  private landGeometry = new THREE.CircleGeometry(0.029, 24).rotateX(-Math.PI / 2);
+  /** Ticks every CYCLE_MS: a marble with more than one move (an Ace: 1 or 11) shows them in turn. */
+  private phase = 0;
+  /** The destination under the mouse, if any (it beats the cycling). */
+  private hoverTarget: THREE.Object3D | null = null;
   private pathMaterials = PLAYER_COLORS.map(
     (color) => new THREE.MeshBasicMaterial({ color, depthWrite: false }),
   );
@@ -186,6 +192,11 @@ export class Controls {
     private throwCard: (card: Card) => void,
   ) {
     board.group.add(this.rings, this.preview, this.cardPreview);
+    setInterval(() => {
+      this.phase++;
+      if (this.previewed !== null) this.drawPreview();
+      else if (!this.hoverTarget && this.rings.children.length > 1) this.showPath(this.cycled());
+    }, CYCLE_MS);
     canvas.addEventListener('click', (e) => {
       if (this.dragged)
         this.dragged = false; // the end of a drag is not a click
@@ -339,7 +350,8 @@ export class Controls {
     }
 
     this.shown = undefined;
-    this.showPath(null);
+    this.showPath(this.cycled());
+    this.board.raised = this.marble;
 
     const groups = this.pillGroups();
     this.pills.hidden = groups.size === 0;
@@ -470,7 +482,8 @@ export class Controls {
     this.players.hoveredVictim = victim ?? null;
     if (this.canvas.dataset.cursor !== 'fist')
       this.canvas.dataset.cursor = playable || target || victim !== undefined ? 'hand' : '';
-    this.showPath(this.targetUnder() ?? null);
+    this.hoverTarget = this.targetUnder() ?? null;
+    this.showPath(this.hoverTarget ?? this.cycled());
   }
 
   /** The destination under the mouse: its ring, or a marble sitting on it. */
@@ -487,23 +500,40 @@ export class Controls {
     return hits.find((h) => h.object.userData.plays)?.object ?? (first && onTarget(first));
   }
 
-  /** Before you pick a card: every move it allows, its marbles glowing, paths and landing rings. */
+  /** Before you pick a card: every move it allows, its marbles glowing, paths and landing holes. */
   private previewCard(card: Card | null): void {
     if (card === this.previewed) return;
     this.previewed = card;
     this.cardPreview.clear();
     if (card === null) return this.render();
-    const marbles = new Set<number>();
-    for (const play of this.plays.filter((p) => 'card' in p && p.card === card)) {
+    this.drawPreview();
+  }
+
+  /** The hovered card's moves: one per marble at a time, taking turns when a marble has several. */
+  private drawPreview(): void {
+    this.cardPreview.clear();
+    const byMarble = new Map<number, Map<number, Play>>();
+    for (const play of this.plays.filter((p) => 'card' in p && p.card === this.previewed)) {
       const land = landing(this.marbles, this.me, play);
       if (!land) continue;
-      marbles.add(land.marble);
-      this.drawMove(this.cardPreview, play, land, false);
-      const ring = new THREE.Mesh(this.landGeometry, this.landMaterial);
-      ring.position.copy(holeWorld(land.pos, land.marble)).setY(BOARD_TOP + 0.0015);
-      this.cardPreview.add(ring);
+      const spots = byMarble.get(land.marble) ?? new Map<number, Play>();
+      if (!spots.has(land.pos)) spots.set(land.pos, play);
+      byMarble.set(land.marble, spots);
     }
-    this.board.highlight(marbles);
+    for (const [marble, spots] of byMarble) {
+      const [pos, play] = [...spots][this.phase % spots.size]!;
+      this.drawMove(this.cardPreview, play, { marble, pos }, false);
+      const hole = new THREE.Mesh(this.landGeometry, this.landMaterial);
+      hole.position.copy(holeWorld(pos, marble)).setY(BOARD_TOP + 0.0015);
+      this.cardPreview.add(hole);
+    }
+    this.board.highlight(byMarble.keys());
+  }
+
+  /** With several destinations and none hovered, the one whose turn it is to show. */
+  private cycled(): THREE.Object3D | null {
+    const n = this.rings.children.length;
+    return n > 1 ? this.rings.children[this.phase % n]! : null;
   }
 
   /** One move's path (a ring in your colour on each hole it passes) and red Xs on what it kills. */
@@ -534,7 +564,7 @@ export class Controls {
     }
   }
 
-  /** Show the path to one destination (the hovered one, or the only one), white rings on all of them. */
+  /** Show the path to one destination (the hovered one, or the only one), white holes on all of them. */
   private showPath(ring: THREE.Object3D | null): void {
     const target = ring ?? (this.rings.children.length === 1 ? this.rings.children[0]! : null);
     if (target === this.shown) return;

@@ -109,7 +109,9 @@ function optionsFor(game: Game, player: Player, card: Card): Option[] {
     for (const marble of ownMarbles) add({ kind: 'king', card, marble }, kingMove(marbles, marble));
   if (rank === 5)
     for (let marble = 0; marble < marbles.length; marble++) {
-      if (marbles[marble] === BASE || isInvincible(marbles, marble)) continue;
+      // Another player's marble on its start is safe; your own there is yours to move.
+      if (marbles[marble] === BASE || (isInvincible(marbles, marble) && !ownMarbles.includes(marble)))
+        continue;
       add(
         { kind: 'move', card, marble, steps: 5 },
         moveMarble(marbles, marble, 5, fiveEntersHome(player, marble)),

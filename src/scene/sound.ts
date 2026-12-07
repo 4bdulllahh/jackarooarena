@@ -52,7 +52,7 @@ function start(): void {
 
 /** Every recording in public/sounds, with how many takes it has (name-1.ogg, name-2.ogg ...). */
 const BANK = {
-  'card-throw': 1, // a card played: thrown onto the table
+  'card-throw': 3, // a card played: thrown onto the table
   'card-place': 3, // a card dropping onto the pile
   'card-slide': 3, // a card dealt from the deck into a hand; short and high, a card under your finger
   'card-fan': 1, // fallback for card-throw

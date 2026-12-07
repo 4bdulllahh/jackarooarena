@@ -151,7 +151,8 @@ Status: kickoff done, plan approved. Work continues from handover.md.
 42. **Leaving base:** not allowed while your own marble sits on your start tile.
 43. **4 backward shortcut:** a 4 back past your start lets the marble enter home on a later
     forward move, no full lap needed.
-44. **The 5:** moves any marble on the track except a start-tile (invincible) one, under
+44. **The 5:** moves any marble on the track except another player's marble on its start tile
+    (your own on your own start can move, fixed 2026-12-07), under
     normal move rules. Used to sabotage: push your partner from behind their start into
     their home, push an opponent past their home entrance so they must go around, or move
     an opponent's marble to kill others. The game is more about sabotage than winning.

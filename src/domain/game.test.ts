@@ -85,11 +85,18 @@ describe('cards', () => {
       { kind: 'move', card: FOUR, marble: 0, steps: -4 },
     ]));
 
-  test('5 can move any marble except one on its own start', () => {
+  test("5 can move any marble except another player's on its own start", () => {
     const marbles = legalPlays(game([[FIVE], [], [], []], { 0: 10, 12: 30, 8: 40, 4: 57 }), 0).map(
       (p) => (p as { marble: number }).marble,
     );
     expect(marbles.sort((a, b) => a - b)).toEqual([0, 8, 12]);
+  });
+
+  test('5 moves your own marble off your own start', () => {
+    const marbles = legalPlays(game([[FIVE], [], [], []], { 0: 0 }), 0).map(
+      (p) => (p as { marble: number }).marble,
+    );
+    expect(marbles).toEqual([0]);
   });
 
   test("an opponent's 5 pushes past their home; a partner's 5 pushes in", () => {
