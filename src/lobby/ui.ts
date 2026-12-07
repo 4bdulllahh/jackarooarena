@@ -70,7 +70,7 @@ export function startLobbyUi(
   const codeFromUrl = location.pathname.slice(1).toUpperCase();
   root.innerHTML = `
     <section id="home">
-      <h1><img src="/logo.svg" alt="JackarooArena" width="132" height="132" /></h1>
+      <h1><img src="/logo.jpg" alt="" width="132" height="132" /><span>JackarooArena</span></h1>
       <div class="big" id="big">
         <button type="button" data-go="entry" id="go-play"><strong>Play online</strong><small>Make a room and send the link</small></button>
         <button type="button" data-go="bots" id="go-bots"><strong>Play with bots</strong><small>Easy, medium or hard</small></button>

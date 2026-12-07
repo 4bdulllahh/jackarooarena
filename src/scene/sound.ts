@@ -52,29 +52,22 @@ function start(): void {
 
 /** Every recording in public/sounds, with how many takes it has (name-1.ogg, name-2.ogg ...). */
 const BANK = {
+  'card-throw': 1, // a card played: thrown onto the table
   'card-place': 3, // a card dropping onto the pile
-  'card-slide': 3, // a card dealt from the deck into a hand
-  'card-fan': 1, // your card thrown to the middle
+  'card-slide': 3, // a card dealt from the deck into a hand; short and high, a card under your finger
+  'card-fan': 1, // fallback for card-throw
   'card-shuffle': 1,
   flip: 2, // another player's card flipping face up
-  hover: 3, // the mouse on one of your cards
-  select: 3, // picking a marble
   click: 3, // a choice pill
   'your-turn': 1,
-  step: 3, // a marble tapping through a hole
-  settle: 3, // a marble dropping into its last hole
-  wood: 3,
+  'chip-lay': 3, // a marble tapping through a hole
+  'die-throw': 2, // a marble rolling into its last hole, or away after a kill
+  'chips-collide': 2, // glass on glass
   // A kill mixes one hit and one tail from these at random, so no two sound alike.
   knock: 3,
-  punch: 3,
   smash: 3,
   thud: 2,
-  bell: 2,
-  tin: 2,
-  plate: 2,
-  pluck: 2,
-  bong: 1,
-  chime: 2,
+  wood: 3,
 } as const;
 type Sample = keyof typeof BANK;
 const samples = new Map<string, AudioBuffer>();
@@ -194,17 +187,21 @@ const vary = (x: number, amount = 0.08) => x * (1 + (Math.random() * 2 - 1) * am
 export const sounds = {
   /** A marble tapping into each hole on its way. */
   tick() {
-    if (!sample('step', { volume: 0.3, rate: vary(1.2, 0.1) })) tone(vary(1500), 0.03, 0.08, 'triangle', 0.7);
+    if (!sample('chip-lay', { volume: 0.35, rate: vary(1.35, 0.1) }))
+      tone(vary(1500), 0.03, 0.08, 'triangle', 0.7);
   },
-  /** The marble settling into its final hole: glass into wood. */
+  /** The marble settling into its final hole: it drops in and rolls a little. */
   drop() {
-    sample('wood', { volume: 0.5, rate: vary(1.1, 0.08) });
-    if (!sample('settle', { volume: 0.55, rate: vary(1, 0.06) })) tone(vary(1100), 0.07, 0.35, 'sine', 0.55);
+    tone(vary(240), 0.14, 0.18, 'sine', 0.85); // the board's wooden body
+    if (!sample('die-throw', { volume: 0.55, rate: vary(1.25, 0.08), length: 0.45 }))
+      tone(vary(1100), 0.07, 0.35, 'sine', 0.55);
   },
-  /** A kill: one hit and one tail picked at random, each at a slightly different pitch. */
+  /** A kill: the clack of glass on glass, one heavy hit and one tail picked at random. */
   kill() {
-    const hit = pick(['knock', 'punch', 'smash', 'thud', 'tin', 'plate'] as const);
-    if (!sample(hit, { volume: 0.85, rate: vary(1, 0.12) })) tone(vary(95, 0.04), 0.35, 0.5, 'sine', 0.45);
+    sample('chips-collide', { volume: 0.9, rate: vary(1.5, 0.08) });
+    const hit = pick(['knock', 'smash', 'thud'] as const);
+    if (!sample(hit, { volume: 0.7, rate: vary(1, 0.12), delay: 0.03 }))
+      tone(vary(95, 0.04), 0.35, 0.5, 'sine', 0.45);
     pick(KILL_TAILS)();
   },
   /** A card dealt from the deck into a hand. */
@@ -212,27 +209,27 @@ export const sounds = {
     if (!sample('card-slide', { volume: 0.55, rate: vary(1.05, 0.1), delay }))
       hiss(vary(4200), 1.2, 0.06, 0.3, 1500, delay);
   },
-  /** The mouse moves onto one of your cards. */
+  /** The mouse moves onto one of your cards: a short brush of card. */
   hover() {
-    sample('hover', { volume: 0.25, rate: vary(1, 0.05) });
+    sample('card-slide', { volume: 0.18, rate: vary(1.7, 0.06), length: 0.12 });
   },
-  /** Your card leaves your hand for the middle. */
+  /** A card is played: thrown onto the table. */
   toss() {
-    if (!sample('card-fan', { volume: 0.5, rate: vary(1.35, 0.06), length: 0.35 }))
-      hiss(900, 0.8, 0.2, 0.15, 3000);
+    if (!sample('card-throw', { volume: 0.8, rate: vary(1, 0.04) }))
+      sample('card-fan', { volume: 0.5, rate: vary(1.35, 0.06), length: 0.35 });
   },
   /** Another player's card flips face up before it flies in. */
   flip(delay = 0) {
-    sample('flip', { volume: 0.4, rate: vary(1.2, 0.08), delay });
+    sample('flip', { volume: 0.3, rate: vary(1.2, 0.08), delay });
   },
   /** A thrown card dropping onto the pile. */
   land(delay = 0) {
-    if (!sample('card-place', { volume: 0.9, rate: vary(1, 0.06), delay }))
+    if (!sample('card-place', { volume: 0.6, rate: vary(1, 0.06), delay }))
       hiss(vary(1400), 0.9, 0.09, 0.22, 500, delay);
   },
-  /** Picking a marble to move. */
+  /** Picking a marble to move: a light tap of glass. */
   select() {
-    sample('select', { volume: 0.4, rate: vary(1, 0.05) });
+    sample('chips-collide', { volume: 0.3, rate: vary(1.9, 0.05), length: 0.15 });
   },
   /** A choice pill (Move, Burn ...). */
   click() {
@@ -268,15 +265,12 @@ export const sounds = {
   },
 };
 
-/** The second half of a kill, picked at random: a pop, a whoosh home, a ring, a boing, or silence. */
+/** The second half of a kill, picked at random: the marble rolling away, a whoosh, landing in base, or nothing. */
 const KILL_TAILS: (() => void)[] = [
-  () => tone(vary(900), 0.08, 0.25, 'sine', 0.4, 0.12), // pop
-  () => hiss(500, 0.8, 0.35, 0.14, 2600, 0.1), // whoosh back to base
-  () => sample('bell', { volume: 0.35, rate: vary(1.3, 0.1), delay: 0.1 }),
-  () => sample('pluck', { volume: 0.5, rate: vary(1, 0.15), delay: 0.12 }),
-  () => sample('bong', { volume: 0.4, rate: vary(1, 0.1), delay: 0.1 }),
-  () => sample('chime', { volume: 0.4, rate: vary(1, 0.1), delay: 0.12 }),
-  () => tone(vary(300), 0.25, 0.18, 'sine', 2.2, 0.1), // boing up
+  () => sample('die-throw', { volume: 0.5, rate: vary(1.1, 0.1), delay: 0.15, length: 0.6 }), // rolling away
+  () => hiss(500, 0.8, 0.35, 0.12, 2600, 0.1), // a whoosh back to base
+  () => sample('wood', { volume: 0.5, rate: vary(1, 0.1), delay: 0.35 }), // knocking into its base slot
+  () => sample('chip-lay', { volume: 0.4, rate: vary(1.1, 0.1), delay: 0.4 }), // dropping into its base slot
   () => undefined,
 ];
 

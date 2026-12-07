@@ -290,7 +290,7 @@ export function cardTexture(card: Card | 'back'): THREE.CanvasTexture {
       g.stroke();
       tex.needsUpdate = true;
     };
-    mark.src = '/favicon.svg';
+    mark.src = '/logo-mark.jpg';
   } else {
     const name = cardName(card);
     const rank = name.slice(0, -1);

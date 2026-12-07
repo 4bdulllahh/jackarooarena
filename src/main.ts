@@ -169,6 +169,7 @@ function throwPlayed(discard: number | null, handSizes: number[], turnNow: numbe
     pile.throw(discard, start);
     effects.newMove();
     if (start.faceDown) sounds.flip();
+    sounds.toss();
   }
   shownDiscard = discard;
   sizesBefore = handSizes;
