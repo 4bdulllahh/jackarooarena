@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { Player } from '../src/domain/board';
 import { botPlay } from '../src/domain/bot';
-import { TURN_MS, animationMs, missTurn, thinkMs } from '../src/domain/timing';
+import { TURN_MS, missTurn, tableMs, thinkMs } from '../src/domain/timing';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from '../src/domain/game';
 import { type Lobby, join, leave, lobbyView, move, newLobby, start } from '../src/domain/lobby';
 import { isRoomCode, newRoomCode } from '../src/domain/roomCode';
@@ -228,7 +228,10 @@ export class Room extends DurableObject<Env> {
 
   /** Store the new game state and restart the turn clock once the table has shown the move. */
   private advance(game: Game): void {
-    const shown = animationMs(this.match!.game.marbles, game.marbles);
+    const before = this.match!.game;
+    const held = (g: Game) => g.hands.reduce((n, hand) => n + hand.length, 0);
+    const dealt = game === before || held(game) > held(before) ? game.hands[game.turn]!.length : 0;
+    const shown = tableMs(before.marbles, game.marbles, game.discard.length !== before.discard.length, dealt);
     this.match!.game = game;
     if (game.winner !== null) this.match!.endedAt ??= Date.now();
     this.botAt = Date.now() + shown + thinkMs(random);

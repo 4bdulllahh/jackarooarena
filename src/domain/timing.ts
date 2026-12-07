@@ -7,6 +7,9 @@ export const JUMP_MS = 700; // leaving base, going back to base, swaps
 export const CARD_MS = 760; // a played card swirling to the middle
 export const KILL_MS = 720; // the killer's step onto its victim: slow and heavy so a kill reads
 export const SWAP_MS = 980; // a red J: two marbles float over each other
+export const DEAL_MS = 520; // one dealt card's flight from the deck into a hand
+export const DEAL_GAP_MS = 110; // between one player's cards
+export const DEAL_SEAT_MS = 260; // a pause before the next player's cards
 export const TURN_MS = 15_000; // a human's turn, then autoplay plays it for them
 export const MISSES_FOR_AUTO = 3; // missed turns in a row before autoplay stays on
 
@@ -45,3 +48,18 @@ export function animationMs(before: readonly number[], after: readonly number[])
 
 /** A human-looking pause before a bot plays: about one and a half to four seconds, mostly two or three. */
 export const thinkMs = (random: () => number): number => 1500 + random() * 1000 + random() * random() * 1500;
+
+/** When the `card`th dealt card of the `order`th player (0 = the one who starts) leaves the deck, in ms. */
+export const dealAt = (order: number, card: number, perHand: number): number =>
+  order * (perHand * DEAL_GAP_MS + DEAL_SEAT_MS) + card * DEAL_GAP_MS;
+
+/** A whole deal: everyone's hand, one player at a time. */
+export const dealMs = (perHand: number): number => dealAt(3, perHand - 1, perHand) + DEAL_MS;
+
+/** Time the table needs to show one update: the card flies to the middle, then the marbles move, then any deal. */
+export const tableMs = (
+  before: readonly number[],
+  after: readonly number[],
+  thrown: boolean,
+  dealtPerHand: number,
+): number => (thrown ? CARD_MS : 0) + animationMs(before, after) + (dealtPerHand ? dealMs(dealtPerHand) : 0);

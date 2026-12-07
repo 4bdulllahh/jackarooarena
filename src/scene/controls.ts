@@ -236,7 +236,9 @@ export class Controls {
   }
 
   private play(play: Play): void {
-    if (!this.board.moving) this.send(play);
+    if (this.board.moving) return;
+    this.send(play);
+    this.setState(this.marbles, this.me, []); // nothing more to play until the table shows the next turn
   }
 
   private pickCard(card: Card): void {

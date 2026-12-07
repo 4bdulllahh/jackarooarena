@@ -1,6 +1,18 @@
 import { expect, test } from 'vitest';
 import { BASE, HOME } from './board';
-import { CARD_MS, HOP_MS, JUMP_MS, KILL_MS, SWAP_MS, animationMs, isSwap, missTurn } from './timing';
+import {
+  CARD_MS,
+  HOP_MS,
+  JUMP_MS,
+  KILL_MS,
+  SWAP_MS,
+  animationMs,
+  dealAt,
+  dealMs,
+  isSwap,
+  missTurn,
+  tableMs,
+} from './timing';
 
 const board = (moves: Record<number, number>) => Array.from({ length: 16 }, (_, m) => moves[m] ?? BASE);
 
@@ -33,4 +45,11 @@ test('autoplay plays one missed turn, and stays on after three in a row', () => 
   expect(missTurn(0)).toEqual({ missed: 1, auto: false });
   expect(missTurn(1)).toEqual({ missed: 2, auto: false });
   expect(missTurn(2)).toEqual({ missed: 3, auto: true });
+});
+
+test('a deal goes one player at a time, after the card and the marbles', () => {
+  expect(dealAt(0, 3, 4)).toBeLessThan(dealAt(1, 0, 4)); // the starter gets all four first
+  expect(dealMs(5)).toBeGreaterThan(dealMs(4));
+  expect(tableMs(board({ 0: 5 }), board({ 0: 15 }), true, 4)).toBe(CARD_MS + 10 * HOP_MS + dealMs(4));
+  expect(tableMs(board({}), board({}), false, 0)).toBe(CARD_MS);
 });

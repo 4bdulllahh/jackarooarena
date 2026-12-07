@@ -4,6 +4,7 @@
 // the screen to pick one. Seat s sits at s * 90°.
 import * as THREE from 'three';
 import type { Card } from '../domain/cards';
+import { DEAL_MS, dealAt } from '../domain/timing';
 import { CARD_GEOMETRY, cardMaterial, cardTexture } from './cards';
 import { TABLE_HEIGHT } from './majlis';
 
@@ -23,8 +24,6 @@ export interface SeatsView {
 }
 
 const fract = (n: number) => n - Math.floor(n);
-const DEAL_MS = 520; // one card's flight from the deck into a hand
-const DEAL_GAP_MS = 150; // between cards, so they come one by one
 /** 0..1 with a small overshoot and settle: a card arriving fast and braking into its place. */
 const settle = (t: number) => (t >= 1 ? 1 : 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2);
 /** How far along its deal flight a card is (1 once it has landed, or if it was never dealt). */
@@ -88,10 +87,21 @@ export class Seats {
     this.shown.fill('');
   }
 
-  /** Your cards face up in the row, everyone else's face down at their seat. */
-  setCards(view: SeatsView): void {
+  /**
+   * Your cards face up in the row, everyone else's face down at their seat. New cards are dealt
+   * one player at a time, starting with `first`. Returns when the last one lands (ms, page clock).
+   */
+  setCards(view: SeatsView, first = 0): number {
     const mine = view.hand.join(',');
     const now = performance.now();
+    const perHand = Math.max(...view.handSizes, view.hand.length);
+    const order = (s: number) => (s - first + 4) % 4;
+    let landed = now;
+    const deal = (s: number, i: number) => {
+      const born = now + dealAt(order(s), i, perHand);
+      landed = Math.max(landed, born + DEAL_MS);
+      return born;
+    };
     if (this.me >= 0 && mine !== this.shown[this.me]) {
       // Cards you already held keep their place; new ones fly in from the deck one by one.
       const before = new Map(this.own.children.map((m) => [m.userData.card as Card, m.userData]));
@@ -111,7 +121,7 @@ export class Seats {
         );
         mesh.renderOrder = 10;
         const old = before.get(card);
-        mesh.userData = old ?? { card, pop: 0, born: now + fresh++ * DEAL_GAP_MS, x: null };
+        mesh.userData = old ?? { card, pop: 0, born: deal(this.me, fresh++), x: null };
         this.own.add(mesh);
       });
     }
@@ -127,10 +137,11 @@ export class Seats {
         mesh.scale.setScalar(BACKS_SCALE);
         mesh.position.x = (i - (n - 1) / 2) * BACKS_GAP;
         // A deal adds cards: the new ones fly in after the others, one by one.
-        mesh.userData = { index: i, pop: 0, born: i < had ? 0 : now + (i - had) * DEAL_GAP_MS };
+        mesh.userData = { index: i, pop: 0, born: i < had ? 0 : deal(s, i - had) };
         row.add(mesh);
       }
     });
+    return landed;
   }
 
   /** Your card meshes, for clicking. Each has `userData.card`. */

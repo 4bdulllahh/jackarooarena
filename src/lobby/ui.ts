@@ -62,6 +62,8 @@ export function startLobbyUi(
   taunt(id: TauntId): void;
   menu(): void;
   local(view: GameView): void;
+  /** The turn bar shows this update (called once the table has played it out). */
+  render(view: GameView): void;
   autoplay(on: boolean): void;
   peek(index: number): void;
 } {
@@ -186,7 +188,7 @@ export function startLobbyUi(
         const index = (msg as unknown as { index: unknown }).index;
         hooks.onPeek(typeof index === 'number' && index >= 0 ? index : null);
       } else if (msg.t === 'game') {
-        renderGame((game = msg));
+        game = msg; // the turn bar follows once the table has shown it (render)
         hooks.onGame(msg);
       }
     };
@@ -293,22 +295,23 @@ export function startLobbyUi(
     );
   }
 
+  let shown: GameView | null = null; // what the table shows now (behind `game` while it plays out)
   function renderTurn() {
-    if (!game) return;
-    const last = game.lastDiscard === null ? '' : ` · last card: ${cardName(game.lastDiscard)}`;
+    if (!shown) return;
+    const last = shown.lastDiscard === null ? '' : ` · last card: ${cardName(shown.lastDiscard)}`;
     const bar = $('game');
-    if (game.winner !== null) {
+    if (shown.winner !== null) {
       const you = lobby?.you ?? 0;
-      const won = game.winner === you % 2;
+      const won = shown.winner === you % 2;
       bar.dataset.state = won || you < 0 ? 'won' : 'lost';
       $('turn').textContent =
-        you < 0 ? `Team ${TEAM[game.winner]} wins!` : won ? 'Your team wins!' : 'The other team wins.';
+        you < 0 ? `Team ${TEAM[shown.winner]} wins!` : won ? 'Your team wins!' : 'The other team wins.';
       return;
     }
-    const actor = game.pending?.kind === 'pick' ? game.pending.by! : game.turn;
+    const actor = shown.pending?.kind === 'pick' ? shown.pending.by! : shown.turn;
     bar.dataset.state = actor === lobby?.you ? 'mine' : 'other';
     bar.style.setProperty('--seat', `var(--${COLOR[actor]})`);
-    const left = game.deadline ? Math.max(0, Math.ceil((game.deadline - Date.now()) / 1000)) : null;
+    const left = shown.deadline ? Math.max(0, Math.ceil((shown.deadline - Date.now()) / 1000)) : null;
     $('turn').textContent =
       `${actor === lobby?.you ? 'Your turn' : `${nameOf(actor)} is playing`}${left === null ? '' : ` · ${left}s`}${last}`;
   }
@@ -379,6 +382,7 @@ export function startLobbyUi(
       if (game) renderGame(game);
       show('home');
     },
+    render: (view) => renderGame((shown = view)),
     local: (view) => {
       lobby ??= {
         seats: [{ name: 'You', you: true }, null, null, null],
@@ -388,7 +392,7 @@ export function startLobbyUi(
         you: 0,
         started: true,
       };
-      renderGame((game = view));
+      game = view;
       hooks.onNames([0, 1, 2, 3].map(nameOf));
       hooks.onGame(view);
     },

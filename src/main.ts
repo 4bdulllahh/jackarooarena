@@ -94,11 +94,70 @@ addEventListener('keydown', (e) => {
 
 let wonBefore: 0 | 1 | null = null;
 
+// Game updates play out one at a time and never overlap: the played card flies to the middle,
+// then the marbles move, then any new cards are dealt, and only then is the next player up.
+const views: GameView[] = [];
+let showing: { view: GameView; stage: 'card' | 'marbles' | 'deal'; until: number } | null = null;
+let heldShown = 0;
+/** True while the table is still showing an update (bots and your clock wait for it). */
+const tableBusy = () => showing !== null || views.length > 0;
+function showViews(now: number) {
+  if (!showing) {
+    const view = views.shift();
+    if (!view) return;
+    const held = view.handSizes.reduce((a, b) => a + b, 0);
+    // A deal comes in the same update as the last card of the round: first show the hands empty.
+    if (held > heldShown) players.setCards({ hand: [], handSizes: [0, 0, 0, 0] });
+    else players.setCards(view);
+    showAuto(Boolean(view.auto[seat]));
+    const thrown = throwPlayed(view.lastDiscard, view.handSizes, view.turn);
+    showing = { view, stage: 'card', until: now + (thrown ? CARD_MS : 0) };
+  }
+  const { view } = showing;
+  if (showing.stage === 'card' && now >= showing.until) {
+    board.setPositions(view.marbles);
+    showing.stage = 'marbles';
+  }
+  if (showing.stage === 'marbles' && !board.moving) {
+    showing.until = players.setCards(view, view.turn);
+    heldShown = view.handSizes.reduce((a, b) => a + b, 0);
+    showing.stage = 'deal';
+  }
+  if (showing.stage === 'deal' && now >= showing.until) {
+    showing = null;
+    showTurn(view);
+  }
+}
+
+/** The table has settled: whoever is up now gets the turn. */
+function showTurn(view: GameView) {
+  ui.render(view);
+  const actor = view.winner !== null ? null : view.pending?.kind === 'pick' ? view.pending.by! : view.turn;
+  pills.forEach((el, s) => el.toggleAttribute('data-turn', actor === s));
+  players.thinking = actor;
+  burnView(view);
+  turnEffects(view);
+  controls.setState(view.marbles, seat, autoOn ? [] : view.plays);
+  cardSounds(view.handSizes, view.plays.length > 0);
+  // A new game after a win: the menu closes.
+  if (view.winner === null && wonBefore !== null) setMenu(false);
+  if (view.winner !== null && wonBefore === null) {
+    setTimeout(() => {
+      if (wonBefore === null) return; // a rematch already started
+      setMenu(true); // Rematch and Back to start menu
+      ui.menu();
+    }, 2500);
+    (view.winner === seat % 2 ? sounds.win : sounds.lose)();
+  }
+  wonBefore = view.winner;
+}
+
 /** A newly played card flies from the hand it left (or the last player's) onto the pile. */
 let shownDiscard: number | null = null;
 let sizesBefore: number[] = [];
 let turnBefore = 0;
-function throwPlayed(discard: number | null, handSizes: number[], turnNow: number) {
+function throwPlayed(discard: number | null, handSizes: number[], turnNow: number): boolean {
+  const thrown = discard !== null && discard !== shownDiscard;
   if (discard === null) {
     if (shownDiscard !== null) sounds.shuffle(); // a new round after a reshuffle
     pile.clear();
@@ -111,6 +170,7 @@ function throwPlayed(discard: number | null, handSizes: number[], turnNow: numbe
   shownDiscard = discard;
   sizesBefore = handSizes;
   turnBefore = turnNow;
+  return thrown;
 }
 
 /** Card flicks when cards leave hands or get dealt, and a chime when it becomes your turn. */
@@ -187,6 +247,7 @@ let last = 0;
 renderer.setAnimationLoop((t) => {
   const ease = 1 - Math.exp(-(t - last) / 120); // smooth glide between poses
   last = t;
+  showViews(performance.now());
   eye.lerp(POSES[pose].eye, ease);
   target.lerp(POSES[pose].target, ease);
   const sway = pose === 'seat' ? 1 : 0;
@@ -387,28 +448,9 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     setPose('top');
     document.querySelector<HTMLElement>('#taunt')!.hidden = watching;
     status.hidden = true; // the server note is for the menu
-    board.setPositions(view.marbles);
-    const actor = view.winner !== null ? null : view.pending?.kind === 'pick' ? view.pending.by! : view.turn;
-    pills.forEach((el, s) => el.toggleAttribute('data-turn', actor === s));
-    players.thinking = actor;
-    players.setCards(view);
-    showAuto(Boolean(view.auto[seat]));
-    burnView(view);
-    turnEffects(view);
-    controls.setState(view.marbles, seat, autoOn ? [] : view.plays);
-    cardSounds(view.handSizes, view.plays.length > 0);
-    throwPlayed(view.lastDiscard, view.handSizes, view.turn);
-    // A new game after a win: the menu closes.
-    if (view.winner === null && wonBefore !== null) setMenu(false);
-    if (view.winner !== null && wonBefore === null) {
-      setTimeout(() => {
-        if (wonBefore === null) return; // a rematch already started
-        setMenu(true); // Rematch and Back to start menu
-        ui.menu();
-      }, 2500);
-      (view.winner === seat % 2 ? sounds.win : sounds.lose)();
-    }
-    wonBefore = view.winner;
+    // shortcut: a long backlog (a reconnect, a slow tab) skips to the newest update, losing its throws.
+    if (views.length > 3) views.length = 0;
+    views.push(view);
   },
   onNames: (list) => {
     names = list;
@@ -494,7 +536,7 @@ function startOffline(level: Level, auto = false) {
     }
     const actor = (game.pending?.kind === 'pick' ? game.pending.by : game.turn) as Player;
     let timedOut = false;
-    if (actor === 0 && !auto && !mine && !board.moving) {
+    if (actor === 0 && !auto && !mine && !tableBusy()) {
       if (deadline === null) {
         [deadline, botAt] = [Date.now() + TURN_MS, 0];
         show();
@@ -502,7 +544,7 @@ function startOffline(level: Level, auto = false) {
       if (Date.now() < deadline) return;
       timedOut = true; // missed the turn: autoplay plays it now
     }
-    if ((actor === 0 && !auto && !mine && !timedOut) || board.moving) return; // your move, or the table is still moving
+    if ((actor === 0 && !auto && !mine && !timedOut) || tableBusy()) return; // your move, or the table is still moving
     if (timedOut) {
       const miss = missTurn(missed);
       [missed, mine] = [miss.auto ? 0 : miss.missed, miss.auto];
