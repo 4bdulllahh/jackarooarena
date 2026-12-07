@@ -433,6 +433,14 @@ const controls = new Controls(
   document.querySelector('#choices')!,
   tip,
   (play) => sendPlay(play),
+  (card) => {
+    const from = players.playOut(card);
+    if (!from) return;
+    pile.throw(card, from);
+    shownDiscard = card; // the server's update then shows it as already thrown
+    effects.newMove();
+    sounds.land((CARD_MS / 1000) * 0.9);
+  },
 );
 
 const ui = startLobbyUi(document.querySelector('#lobby')!, {

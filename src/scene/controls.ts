@@ -1,13 +1,14 @@
-// Playing with the mouse in 3D. Hover a card and it pops out of the hand; click it. A card with
-// one possible play is played at once. A card that can do different things (a red 10: Move or
-// Burn) shows those as pills at the bottom centre. Choosing a move turns the camera top-down:
-// the marbles that can go glow, click one, rings show where it can land, click a ring (or the same
-// marble again, when it has one place to go) to play. Hovering a card says what it does.
-// After the move the camera goes back to your seat. Number keys pick a card, Esc cancels.
+// Playing with the mouse in 3D. Hover a card: it pops out of the hand and every move it allows
+// lights up on the board. Click it (or drag it into the well) and it flies to the middle for good,
+// no taking it back. A card with one possible play is played at once. A card that can do
+// different things (a red 10: Move or Burn) shows those as pills at the bottom centre. Then the
+// marbles that can go glow: click one to see its path and where it lands, click it again (or the
+// spot) to move it. Number keys pick a card, Esc closes nothing once a card is thrown.
 import * as THREE from 'three';
 import { BASE, HOME, type Player, marblesOf, ownerOf, partnerOf } from '../domain/board';
 import { type Card, rankOf } from '../domain/cards';
 import type { Play } from '../domain/game';
+import { CARD_MS } from '../domain/timing';
 import { exitMarble, fiveEntersHome, kingMove, moveMarble } from '../domain/move';
 import { cardHelp } from '../lobby/rules';
 import { BOARD_RADIUS, BOARD_TOP, type Board, PLAYER_COLORS, WELL, holeWorld, route } from './board';
@@ -151,6 +152,11 @@ export class Controls {
   // The path preview: a ring in your colour on every hole the marble passes, a white ring where
   // it lands, a red X on every marble it would kill.
   private preview = new THREE.Group();
+  /** Every move of the hovered card, before you pick it. */
+  private cardPreview = new THREE.Group();
+  private previewed: Card | null = null;
+  /** When your card left for the middle: the move waits until it gets there. */
+  private thrownAt = 0;
   private pathGeometry = new THREE.RingGeometry(0.021, 0.028, 28).rotateX(-Math.PI / 2);
   private landGeometry = new THREE.RingGeometry(0.019, 0.03, 28).rotateX(-Math.PI / 2);
   private pathMaterials = PLAYER_COLORS.map(
@@ -173,8 +179,10 @@ export class Controls {
     private pills: HTMLElement,
     private tip: HTMLElement,
     private send: (play: Play) => void,
+    /** Your card is thrown to the middle the moment you pick it. */
+    private throwCard: (card: Card) => void,
   ) {
-    board.group.add(this.rings, this.preview);
+    board.group.add(this.rings, this.preview, this.cardPreview);
     canvas.addEventListener('click', (e) => {
       if (this.dragged)
         this.dragged = false; // the end of a drag is not a click
@@ -208,7 +216,7 @@ export class Controls {
       );
       if (this.picking && n >= 1) this.pick(n - 1);
       else if (n >= 1 && n <= hand.length && !this.board.moving) this.pickCard(hand[n - 1]!);
-      if (e.key === 'Escape') this.reset();
+      if (e.key === 'Escape' && this.card === null) this.reset();
     });
   }
 
@@ -227,6 +235,8 @@ export class Controls {
     this.marble = null;
     this.clicked = null;
     this.players.select(null);
+    this.previewed = null;
+    this.cardPreview.clear();
     this.render();
   }
 
@@ -237,16 +247,21 @@ export class Controls {
 
   private play(play: Play): void {
     if (this.board.moving) return;
-    this.send(play);
+    // The marbles move once the card has reached the middle.
+    const wait = Math.max(0, this.thrownAt + CARD_MS - performance.now());
+    setTimeout(() => this.send(play), wait);
     this.setState(this.marbles, this.me, []); // nothing more to play until the table shows the next turn
   }
 
   private pickCard(card: Card): void {
-    if (this.card === card) return this.reset();
+    if (this.card !== null) return; // already thrown: no taking it back
     const plays = this.plays.filter((p) => 'card' in p && p.card === card);
-    if (plays.length === 1) return this.play(plays[0]!);
+    if (plays.length === 0) return;
     this.card = card;
-    this.players.select(card);
+    this.previewCard(null);
+    this.thrownAt = performance.now();
+    this.throwCard(card);
+    if (plays.length === 1) return this.play(plays[0]!);
     this.open = [];
     if (optionGroups(plays).size === 1) return this.choose(plays);
     this.render();
@@ -436,6 +451,7 @@ export class Controls {
       .some((h) => h.object.userData.plays || this.canPick(h.object.userData.marble));
     const victim = this.picking ? this.victimUnder() : undefined;
     this.players.hover(playable ? card : null);
+    this.previewCard(playable && this.card === null ? card! : null);
     this.tip.hidden = card === undefined || this.players.ownUp < 0.5;
     if (card !== undefined) {
       this.tip.textContent = cardHelp(card);
@@ -463,6 +479,53 @@ export class Controls {
     return hits.find((h) => h.object.userData.plays)?.object ?? (first && onTarget(first));
   }
 
+  /** Before you pick a card: every move it allows, its marbles glowing, paths and landing rings. */
+  private previewCard(card: Card | null): void {
+    if (card === this.previewed) return;
+    this.previewed = card;
+    this.cardPreview.clear();
+    if (card === null) return this.render();
+    const marbles = new Set<number>();
+    for (const play of this.plays.filter((p) => 'card' in p && p.card === card)) {
+      const land = landing(this.marbles, this.me, play);
+      if (!land) continue;
+      marbles.add(land.marble);
+      this.drawMove(this.cardPreview, play, land, false);
+      const ring = new THREE.Mesh(this.landGeometry, this.landMaterial);
+      ring.position.copy(holeWorld(land.pos, land.marble)).setY(BOARD_TOP + 0.0015);
+      this.cardPreview.add(ring);
+    }
+    this.board.highlight(marbles);
+  }
+
+  /** One move's path (a ring in your colour on each hole it passes) and red Xs on what it kills. */
+  private drawMove(
+    group: THREE.Group,
+    play: Play,
+    land: { marble: number; pos: number },
+    secondHalf: boolean,
+  ): void {
+    const lift = (v: THREE.Vector3) => v.setY(BOARD_TOP + 0.0015);
+    // The first half of a 7 only moves the first marble; the rest waits for the second marble.
+    const after =
+      play.kind === 'split' && !secondHalf
+        ? moveMarble(this.marbles, play.a.marble, play.a.steps)
+        : afterPlay(this.marbles, this.me, play);
+    const steps =
+      play.kind === 'swap' ? null : route(this.marbles[land.marble]!, land.pos, ownerOf(land.marble));
+    for (const pos of steps?.slice(0, -1) ?? []) {
+      const step = new THREE.Mesh(this.pathGeometry, this.pathMaterials[this.me]);
+      step.position.copy(lift(holeWorld(pos, land.marble)));
+      group.add(step);
+    }
+    for (const m of killedBy(this.marbles, after)) {
+      const cross = new THREE.Mesh(this.crossGeometry, this.crossMaterial);
+      cross.position.copy(holeWorld(this.marbles[m]!, m)).setY(BOARD_TOP + 0.03);
+      cross.renderOrder = 3;
+      group.add(cross);
+    }
+  }
+
   /** Show the path to one destination (the hovered one, or the only one), white rings on all of them. */
   private showPath(ring: THREE.Object3D | null): void {
     const target = ring ?? (this.rings.children.length === 1 ? this.rings.children[0]! : null);
@@ -477,25 +540,7 @@ export class Controls {
     }
     const play = (target?.userData.plays as Play[] | undefined)?.[0];
     const land = play && this.landingOf(play);
-    if (!play || !land) return;
-    // The first half of a 7 only moves the first marble; the rest waits for the second marble.
-    const after =
-      play.kind === 'split' && !this.secondHalf
-        ? moveMarble(this.marbles, play.a.marble, play.a.steps)
-        : afterPlay(this.marbles, this.me, play);
-    const steps =
-      play.kind === 'swap' ? null : route(this.marbles[land.marble]!, land.pos, ownerOf(land.marble));
-    for (const pos of steps?.slice(0, -1) ?? []) {
-      const step = new THREE.Mesh(this.pathGeometry, this.pathMaterials[this.me]);
-      step.position.copy(lift(holeWorld(pos, land.marble)));
-      this.preview.add(step);
-    }
-    for (const m of killedBy(this.marbles, after)) {
-      const cross = new THREE.Mesh(this.crossGeometry, this.crossMaterial);
-      cross.position.copy(holeWorld(this.marbles[m]!, m)).setY(BOARD_TOP + 0.03);
-      cross.renderOrder = 3;
-      this.preview.add(cross);
-    }
+    if (play && land) this.drawMove(this.preview, play, land, this.secondHalf);
   }
 
   private click(event: MouseEvent): void {

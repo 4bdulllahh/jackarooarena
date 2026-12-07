@@ -185,6 +185,21 @@ export class Seats {
     this.hovered = card;
   }
 
+  /** You threw `card`: it leaves your row now (the pile takes it from where it was). */
+  playOut(card: Card): CardStart | null {
+    const mesh = this.own.children.find((m) => m.userData.card === card);
+    if (!mesh) return null;
+    const start = {
+      pos: mesh.getWorldPosition(new THREE.Vector3()),
+      quat: mesh.getWorldQuaternion(new THREE.Quaternion()),
+      scale: mesh.getWorldScale(new THREE.Vector3()).x,
+      faceDown: false,
+    };
+    this.own.remove(mesh);
+    this.shown[this.me] = this.own.children.map((m) => m.userData.card as Card).join(',');
+    return start;
+  }
+
   /** Where a card played by `seat` leaves from: your card where it sat in your row, else that seat's cards. */
   reach(seat: number, card: Card): CardStart {
     const left = seat === this.me ? this.leftAt.get(card) : undefined;
