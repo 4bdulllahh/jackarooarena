@@ -378,7 +378,13 @@ function burnView(view: GameView) {
         ? 'victim'
         : null;
   centerNote.hidden = !burning;
+  // Your turn: cards with no move go grey. With none at all, any card can be burned.
+  const moves = view.plays.flatMap((p) => (p.kind !== 'burn' && 'card' in p ? [p.card] : []));
+  const onlyBurn = !burning && !autoOn && view.plays.some((p) => p.kind === 'burn') && moves.length === 0;
+  burnNote.hidden = !onlyBurn;
+  players.playable = moves.length && !autoOn ? moves : null;
 }
+const burnNote = document.querySelector<HTMLElement>('#burn-note')!;
 const centerNote = document.querySelector<HTMLElement>('#center-note')!;
 
 // The red Q attacker's hover goes to the victim, who sees that card jump. When none comes (a bot
@@ -437,6 +443,8 @@ const controls = new Controls(
     const from = players.playOut(card);
     if (!from) return;
     pile.throw(card, from);
+    burnNote.hidden = true;
+    players.playable = null;
     shownDiscard = card; // the server's update then shows it as already thrown
     effects.newMove();
     sounds.land((CARD_MS / 1000) * 0.9);

@@ -853,6 +853,21 @@ button:disabled {
   font-size: 1.25rem;
   font-weight: 700;
 }
+/* Nothing playable on your turn: just above your cards, bottom left. */
+#burn-note {
+  position: fixed;
+  left: 1.5rem;
+  bottom: calc(31vh + 0.5rem);
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: var(--sheen), var(--shadow);
+  color: var(--cream);
+  font-weight: 700;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
   #center-note,
   #auto-note {
