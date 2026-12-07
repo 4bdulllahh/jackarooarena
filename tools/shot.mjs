@@ -6,6 +6,7 @@ import { chromium } from 'playwright-core';
 const [url, out, ...steps] = process.argv.slice(2);
 const browser = await chromium.launch({
   channel: 'msedge',
+  ignoreDefaultArgs: ['--hide-scrollbars'], // show them, so they can be checked
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });

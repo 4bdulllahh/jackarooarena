@@ -42,6 +42,34 @@
   --green: #4fb877;
 }
 
+/* One scrollbar everywhere: a slim brass thumb on a dark walnut track. */
+@supports not selector(::-webkit-scrollbar) {
+  /* Firefox; Chrome and Edge would drop the rounded style below if these were set. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--brass-deep) rgb(26 15 8 / 0.6);
+  }
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: rgb(26 15 8 / 0.6);
+}
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(var(--brass), var(--brass-deep)) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brass) padding-box;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+
 /* Elements styled with display: flex still have to disappear when hidden. */
 [hidden] {
   display: none !important;
