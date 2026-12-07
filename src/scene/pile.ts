@@ -8,6 +8,7 @@ import type { Card } from '../domain/cards';
 import { CARD_MS } from '../domain/timing';
 import { BOARD_RADIUS, BOARD_TOP, WELL } from './board';
 import { cardMaterial } from './cards';
+import type { CardStart } from './seats';
 
 const SCALE = 2; // the board is about twice a real one, so its cards are too
 const SHOW_SCALE = 3.9; // the card floating in the middle
@@ -17,8 +18,9 @@ const LEAVE_MS = 900;
 const THICK = 0.00045; // one card's thickness (before scaling)
 const FLOOR = BOARD_TOP - 0.006; // the well's floor
 const SHOW_AT = new THREE.Vector3(0, BOARD_TOP + 0.26, 0);
-const ripple = new THREE.Quaternion();
-const rippleEuler = new THREE.Euler();
+const FLIP_SHARE = 0.4; // of the flight: a face-down card first flips face up where it is
+const flipQ = new THREE.Quaternion();
+const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0)];
 const FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
 
 const cardGeometry = new THREE.BoxGeometry(0.063, 0.088, THICK);
@@ -35,7 +37,9 @@ interface Flight {
   start: number;
   dropAt: number; // when it leaves the middle for the pile (sooner if another card comes)
   dropping: boolean;
-  spin: number; // where its swirl starts, so no two throws look alike
+  /** A face-down card flips face up first, over one of 4 ways (an axis and a direction), or null. */
+  flip: { axis: THREE.Vector3; sign: number } | null;
+  flipped: THREE.Quaternion; // its turn once flipped
 }
 
 export class Pile {
@@ -50,8 +54,8 @@ export class Pile {
     this.group.add(this.stack);
   }
 
-  /** Throw `card` from world position `from` onto the pile. */
-  throw(card: Card, from: THREE.Vector3, now = performance.now()): void {
+  /** Throw `card` from where it was held onto the pile. */
+  throw(card: Card, from: CardStart, now = performance.now()): void {
     for (const f of this.flights) f.dropAt = Math.min(f.dropAt, now); // a card still floating makes room
     const mesh = new THREE.Mesh(cardGeometry, [edge, edge, edge, edge, cardMaterial(card, false), back]);
     const spread = WELL * BOARD_RADIUS * 0.22;
@@ -60,22 +64,27 @@ export class Pile {
       FLOOR + (this.count++ + 0.5) * THICK * SCALE,
       (Math.random() - 0.5) * spread,
     );
-    const fromQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.4, 0, 0));
-    mesh.position.copy(from);
-    mesh.quaternion.copy(fromQ);
-    mesh.scale.setScalar(SCALE);
+    mesh.position.copy(from.pos);
+    mesh.quaternion.copy(from.quat);
+    mesh.scale.setScalar(from.scale);
     this.stack.add(mesh);
+    const flip = from.faceDown
+      ? { axis: AXES[Math.floor(Math.random() * 2)]!, sign: Math.random() < 0.5 ? 1 : -1 }
+      : null;
     this.flights.push({
       mesh,
-      from: from.clone(),
-      fromQ,
-      fromScale: SCALE,
+      from: from.pos.clone(),
+      fromQ: from.quat.clone(),
+      fromScale: from.scale,
       to,
       toQ: new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, (Math.random() - 0.5) * 0.7)),
       start: now,
       dropAt: now + CARD_MS + SHOW_MS,
       dropping: false,
-      spin: Math.random() * Math.PI * 2,
+      flip,
+      flipped: flip
+        ? from.quat.clone().multiply(flipQ.setFromAxisAngle(flip.axis, flip.sign * Math.PI))
+        : from.quat.clone(),
     });
   }
 
@@ -99,26 +108,22 @@ export class Pile {
     this.flights = this.flights.filter((f) => {
       const { mesh } = f;
       if (now < f.dropAt) {
-        // Up to the middle like a magic carpet: it swirls in a shrinking loop, rippling and rolling,
-        // grows and turns to face you, then floats gently.
+        // A face-down card lifts a little and flips face up where it is; then it floats to the
+        // middle, growing and turning to face you (a quarter turn for the players at the sides).
         const fly = Math.min(1, Math.max(0, (now - f.start) / CARD_MS));
-        const e = 1 - (1 - fly) ** 3;
-        const loose = 1 - e; // how much swirl is left
-        const turn = fly * Math.PI * 2.6 + f.spin;
+        const flipT = f.flip ? Math.min(1, fly / FLIP_SHARE) : 1;
+        const go = f.flip ? Math.max(0, (fly - FLIP_SHARE) / (1 - FLIP_SHARE)) : fly;
+        const e = go * go * (3 - 2 * go);
+        const lift = Math.sin(flipT * Math.PI) * 0.06;
         mesh.position.lerpVectors(f.from, SHOW_AT, e);
-        mesh.position.x += Math.cos(turn) * 0.22 * loose;
-        mesh.position.z += Math.sin(turn) * 0.22 * loose;
-        mesh.position.y += Math.sin(fly * Math.PI) * 0.12 + Math.sin((now - f.start) / 380) * 0.008 * e;
-        mesh.quaternion.slerpQuaternions(f.fromQ, this.camQ, e);
-        ripple.setFromEuler(
-          rippleEuler.set(
-            Math.sin(fly * 14) * 0.5 * loose,
-            Math.cos(fly * 11) * 0.4 * loose,
-            turn * loose * 0.6,
-          ),
-        );
-        mesh.quaternion.multiply(ripple);
-        mesh.scale.setScalar(THREE.MathUtils.lerp(SCALE, SHOW_SCALE, e));
+        mesh.position.y += lift + Math.sin(go * Math.PI) * 0.08 + Math.sin((now - f.start) / 380) * 0.008 * e;
+        if (f.flip && flipT < 1) {
+          const k = flipT * flipT * (3 - 2 * flipT);
+          mesh.quaternion
+            .copy(f.fromQ)
+            .multiply(flipQ.setFromAxisAngle(f.flip.axis, f.flip.sign * Math.PI * k));
+        } else mesh.quaternion.slerpQuaternions(f.flipped, this.camQ, e);
+        mesh.scale.setScalar(THREE.MathUtils.lerp(f.fromScale, SHOW_SCALE, e));
         return true;
       }
       if (!f.dropping) {

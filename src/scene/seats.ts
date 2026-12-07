@@ -18,6 +18,15 @@ const FAN_R = 0.26; // the fanned hand's radius, from the point the cards are he
 const FAN_STEP = 0.004; // each fanned card sits this far in front of the last, so none clip
 const normal = new THREE.Vector3();
 
+/** Where and how a played card starts its flight to the middle (world space). */
+export interface CardStart {
+  pos: THREE.Vector3;
+  quat: THREE.Quaternion;
+  scale: number;
+  faceDown: boolean;
+}
+const FACE_DOWN = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, Math.PI));
+
 export interface SeatsView {
   hand: Card[];
   handSizes: number[];
@@ -63,7 +72,8 @@ export class Seats {
   private middleShown = 0;
   /** Your card being dragged: where the pointer is (-1..1 across the screen), and whether it is over the well. */
   drag: { card: Card; x: number; y: number; over: boolean } | null = null;
-  private throwStart: THREE.Vector3 | null = null;
+  /** Your cards that just left the row, where they were (a thrown card starts there). */
+  private leftAt = new Map<Card, CardStart>();
   /** The seat to move: another player lifts their cards into a fanned hand and mulls them over. */
   thinking: number | null = null;
 
@@ -107,6 +117,15 @@ export class Seats {
       const before = new Map(this.own.children.map((m) => [m.userData.card as Card, m.userData]));
       let fresh = 0;
       this.shown[this.me] = mine;
+      this.leftAt.clear();
+      for (const mesh of this.own.children)
+        if (!view.hand.includes(mesh.userData.card as Card))
+          this.leftAt.set(mesh.userData.card as Card, {
+            pos: mesh.getWorldPosition(new THREE.Vector3()),
+            quat: mesh.getWorldQuaternion(new THREE.Quaternion()),
+            scale: mesh.getWorldScale(new THREE.Vector3()).x,
+            faceDown: false,
+          });
       this.own.clear();
       view.hand.forEach((card) => {
         // Unlit and drawn last: always readable, never hidden by the table.
@@ -166,22 +185,15 @@ export class Seats {
     this.hovered = card;
   }
 
-  /** A card you let go of to play: the throw to the pile starts where you dropped it. */
-  thrownFrom(card: Card): void {
-    const mesh = this.own.children.find((m) => m.userData.card === card);
-    this.throwStart = mesh ? mesh.getWorldPosition(new THREE.Vector3()) : null;
-  }
-
-  /** Where a card played by `seat` leaves from, in world space. */
-  reach(seat: number): THREE.Vector3 {
-    if (seat === this.me && this.throwStart) {
-      const from = this.throwStart;
-      this.throwStart = null;
-      return from;
-    }
-    const from = seat === this.me ? this.own : this.backs[seat]!;
-    from.updateWorldMatrix(true, false);
-    return from.getWorldPosition(new THREE.Vector3());
+  /** Where a card played by `seat` leaves from: your card where it sat in your row, else that seat's cards. */
+  reach(seat: number, card: Card): CardStart {
+    const left = seat === this.me ? this.leftAt.get(card) : undefined;
+    if (left) return left;
+    const row = seat === this.me ? this.own : this.backs[seat]!;
+    const quat = row.getWorldQuaternion(new THREE.Quaternion());
+    // Lying face down on the table, the way that seat's cards lie.
+    quat.multiply(FACE_DOWN);
+    return { pos: row.getWorldPosition(new THREE.Vector3()), quat, scale: BACKS_SCALE, faceDown: true };
   }
 
   /** A point at the table's edge in front of `seat` (for placing things on screen). */

@@ -404,7 +404,6 @@ export class Controls {
     const toward = (vx * tx + vy * ty) / (Math.hypot(vx, vy) * Math.hypot(tx, ty) || 1);
     const flick = Math.hypot(vx, vy) > 1.1 && toward > 0.75;
     if (!drag?.over && !flick) return; // short of the well: it slides back into your hand
-    this.players.thrownFrom(grab.card);
     this.pickCard(grab.card);
   }
 
