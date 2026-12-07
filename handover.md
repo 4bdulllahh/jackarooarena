@@ -4,7 +4,7 @@ For the next Claude session. The user starts it with **"continue read the handov
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone (or ask what's next if no plan is open).
 
-**Feedback round 3 (Q1-Q9, plan below) is built and committed locally on top of 0.5.0, not pushed or deployed. The user may come back with fixes, or change the game themselves** (tag `v0.5.0`). At the start of the
+**Feedback round 3 (Q1-Q9, plan below) is pushed and deployed (2026-12-07) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user may come back with fixes, or change the game themselves** (tag `v0.5.0`). At the start of the
 next session, run `git log --oneline v0.5.0..HEAD` and `git diff --stat v0.5.0` (plus `git status` for uncommitted work), read what they changed,
 and update this file to match before building on it. Never undo their changes.
 
@@ -22,7 +22,7 @@ M2-M3 (rules) and M8-M16 (look and feel).
 | --- | --- |
 | Folder | `E:\Github Repos\jackarooarena`, branch `main` |
 | Remote | https://github.com/4bdulllahh/jackarooarena |
-| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.4.0, deployed 2026-12-03) |
+| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.5.0 + feedback round 3, deployed 2026-12-07) |
 | CI | `.github/workflows/ci.yml`: `npm run check` on every push to `main` |
 
 ## Starting a session
@@ -177,7 +177,7 @@ browser and take a screenshot.
 | N8 release 0.4.0 | S | 19% | 20% |
 | P1-P4 (new weekly usage) | S + S + S + M | 0% | 8% |
 | P5-P12 release 0.5.0 | 7 x M + S | 8% | 21% |
-| Round 3 Q1-Q9 (new weekly usage) | 3 x S + 5 x M + S | 3% | ? |
+| Round 3 Q1-Q9 (new weekly usage) | 3 x S + 5 x M + S | 3% | 17% (about 1.5% per milestone; screenshots for the logo and play flow cost the most) |
 
 ## Redesign 2026-12-03 (0.4.0): the plan, finished
 
@@ -238,7 +238,7 @@ User answers: sounds from more Kenney CC0 packs; kills = every simple sound mixe
 
 - **0.5.0 (the lively update, plan above) is pushed, tagged `v0.5.0` and deployed (2026-12-06).** Not tried by hand yet: drag and throw with a real mouse, the red Q peek in a real 2-browser room, a real red 10 burn, quit mid-match online, how the new sounds feel.
 - **Released before:** 0.4.0 (the 2026-12-03 redesign, plan above, notes in `docs/releases/v0.4.0.md`, tag `v0.4.0`) is pushed and deployed at https://jackarooarena.abdullahkamran823.workers.dev (free workers.dev; a custom domain later = a `routes` entry in `wrangler.jsonc` plus updating `og:image` in `index.html` and the README link). Wrangler is logged in on the user's PC. `npm run deploy` only when the user says so.
-- **Next:** the user tries round 3 (`npm run dev`), then push, maybe a 0.6.0 release, deploy (ask first). After that: music, last move log, Chaos mode (roadmap in `docs/roadmap.md`).
+- **Next:** the user tests round 3 on the live site and comes back with fixes (feedback round 4). Then a 0.6.0 release (notes, README, tag), music, last move log, Chaos mode (`docs/roadmap.md`). After that: music, last move log, Chaos mode (roadmap in `docs/roadmap.md`).
 - **How it plays now:** the menu is the centre window over the seated majlis view; the first game update moves the camera to the tilted top view for good and dims the room. Your cards are a row at the bottom left (`seats.ts`), the others' backs lie by their seat, gold-glowing name tags sit on the cushions, the player to move fans their cards, you click or drag/flick cards into the well, played cards swirl into the middle and land on the pile, marbles leave a trail picked per move, kills burst and play a random mocking sting. No heads, hands, phone or light pyramid any more (removed in N2-N5).
 - **Rooms:** name, Make room, Copy link; the link opens Join room. Joining fills the next free seat, else you watch. The host taps a player then a seat (or Watch instead). Watchers get the game from seat 0 with no hand.
 - **The board:** 19 holes per section (blank start ring + 1-18), 76 total, sharp corners on 5, 10, 15 and the ring, home entrance 17 on the arm's axis. Locked by the layout test in `layout.test.ts`. Never change it without the user (braindump item 45).
