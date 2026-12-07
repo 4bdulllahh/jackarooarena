@@ -13,7 +13,9 @@ const PICK_HEIGHT = 0.3; // a red Q pick: the victim's cards in the middle of th
 const BACKS_R = 0.76; // where the other players' cards lie, from the table's centre
 const BACKS_SCALE = 1.65; // bigger than real so they read from the top view
 const BACKS_GAP = 0.072 * BACKS_SCALE;
-const FAN_R = 0.2; // the fanned hand's radius, from the point the cards are held at
+const FAN_R = 0.26; // the fanned hand's radius, from the point the cards are held at
+const FAN_STEP = 0.004; // each fanned card sits this far in front of the last, so none clip
+const normal = new THREE.Vector3();
 
 export interface SeatsView {
   hand: Card[];
@@ -278,13 +280,18 @@ export class Seats {
         // Fanned round a point below the cards, so the bottoms bunch up like a held hand.
         // Standing up means leaning back toward their owner, the printed back facing the table:
         // tilted past flat and turned half round so the card's top still points up.
-        const angle = (i - (n - 1) / 2) * 0.26 * fan + sway;
+        const angle = (i - (n - 1) / 2) * 0.24 * fan + sway;
         const along = (Math.cos(angle) - 1) * FAN_R + mull * 0.03; // along the card's own up
         mesh.rotation.set(-Math.PI / 2 - tilt, 0, Math.PI * Math.min(1, tilt * 4) + angle);
         mesh.position.set(
           (i - (n - 1) / 2) * BACKS_GAP * (1 - fan) + Math.sin(angle) * FAN_R,
           Math.sin(tilt) * along,
           -pop * 0.03 + Math.cos(tilt) * along,
+        );
+        // Stacked like a held hand: each card a hair in front of the one before it.
+        mesh.position.addScaledVector(
+          normal.set(0, 0, 1).applyEuler(mesh.rotation),
+          (i - (n - 1) / 2) * FAN_STEP * fan,
         );
         // Being dealt: flying in from the middle of the table in an arc, then braking into place.
         const t = dealt(mesh, now);
