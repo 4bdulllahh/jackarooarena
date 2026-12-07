@@ -1,5 +1,5 @@
-// The game's sounds: real recordings for cards, marbles and kills (CC0 files in public/sounds,
-// credited in THIRD-PARTY-NOTICES.md), and Web Audio made in code for chimes, taunts and the room.
+// The game's sounds: real recordings for cards, marbles, the interface and kills (CC0 files in
+// public/sounds, credited in THIRD-PARTY-NOTICES.md), each action with its own sound, and Web Audio made in code for chimes, taunts and the room.
 // Browsers only allow audio after a click or key press, so the context starts on the first one.
 
 export type Channel = 'master' | 'effects' | 'taunts';
@@ -39,35 +39,45 @@ function start(): void {
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
   ambience();
-  for (const name of SAMPLES)
-    void fetch(`/sounds/${name}.ogg`)
-      .then((res) => res.arrayBuffer())
-      .then((data) => ctx!.decodeAudioData(data))
-      .then((buffer) => samples.set(name, buffer))
-      .catch((error: unknown) => console.warn(`Sound ${name} did not load`, error)); // that sound stays silent
+  for (const [name, count] of Object.entries(BANK))
+    for (let i = 1; i <= count; i++) {
+      const file = count > 1 ? `${name}-${i}` : name;
+      void fetch(`/sounds/${file}.ogg`)
+        .then((res) => res.arrayBuffer())
+        .then((data) => ctx!.decodeAudioData(data))
+        .then((buffer) => samples.set(file, buffer))
+        .catch((error: unknown) => console.warn(`Sound ${file} did not load`, error)); // that one stays silent
+    }
 }
 
-const SAMPLES = [
-  'card-place-1',
-  'card-place-2',
-  'card-place-3',
-  'card-slide-1',
-  'card-slide-2',
-  'card-slide-3',
-  'card-fan-1',
-  'card-shuffle',
-  'chip-lay-1',
-  'chip-lay-2',
-  'chip-lay-3',
-  'chips-collide-1',
-  'chips-collide-2',
-  'die-throw-1',
-  'die-throw-2',
-  'laugh',
-  'crowd',
-] as const;
-type Sample = (typeof SAMPLES)[number];
-const samples = new Map<Sample, AudioBuffer>();
+/** Every recording in public/sounds, with how many takes it has (name-1.ogg, name-2.ogg ...). */
+const BANK = {
+  'card-place': 3, // a card dropping onto the pile
+  'card-slide': 3, // a card dealt from the deck into a hand
+  'card-fan': 1, // your card thrown to the middle
+  'card-shuffle': 1,
+  flip: 2, // another player's card flipping face up
+  hover: 3, // the mouse on one of your cards
+  select: 3, // picking a marble
+  click: 3, // a choice pill
+  'your-turn': 1,
+  step: 3, // a marble tapping through a hole
+  settle: 3, // a marble dropping into its last hole
+  wood: 3,
+  // A kill mixes one hit and one tail from these at random, so no two sound alike.
+  knock: 3,
+  punch: 3,
+  smash: 3,
+  thud: 2,
+  bell: 2,
+  tin: 2,
+  plate: 2,
+  pluck: 2,
+  bong: 1,
+  chime: 2,
+} as const;
+type Sample = keyof typeof BANK;
+const samples = new Map<string, AudioBuffer>();
 
 /** Play a recording; `rate` above 1 plays it higher and faster. False if it has not loaded. */
 function sample(
@@ -80,7 +90,8 @@ function sample(
     length,
   }: { volume?: number; rate?: number; delay?: number; offset?: number; length?: number } = {},
 ): boolean {
-  const buffer = samples.get(name);
+  const takes = BANK[name];
+  const buffer = samples.get(takes > 1 ? `${name}-${1 + Math.floor(Math.random() * takes)}` : name);
   if (!ctx || !out || !buffer) return false;
   const t = ctx.currentTime + delay;
   const src = ctx.createBufferSource();
@@ -183,61 +194,49 @@ const vary = (x: number, amount = 0.08) => x * (1 + (Math.random() * 2 - 1) * am
 export const sounds = {
   /** A marble tapping into each hole on its way. */
   tick() {
-    if (
-      !sample(pick(['chip-lay-1', 'chip-lay-2', 'chip-lay-3'] as const), {
-        volume: 0.35,
-        rate: vary(1.35, 0.1),
-      })
-    )
-      tone(vary(1500), 0.03, 0.08, 'triangle', 0.7);
+    if (!sample('step', { volume: 0.3, rate: vary(1.2, 0.1) })) tone(vary(1500), 0.03, 0.08, 'triangle', 0.7);
   },
-  /** The marble settling into its final hole: it drops in and rolls a little. */
+  /** The marble settling into its final hole: glass into wood. */
   drop() {
-    tone(vary(240), 0.14, 0.18, 'sine', 0.85); // the board's wooden body
-    if (
-      !sample(pick(['die-throw-1', 'die-throw-2'] as const), {
-        volume: 0.55,
-        rate: vary(1.25, 0.08),
-        length: 0.45,
-      })
-    )
-      tone(vary(1100), 0.07, 0.35, 'sine', 0.55);
+    sample('wood', { volume: 0.5, rate: vary(1.1, 0.08) });
+    if (!sample('settle', { volume: 0.55, rate: vary(1, 0.06) })) tone(vary(1100), 0.07, 0.35, 'sine', 0.55);
   },
-  /** Glass on glass: a marble knocked off the board. */
-  clack() {
-    if (
-      !sample(pick(['chips-collide-1', 'chips-collide-2'] as const), { volume: 0.9, rate: vary(1.5, 0.08) })
-    )
-      tone(vary(2600), 0.06, 0.35, 'triangle', 0.8);
-  },
-  /** A kill: a heavy thud, the clack of the hit, then a random mocking sting for the victim. */
+  /** A kill: one hit and one tail picked at random, each at a slightly different pitch. */
   kill() {
-    tone(vary(95, 0.04), 0.35, 0.5, 'sine', 0.45);
-    this.clack();
-    hiss(600, 0.7, 0.45, 0.14, 2400, 0.08);
-    pick(STINGS)();
+    const hit = pick(['knock', 'punch', 'smash', 'thud', 'tin', 'plate'] as const);
+    if (!sample(hit, { volume: 0.85, rate: vary(1, 0.12) })) tone(vary(95, 0.04), 0.35, 0.5, 'sine', 0.45);
+    pick(KILL_TAILS)();
   },
-  /** A card snapped down or dealt. */
-  flick(delay = 0) {
-    if (
-      !sample(pick(['card-slide-1', 'card-slide-2', 'card-slide-3'] as const), {
-        volume: 0.6,
-        rate: vary(1, 0.1),
-        delay,
-      })
-    )
+  /** A card dealt from the deck into a hand. */
+  deal(delay = 0) {
+    if (!sample('card-slide', { volume: 0.55, rate: vary(1.05, 0.1), delay }))
       hiss(vary(4200), 1.2, 0.06, 0.3, 1500, delay);
   },
-  /** A thrown card slapping down on the pile. */
+  /** The mouse moves onto one of your cards. */
+  hover() {
+    sample('hover', { volume: 0.25, rate: vary(1, 0.05) });
+  },
+  /** Your card leaves your hand for the middle. */
+  toss() {
+    if (!sample('card-fan', { volume: 0.5, rate: vary(1.35, 0.06), length: 0.35 }))
+      hiss(900, 0.8, 0.2, 0.15, 3000);
+  },
+  /** Another player's card flips face up before it flies in. */
+  flip(delay = 0) {
+    sample('flip', { volume: 0.4, rate: vary(1.2, 0.08), delay });
+  },
+  /** A thrown card dropping onto the pile. */
   land(delay = 0) {
-    if (
-      !sample(pick(['card-place-1', 'card-place-2', 'card-place-3'] as const), {
-        volume: 0.9,
-        rate: vary(1, 0.06),
-        delay,
-      })
-    )
+    if (!sample('card-place', { volume: 0.9, rate: vary(1, 0.06), delay }))
       hiss(vary(1400), 0.9, 0.09, 0.22, 500, delay);
+  },
+  /** Picking a marble to move. */
+  select() {
+    sample('select', { volume: 0.4, rate: vary(1, 0.05) });
+  },
+  /** A choice pill (Move, Burn ...). */
+  click() {
+    sample('click', { volume: 0.45 });
   },
   /** The deck gets shuffled for a new round. */
   shuffle() {
@@ -252,11 +251,9 @@ export const sounds = {
     tone(440, 0.6, 0.1, 'sine', 1);
     tone(330, 0.9, 0.1, 'sine', 1, 0.22);
   },
-  /** Your turn: your cards fan up, with a low, soft chime. */
+  /** Your turn: a short, bright confirmation. */
   ping() {
-    sample('card-fan-1', { volume: 0.8 });
-    tone(440, 0.7, 0.05, 'sine', 1, 0.05);
-    tone(660, 0.6, 0.035, 'sine', 1, 0.17);
+    if (!sample('your-turn', { volume: 0.55 })) tone(660, 0.6, 0.035, 'sine', 1, 0.17);
   },
   /** One sound per taunt, on the taunts volume. */
   taunt(id: string) {
@@ -271,48 +268,16 @@ export const sounds = {
   },
 };
 
-/** A sad trombone: four sliding notes down, the last one wobbling. Made in code. */
-function trombone(): void {
-  if (!ctx || !out) return;
-  [392, 370, 349, 330].forEach((f, i) => {
-    const t = ctx!.currentTime + 0.35 + i * 0.32;
-    const last = i === 3;
-    const osc = ctx!.createOscillator();
-    const lfo = ctx!.createOscillator();
-    const depth = ctx!.createGain();
-    const filter = ctx!.createBiquadFilter();
-    const gain = ctx!.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(f * 1.02, t);
-    osc.frequency.linearRampToValueAtTime(f, t + 0.08);
-    lfo.frequency.value = 6;
-    depth.gain.value = last ? 9 : 0;
-    lfo.connect(depth).connect(osc.frequency);
-    filter.type = 'lowpass';
-    filter.frequency.value = 900;
-    const len = last ? 1.1 : 0.3;
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(0.12, t + 0.04);
-    gain.gain.setTargetAtTime(0, t + len - 0.12, 0.06);
-    osc.connect(filter).connect(gain).connect(out!);
-    for (const o of [osc, lfo]) {
-      o.start(t);
-      o.stop(t + len + 0.3);
-    }
-  });
-}
-
-/** The mocking stings a kill picks from at random, so the victim never knows which one is coming. */
-const STINGS: (() => void)[] = [
-  () => sample('laugh', { volume: 0.9, delay: 0.3, offset: Math.random() * 2, length: 2.2 }) || trombone(),
-  trombone,
-  () =>
-    sample('crowd', { volume: 0.8, delay: 0.25, offset: 1 + Math.random() * 6, length: 1.8 }) || trombone(),
-  () => {
-    // A buzzer: wrong answer, buddy.
-    tone(150, 0.5, 0.12, 'square', 0.98, 0.3);
-    tone(156, 0.5, 0.1, 'sawtooth', 0.98, 0.3);
-  },
+/** The second half of a kill, picked at random: a pop, a whoosh home, a ring, a boing, or silence. */
+const KILL_TAILS: (() => void)[] = [
+  () => tone(vary(900), 0.08, 0.25, 'sine', 0.4, 0.12), // pop
+  () => hiss(500, 0.8, 0.35, 0.14, 2600, 0.1), // whoosh back to base
+  () => sample('bell', { volume: 0.35, rate: vary(1.3, 0.1), delay: 0.1 }),
+  () => sample('pluck', { volume: 0.5, rate: vary(1, 0.15), delay: 0.12 }),
+  () => sample('bong', { volume: 0.4, rate: vary(1, 0.1), delay: 0.1 }),
+  () => sample('chime', { volume: 0.4, rate: vary(1, 0.1), delay: 0.12 }),
+  () => tone(vary(300), 0.25, 0.18, 'sine', 2.2, 0.1), // boing up
+  () => undefined,
 ];
 
 function tauntSound(id: string) {

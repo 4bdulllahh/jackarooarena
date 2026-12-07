@@ -49,6 +49,8 @@ export class Pile {
   private leaving: { group: THREE.Group; start: number }[] = [];
   private count = 0;
   private camQ = new THREE.Quaternion();
+  /** A card leaves the middle and drops onto the pile: for its sound. */
+  onDrop: () => void = () => {};
 
   constructor() {
     this.group.add(this.stack);
@@ -129,6 +131,7 @@ export class Pile {
       if (!f.dropping) {
         // Down onto the pile from wherever it is now.
         f.dropping = true;
+        this.onDrop();
         f.from = mesh.position.clone();
         f.fromQ = mesh.quaternion.clone();
         f.fromScale = mesh.scale.x;

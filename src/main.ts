@@ -62,6 +62,8 @@ board.onLand = (m, final) => {
   if (final) sounds.drop();
   else sounds.tick();
 };
+players.onDeal = (ms) => sounds.deal(ms / 1000);
+pile.onDrop = () => sounds.land();
 board.onKill = (m) => {
   effects.kill(marbleAt(m), marbleColors[ownerOf(m)]!);
   sounds.kill();
@@ -138,7 +140,7 @@ function showTurn(view: GameView) {
   burnView(view);
   turnEffects(view);
   controls.setState(view.marbles, seat, autoOn ? [] : view.plays);
-  cardSounds(view.handSizes, view.plays.length > 0);
+  cardSounds(view.plays.length > 0);
   // A new game after a win: the menu closes.
   if (view.winner === null && wonBefore !== null) setMenu(false);
   if (view.winner !== null && wonBefore === null) {
@@ -163,9 +165,10 @@ function throwPlayed(discard: number | null, handSizes: number[], turnNow: numbe
     pile.clear();
   } else if (discard !== shownDiscard) {
     const from = handSizes.findIndex((n, s) => n === (sizesBefore[s] ?? 0) - 1);
-    pile.throw(discard, players.reach(from >= 0 ? from : turnBefore, discard));
+    const start = players.reach(from >= 0 ? from : turnBefore, discard);
+    pile.throw(discard, start);
     effects.newMove();
-    sounds.land((CARD_MS / 1000) * 0.9);
+    if (start.faceDown) sounds.flip();
   }
   shownDiscard = discard;
   sizesBefore = handSizes;
@@ -173,14 +176,9 @@ function throwPlayed(discard: number | null, handSizes: number[], turnNow: numbe
   return thrown;
 }
 
-/** Card flicks when cards leave hands or get dealt, and a chime when it becomes your turn. */
-let cardsHeld = -1;
+/** A chime when it becomes your turn. */
 let wasMyTurn = false;
-function cardSounds(handSizes: number[], myTurn: boolean) {
-  const held = handSizes.reduce((a, b) => a + b, 0);
-  if (cardsHeld >= 0 && held < cardsHeld) sounds.flick();
-  if (cardsHeld >= 0 && held > cardsHeld) for (let i = 0; i < 6; i++) sounds.flick(i * 0.07);
-  cardsHeld = held;
+function cardSounds(myTurn: boolean) {
   if (myTurn && !wasMyTurn) {
     sounds.ping();
     handUp = true; // your turn: the cards come up by themselves
@@ -447,9 +445,11 @@ const controls = new Controls(
     players.playable = null;
     shownDiscard = card; // the server's update then shows it as already thrown
     effects.newMove();
-    sounds.land((CARD_MS / 1000) * 0.9);
+    sounds.toss();
   },
 );
+
+controls.sound = (kind) => sounds[kind]();
 
 const ui = startLobbyUi(document.querySelector('#lobby')!, {
   onSeat: (s) => {

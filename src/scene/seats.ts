@@ -76,6 +76,8 @@ export class Seats {
   drag: { card: Card; x: number; y: number; over: boolean } | null = null;
   /** Your cards that just left the row, where they were (a thrown card starts there). */
   private leftAt = new Map<Card, CardStart>();
+  /** A card is dealt (`ms` from now): for its sound. */
+  onDeal: (ms: number) => void = () => {};
   /** The seat to move: another player lifts their cards into a fanned hand and mulls them over. */
   thinking: number | null = null;
 
@@ -111,6 +113,7 @@ export class Seats {
     let landed = now;
     const deal = (s: number, i: number) => {
       const born = now + dealAt(order(s), i, perHand);
+      this.onDeal(born - now);
       landed = Math.max(landed, born + DEAL_MS);
       return born;
     };

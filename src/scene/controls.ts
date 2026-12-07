@@ -155,6 +155,9 @@ export class Controls {
   /** Every move of the hovered card, before you pick it. */
   private cardPreview = new THREE.Group();
   private previewed: Card | null = null;
+  private hoveredCard: Card | null = null;
+  /** Plays a sound for a hover, a marble pick or a pill (set by main.ts). */
+  sound: (kind: 'hover' | 'select' | 'click') => void = () => {};
   /** When your card left for the middle: the move waits until it gets there. */
   private thrownAt = 0;
   private pathGeometry = new THREE.RingGeometry(0.021, 0.028, 28).rotateX(-Math.PI / 2);
@@ -344,7 +347,10 @@ export class Controls {
       ...[...groups].map(([label, plays]) => {
         const button = document.createElement('button');
         button.textContent = label;
-        button.onclick = () => this.choose(plays);
+        button.onclick = () => {
+          this.sound('click');
+          this.choose(plays);
+        };
         return button;
       }),
     );
@@ -450,6 +456,8 @@ export class Controls {
       .intersectObjects([...this.rings.children, ...this.board.marbleMeshes()], false)
       .some((h) => h.object.userData.plays || this.canPick(h.object.userData.marble));
     const victim = this.picking ? this.victimUnder() : undefined;
+    if (playable && this.hoveredCard !== card) this.sound('hover');
+    this.hoveredCard = playable ? card! : null;
     this.players.hover(playable ? card : null);
     this.previewCard(playable && this.card === null ? card! : null);
     this.tip.hidden = card === undefined || this.players.ownUp < 0.5;
@@ -576,6 +584,7 @@ export class Controls {
     if (marble !== undefined && marble === this.clicked && marble === this.marble && only?.length === 1)
       return this.play(only[0]!);
     if (this.canPick(marble)) {
+      this.sound('select');
       this.marble = this.clicked = marble!;
       this.render();
     }
