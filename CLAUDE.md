@@ -30,7 +30,7 @@ where the work stopped. The full idea and every confirmed rule: [docs/braindump.
 - `src/domain/` is pure game logic: no three.js, no DOM, no Worker APIs. The server and the client both import it, and it is fully tested.
 - The server holds all hidden state (deck, hands). Never send a player another player's cards, and validate every move on the server.
 - Only $0 Cloudflare features: SQLite-backed Durable Objects, no paid add-ons.
-- Assets are made in code (procedural textures, models, SVG). No downloaded art. Audio may be free CC0 (public domain) files, credited in THIRD-PARTY-NOTICES.md (user's call, 2026-12-06).
+- Assets are made in code (procedural textures, models). No downloaded art. The logo is the user's own drawing (`public/logo.jpg`, from Krita). Audio may be free recordings the user approves (CC0, or the Pixabay card throw), credited in THIRD-PARTY-NOTICES.md (user's calls, 2026-12-06 and 2026-12-07).
 - Custom cursors are wanted here (`public/cursors/`), overriding the global "no custom cursor" rule.
 - Keep it light for weak PCs: 60 fps on the Low preset (`src/scene/quality.ts`), `powerPreference: 'high-performance'` on the renderer.
 - House rules are exact (docs/braindump.md items 7-13 and 36-49). Don't "fix" them to standard Jackaroo.

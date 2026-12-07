@@ -1,4 +1,4 @@
-<p align="center"><img src="public/icon-512.png" alt="JackarooArena icon: clenched teeth crushing a red marble" width="110" /></p>
+<p align="center"><img src="public/icon-512.png" alt="JackarooArena icon: a bearded grimace crushing a red marble in its teeth" width="110" /></p>
 
 <h1 align="center">JackarooArena</h1>
 
@@ -38,14 +38,14 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 - **A 3D majlis.** Low table, Sadu cushions, lanterns, a brass chandelier, a dallah coffee set and incense. The menu floats over it.
 - **A view from above.** The match plays on a top view tilted toward you, with the room dimmed around the board.
 - **A board like the real one.** A blank start ring, then 1 to 18, turning on 5, 10 and 15, with the home entrance on 17.
-- **Cards you can throw.** Grab a card and drag or flick it into the well, or just click it. Cards are dealt into your hand one by one and swirl into the middle when played.
+- **Cards you can throw.** Grab a card and drag or flick it into the well, or just click it. Cards are dealt one player at a time, and other players' cards flip face up before they fly to the middle.
 - **Your cards in a row.** They peek from the bottom left and rise when you reach for them. Everyone else's lie face down at their seat, and the player to move picks theirs up and thinks.
-- **See where you'll land.** Pick a card to see the path in your colour and a red X on every marble you'd kill.
-- **Kills you feel.** The killing step lands slow and heavy, bursts into sparks and plays a random mocking sting for the victim.
+- **See where you'll land.** Hover a card to see every move it allows: the path filled in your colour, where you'd land and a red X on every marble you'd kill. An Ace shows its 1 and 11 in turn. Cards you can't play turn grey.
+- **Kills you feel.** The killing step lands slow and heavy, bursts into sparks and clacks with a sound mixed at random, so no two kills sound alike.
 - **Marbles with personality.** Each move leaves its own trail: dust, a glowing whoosh or sparkles.
 - **Red cards up close.** A red Q's victim watches the attacker's hand hover their cards; a red 10 brings your cards to the middle to burn one.
 - **Name tags** on every cushion, glowing gold on whoever's turn it is.
-- **Real sounds.** Cards, chips and marbles on wood, recorded (public domain).
+- **Real sounds.** Cards thrown on the table, marbles on wood, a sound for every action, all recorded.
 - **Match stats.** The end screen names the MVP, most kills, most burned, longest move and how long the match took.
 - **Taunts.** Six quick taunts with sounds and speech bubbles (T).
 - **Settings.** Master, game sound and taunt volume, and Low, Medium or High graphics.
@@ -89,6 +89,6 @@ npm run deploy     # build and deploy to Cloudflare
 ```
 
 Vite + three.js + TypeScript, with a Cloudflare Worker and one Durable Object per room.
-Every model, texture and sound is made in code. See [handover.md](handover.md) for the full picture.
+Every model and texture is made in code; the logo is hand-drawn and the sounds are free recordings (see THIRD-PARTY-NOTICES.md). See [handover.md](handover.md) for the full picture.
 
 © Abdullah. All rights reserved. Made by [Abdullah](https://abdullahexe.online).
