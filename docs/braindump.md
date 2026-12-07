@@ -72,8 +72,19 @@ Status: kickoff done, plan approved. Work continues from handover.md.
     row at the bottom left of the screen, half below the edge, rising on hover. Other players
     show face-down card backs by their seat and a name pill at their table edge (taunt bubbles
     pop from it). Played cards fly to the middle of the board for everyone to see (no light pyramid).
+    Round 3 (2026-12-07): your card leaves from your hand; another player's card flips face up
+    first (one of 4 random ways), then floats in, turning a quarter turn from the sides. Nothing
+    overlaps: the card, then the marble, then any deal (one player at a time, all their cards,
+    starting with the player who opens the round), then the next turn. Hover a card to see every
+    move it allows; clicking it throws it at once (no taking it back), then pick the marble:
+    one click shows its path, a second click (or the spot) moves it. Unplayable cards go grey;
+    with nothing playable, "No valid cards, pick one to burn" shows above your cards.
 20. **Sound is a core feature:** satisfying, "brain itch" sounds that make people come back,
     especially marbles dropping into grooves, clacks, card flicks. Made in code, mute toggle.
+    Since 0.5.0 free CC0 recordings are allowed (Kenney). Round 3: every action has its own sound
+    (deal, hover, throw, flip, land on the pile, marble step and settle, marble pick, pills,
+    your turn). Kills are simple, like the Jackaroo mobile app: a random hit plus a random tail,
+    never the old laugh, trombone, crowd or buzzer (too cliche).
 21. **Performance:** procedural textures and models in code, light bundle, runs on weak PCs.
 
 ## Menu
@@ -109,6 +120,11 @@ Status: kickoff done, plan approved. Work continues from handover.md.
 28. Two versions: full square scene (title screen, Steam capsule, share image) and a small
     icon cropped to the screaming mouth + marble (favicon, app icon).
 29. Claude makes it in code (SVG), then web-asset-generator makes the icon sizes.
+53. **Logo since round 3 (2026-12-07):** replaces items 24 to 28. Simple, cartoonish,
+    Invincible-comic style with flat colours: the lower half of a furious face, thick black
+    drooping moustache, clenched pale blue-white teeth (like the grimace reference the user
+    gave), a red marble cracking between the canines and molars on the viewer's right. The
+    favicon (also on the card backs) is the same art cropped to the mouth.
 
 ## Online
 

@@ -4,7 +4,7 @@ For the next Claude session. The user starts it with **"continue read the handov
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone (or ask what's next if no plan is open).
 
-**The user is testing 0.5.0 and may come back with fixes, or change the game themselves** (tag `v0.5.0`). At the start of the
+**Feedback round 3 (Q1-Q9, plan below) is built and committed locally on top of 0.5.0, not pushed or deployed. The user may come back with fixes, or change the game themselves** (tag `v0.5.0`). At the start of the
 next session, run `git log --oneline v0.5.0..HEAD` and `git diff --stat v0.5.0` (plus `git status` for uncommitted work), read what they changed,
 and update this file to match before building on it. Never undo their changes.
 
@@ -54,12 +54,13 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 | `src/scene/seats.ts` | `Seats`: your cards in a straight row in camera space at the bottom left (`ROW_HEIGHT` share of the screen, half hidden at `ownUp` 0, fully up at 1; the row breathes, the hovered card grows, leans and nudges its neighbours; new cards are dealt one by one from the middle with an overshoot `settle`), the others' face-down backs on the table rim by their seat (`BACKS_R`, `BACKS_SCALE` 1.65); `thinking` fans the backs of the player to move; `raised` lifts a red Q victim's backs (printed side toward the table); for the red Q player `pickCount` floats the victim's cards big into the middle of the screen (`victimCards`, `hoveredVictim`); `middle` ('burn' / 'victim') brings your own row to the middle, `middleHover` lifts and shakes the attacker's hovered card; `drag` makes a card follow the pointer, `thrownFrom` starts its throw where you let go; `reach(seat)`, `seatPoint(seat)` |
 | Name pills (main.ts) | `.seat` pills in style.css, one per seat, placed each frame on the middle of that seat's cushion (`CUSHION_R`, `CUSHION_TOP` from majlis.ts); `data-turn` turns the player to move gold and glowing; taunt bubbles sit over the speaker's pill (`pillAt`). Hidden in the menu |
 | `src/scene/cards.ts` | Card art in code: `cardTexture`, `cardMaterial`, `CARD_GEOMETRY` (63 x 88 real deck proportions). The back is a Sadu weave with `/favicon.svg` drawn in a gold medallion once it loads |
-| `src/domain/timing.ts` | Move animation lengths (`HOP_MS`, `JUMP_MS`, `CARD_MS`), `animationMs(before, after)` and bot `thinkMs`: used by the board, the server (bots and the turn clock wait for the table) and offline play |
-| `src/scene/pile.ts` | Played cards swirl (a shrinking loop with a ripple, random start per throw) from the player's row (or their card backs) to float big in the middle facing each camera, then drop onto a real stack in the card well; the stack squares up and sinks on reshuffle. `main.ts` `throwPlayed` picks the thrower from hand sizes |
-| `src/scene/controls.ts` | Playing in 3D: hover a card to pop it, click it (one-option cards play at once), a card with different kinds of play shows pills (Move / Burn ...) in `#choices`, movable marbles glow, click a marble, glowing discs mark destinations; click a disc, or the same marble again when it has one destination (a 7 then asks for the second marble). Hovering a card shows `#tip`. Drag a playable card (`grab`, `release`): let go within 1.15x the well's screen radius or flick faster than 1.1 px/ms toward it to play, else it slides back; a drag never counts as a click. Sets `canvas.dataset.cursor` (hand / fist). Nothing works while `board.moving`. `landing`, `optionGroups` are tested |
-| `src/scene/sound.ts` | CC0 recordings (`public/sounds/`) plus Web Audio made in code: `tick`, `drop`, `clack`, `flick`, `land` (card on the pile), `ping`, `win`, `lose`, `whoosh`, taunts; room ambience (quiet air hum and incense crackle on the effects bus). Master, effects and taunts volumes, `muted` |
+| `src/domain/timing.ts` | Move animation lengths (`HOP_MS`, `JUMP_MS`, `CARD_MS`), `animationMs(before, after)` (marbles), the deal (`DEAL_MS`, `DEAL_GAP_MS`, `DEAL_SEAT_MS`, `dealAt(order, card, perHand)`, `dealMs`), `tableMs` (card + marbles + deal: the server waits this long before bots play or the 15 s clock starts) and bot `thinkMs` |
+| Update queue (main.ts) | `views` / `showViews`: each game update plays out in stages and never overlaps: your own hand first (empty if a deal is coming), the thrown card (`CARD_MS`), then `board.setPositions`, then `players.setCards(view, view.turn)` deals one player at a time, then `showTurn` (pills, thinking fan, spark, controls, turn bar via `ui.render`, burn note, greyed cards). `tableBusy()` holds offline bots. More than 3 waiting updates are dropped (shortcut) |
+| `src/scene/pile.ts` | `throw(card, CardStart)`: your card flies from where it sat in your row; others' cards start face down on the table by their seat, flip face up over one of 4 random ways (`FLIP_SHARE` of the flight), then float to the middle turning to face the camera (a quarter turn from the sides), then drop onto a real stack in the card well (`onDrop` hook for the sound); the stack squares up and sinks on reshuffle. `main.ts` `throwPlayed` picks the thrower from hand sizes; your own card is thrown on click by the `Controls` `throwCard` hook (`Seats.playOut`) |
+| `src/scene/controls.ts` | Playing in 3D: hover a playable card to pop it and preview every move it allows (`previewCard`: glowing marbles, paths, landing rings, kill Xs); click it and it is thrown at once (`throwCard`, no taking it back, Esc does nothing then; the play is sent once the card reaches the middle). One-option cards play at once, a card with different kinds of play shows pills (Move / Burn ...) in `#choices`, movable marbles glow, click a marble to see its path and destinations; click a disc, or the same marble again when it has one destination (a 7 then asks for the second marble). `sound` hook: hover, select, click. Hovering a card shows `#tip`. Drag a playable card (`grab`, `release`): let go within 1.15x the well's screen radius or flick faster than 1.1 px/ms toward it to play, else it slides back; a drag never counts as a click. Sets `canvas.dataset.cursor` (hand / fist). Nothing works while `board.moving`. `landing`, `optionGroups` are tested |
+| `src/scene/sound.ts` | CC0 recordings (`public/sounds/`, listed with their take counts in `BANK`: `name-1.ogg` ...) plus Web Audio made in code. One sound per action: `deal` (per dealt card, from `Seats.onDeal`), `hover`, `toss` (your card thrown), `flip` (others' card), `land` (card drops on the pile, `Pile.onDrop`), `tick` / `drop` (marble step / settle), `select`, `click`, `ping` (your turn), `kill` (one of 6 hits + one of 8 tails at random), `shuffle`, `win`, `lose`, `whoosh`, taunts; room ambience. Master, effects and taunts volumes, `muted` |
 | `src/domain/taunts.ts` | The 6 preset taunts (`TAUNTS`, `isTaunt`, `tauntLabel`) and `killed(before, after)` used for bot gloating |
-| `tools/shot.mjs` | Browser check: `node tools/shot.mjs <url> <out-dir> wait:<ms> key:<Key> click:<x>,<y> move:<x>,<y> shot:<name> text:<selector>` (x and y are fractions of the 1280x720 window) drives the installed Edge (playwright-core) and reports page errors |
+| `tools/shot.mjs` | Browser check (scrollbars shown): `node tools/shot.mjs <url> <out-dir> wait:<ms> key:<Key> click:<x>,<y> move:<x>,<y> shot:<name> text:<selector>` (x and y are fractions of the 1280x720 window) drives the installed Edge (playwright-core) and reports page errors |
 | `src/scene/textures.ts` | Procedural canvas textures (plaster, wood, carpet, Sadu weave, frieze, brass), small and nearest-filtered |
 | `src/scene/retro.ts` | Render pipeline (three's EffectComposer): full-res render with MSAA, ACES tone mapping, gentle bloom on Medium/High (threshold 2.5: only flames and lamps). The CRT pass was removed in R2 |
 | `src/scene/quality.ts` | Graphics presets Low/Medium/High (`PRESETS`: pixel ratio cap, shadow map size, bloom, MSAA). `getQuality()` reads localStorage `graphics`; `?q=low` overrides for testing |
@@ -68,13 +69,13 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 | `src/lobby/rules.ts` | How to play as one scrolling list (`RULES`: title + text) and `cardHelp(card)`, the line shown when you hover a card (tested) |
 | `src/scene/effects.ts` | `Effects`: one sprite pool for marble trails and landings (style picked per move by `newMove`: dust, whoosh, sparkle) and kill bursts; main.ts feeds it from `board.onLand`, `board.onKill` and a per-frame trail check. Amount by preset (0.35 / 0.7 / 1) |
 | `public/cursors/` | Cursor SVGs: wooden `arrow`, open `hand`, `fist`; set in style.css |
-| `public/sounds/` | CC0 recordings (Kenney Casino Audio, OpenGameArt laugh and crowd), credited in `THIRD-PARTY-NOTICES.md` |
+| `public/sounds/` | CC0 recordings (Kenney Casino Audio, Interface Sounds, Impact Sounds), credited in `THIRD-PARTY-NOTICES.md` |
 | `src/scene/spark.ts` | `TurnSpark`: a brass light runs round the rim to whoever moves next and blooms there (bigger for you); `#glow` warms the bottom of the screen on your move |
 | `src/lobby/ui.ts` | Menu and lobby as the centre window (`#lobby`, styled in style.css; main.ts `setMenu` shows/hides it, Esc in a game toggles it as a pause menu) (a tablet-sized smoked-glass window: big Play online / Play with bots, small How to play / Settings; screens `home`, `entry`, `bots`, `settings`, `rules`, `room`; rows marked `data-row`), networking (join, create, seats, start, auto-reconnect), turn bar states (`#game[data-state]`: mine, other, won, lost) and rematch. `local(view)` feeds offline games through the same path |
 | `src/debug/board2d.ts` | 2D board drawing and `describePlay`, shared by the debug page and the temporary online table |
 | `wrangler.jsonc` | Worker config: static assets, SPA fallback for room links, `ROOMS` Durable Object binding |
 | `docs/reference/` | Board layout, groove look, logo meme references |
-| `public/` | `logo.svg` (ink comic: the lower half of an angry face, teeth crushing a marble, name below), `favicon.svg` (the same art cropped to the mouth, also on card backs), `cursors/`, PNGs and `og.png` share image made by `node tools/assets.mjs` (renders the SVGs in Edge) |
+| `public/` | `logo.svg` (flat-colour Invincible-style comic: the lower half of a furious face, black moustache, clenched blue-white teeth, a red marble cracking in the side teeth on the right, name below), `favicon.svg` (the same art cropped to the mouth, also on card backs), `cursors/`, PNGs and `og.png` share image made by `node tools/assets.mjs` (renders the SVGs in Edge) |
 
 ## Data and storage
 
@@ -176,6 +177,7 @@ browser and take a screenshot.
 | N8 release 0.4.0 | S | 19% | 20% |
 | P1-P4 (new weekly usage) | S + S + S + M | 0% | 8% |
 | P5-P12 release 0.5.0 | 7 x M + S | 8% | 21% |
+| Round 3 Q1-Q9 (new weekly usage) | 3 x S + 5 x M + S | 3% | ? |
 
 ## Redesign 2026-12-03 (0.4.0): the plan, finished
 
@@ -214,11 +216,29 @@ User answers: logo = bold ink comic (lower half of an angry face, teeth crushing
 | P11 | `Seats.middle` ('burn' / 'victim') moves your own row to the middle of the screen. Red 10: click one there, `#center-note` says "Pick a card to burn". Red Q victim: `{t:'peek', index}` relays the attacker's hover to the victim only; with no peek for 1.5 s (bots, offline) the hover wanders at random. Not seen in a real 2-browser room yet | M | done |
 | P12 | Docs, README, release 0.5.0 (tag `v0.5.0`, notes in `docs/releases/v0.5.0.md`) | S | done (push and deploy waiting for the user's OK) |
 
+## Feedback round 3 (2026-12-07): approved plan, built
+
+User answers: sounds from more Kenney CC0 packs; kills = every simple sound mixed at random so each kill feels different; logo in flat comic colours; keep going without stopping.
+
+| # | What | Size | Status |
+| --- | --- | --- | --- |
+| Q1 | Thinking fan: each fanned back a hair in front of the last (`FAN_STEP`), lower pivot, no clipping | S | done |
+| Q2 | Update queue: card, then marbles, then the deal (one player at a time from the opener), then the turn; server waits `tableMs`; turn bar follows the table | M | done |
+| Q3 | Throws: yours from your hand; others flip face up (4 random ways) then float in, quarter turn from the sides | M | done |
+| Q4 | Hover a card to preview all its moves; click throws it at once; one click on a marble shows its path, a second moves it | M | done |
+| Q5 | Unplayable cards grey (`Seats.playable`); `#burn-note` "No valid cards, pick one to burn" above your cards | S | done |
+| Q6 | Kenney Interface + Impact packs, one sound per action, random kill mix; stings, chips, dice, laugh, crowd removed | M | done |
+| Q7 | Slim brass scrollbar everywhere (style.css top) | S | done |
+| Q8 | New logo, favicon, PNGs, og.png (`node tools/assets.mjs`) | M | done |
+| Q9 | Docs | S | done |
+
 ## Current state
+
+- **Round 3 not checked by hand yet:** how the new sounds feel together, the deal pace (`DEAL_GAP_MS` 110, `DEAL_SEAT_MS` 260), the hover preview with many marbles out, a 7 split with the new flow, a real online room with the update queue (a slow tab drops to the newest update after 3 waiting). Known gap: if your 15 s run out after you threw a card but before you picked a marble, autoplay plays its own choice and the thrown card stays on the pile as an extra.
 
 - **0.5.0 (the lively update, plan above) is pushed, tagged `v0.5.0` and deployed (2026-12-06).** Not tried by hand yet: drag and throw with a real mouse, the red Q peek in a real 2-browser room, a real red 10 burn, quit mid-match online, how the new sounds feel.
 - **Released before:** 0.4.0 (the 2026-12-03 redesign, plan above, notes in `docs/releases/v0.4.0.md`, tag `v0.4.0`) is pushed and deployed at https://jackarooarena.abdullahkamran823.workers.dev (free workers.dev; a custom domain later = a `routes` entry in `wrangler.jsonc` plus updating `og:image` in `index.html` and the README link). Wrangler is logged in on the user's PC. `npm run deploy` only when the user says so.
-- **Next:** the user is testing 0.5.0 and will come back with fixes (feedback round 3). After that: music, last move log, Chaos mode (roadmap in `docs/roadmap.md`).
+- **Next:** the user tries round 3 (`npm run dev`), then push, maybe a 0.6.0 release, deploy (ask first). After that: music, last move log, Chaos mode (roadmap in `docs/roadmap.md`).
 - **How it plays now:** the menu is the centre window over the seated majlis view; the first game update moves the camera to the tilted top view for good and dims the room. Your cards are a row at the bottom left (`seats.ts`), the others' backs lie by their seat, gold-glowing name tags sit on the cushions, the player to move fans their cards, you click or drag/flick cards into the well, played cards swirl into the middle and land on the pile, marbles leave a trail picked per move, kills burst and play a random mocking sting. No heads, hands, phone or light pyramid any more (removed in N2-N5).
 - **Rooms:** name, Make room, Copy link; the link opens Join room. Joining fills the next free seat, else you watch. The host taps a player then a seat (or Watch instead). Watchers get the game from seat 0 with no hand.
 - **The board:** 19 holes per section (blank start ring + 1-18), 76 total, sharp corners on 5, 10, 15 and the ring, home entrance 17 on the arm's axis. Locked by the layout test in `layout.test.ts`. Never change it without the user (braindump item 45).
