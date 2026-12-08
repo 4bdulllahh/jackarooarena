@@ -140,7 +140,10 @@ export function startLobbyUi(
     <h2>Customise</h2>
     <p class="row"><span>Marble trail</span><button type="button" id="trail" title="How your marbles look when they move. Everyone sees it.">Surprise me</button></p>
     ${['Marble colours', 'Card style', 'Table style']
-      .map((name) => `<p class="row locked"><span>${name}</span><em>Coming soon</em></p>`)
+      .map(
+        (name) =>
+          `<p class="row locked"><span>${name}</span><em><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z"/></svg>Coming soon</em></p>`,
+      )
       .join('')}`;
   root.after(customise);
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;

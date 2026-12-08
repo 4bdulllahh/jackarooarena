@@ -1029,29 +1029,10 @@ button:disabled {
   font-style: normal;
   font-size: 0.85rem;
 }
-#customise .locked em::before {
-  content: '';
-  width: 0.7rem;
-  height: 0.8rem;
-  background: currentColor;
-  clip-path: polygon(
-    15% 45%,
-    15% 25%,
-    30% 5%,
-    70% 5%,
-    85% 25%,
-    85% 45%,
-    72% 45%,
-    72% 28%,
-    64% 18%,
-    36% 18%,
-    28% 28%,
-    28% 45%,
-    100% 45%,
-    100% 100%,
-    0 100%,
-    0 45%
-  );
+#customise .locked svg {
+  width: 0.75rem;
+  height: 0.85rem;
+  fill: currentColor;
 }
 /* Narrow screens: no room beside the window, so it sits under it. */
 @media (max-width: 1100px) {
