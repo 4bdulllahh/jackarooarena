@@ -8,13 +8,13 @@ A loud, chill 4-player Jackaroo party game in the browser. Make a room, send the
 sabotage your friends' marbles around the board, 2 against 2. No account and no
 download: bots fill empty seats, and the server keeps every hand hidden so nobody can cheat.
 
-**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.5.0 · **Plays in:** any modern desktop browser
+**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.6.0 · **Plays in:** any modern desktop browser
 
 [![Check](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml/badge.svg)](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml)
-![Version 0.5.0](https://img.shields.io/badge/version-0.5.0-d9a441.svg)
+![Version 0.6.0](https://img.shields.io/badge/version-0.6.0-d9a441.svg)
 ![Platform: web](https://img.shields.io/badge/platform-web-5d8fe6.svg)
 
-<p align="center"><img src="docs/screenshots/table.jpg" alt="The board from above in the 3D majlis, gold name tag on the player to move, a fanned hand and your cards at the bottom left" width="860" /></p>
+<p align="center"><img src="docs/screenshots/table.jpg" alt="The + board from above in the 3D majlis, the move log open under the turn bar, gold name tag on the player to move and your cards at the bottom left" width="860" /></p>
 
 > The players in the screenshots are bots, and the names are made up.
 
@@ -37,18 +37,21 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 
 - **A 3D majlis.** Low table, Sadu cushions, lanterns, a brass chandelier, a dallah coffee set and incense. The menu floats over it.
 - **A view from above.** The match plays on a top view tilted toward you, with the room dimmed around the board.
-- **A board like the real one.** A blank start ring, then 1 to 18, turning on 5, 10 and 15, with the home entrance on 17.
+- **A board like the real one, turned into a +.** A blank start ring, then 1 to 18, turning on 5, 10 and 15, with the home entrance on 17. Your home lane points straight at you and your base sits in the corner by your start.
 - **Cards you can throw.** Grab a card and drag or flick it into the well, or just click it. Cards are dealt one player at a time, and other players' cards flip face up before they fly to the middle.
 - **Your cards in a row.** They peek from the bottom left and rise when you reach for them. Everyone else's lie face down at their seat, and the player to move picks theirs up and thinks.
-- **See where you'll land.** Hover a card to see every move it allows: the path filled in your colour, where you'd land and a red X on every marble you'd kill. An Ace shows its 1 and 11 in turn. Cards you can't play turn grey.
+- **See where you'll land.** Hover a card to see every move it allows: the path glowing down inside the holes in your colour, where you'd land and a red X on every marble you'd kill. An Ace shows its 1 and 11 in turn. Cards you can't play turn grey.
+- **7 splits you can see.** Pick the first marble and its spot and it floats; pick the second and it floats too; then both move together. Esc takes the first one back.
+- **Move log.** Hover the turn bar to scroll through every play of the match, kills in red.
 - **Kills you feel.** The killing step lands slow and heavy, bursts into sparks and clacks with a sound mixed at random, so no two kills sound alike.
-- **Marbles with personality.** Each move leaves its own trail: dust, a glowing whoosh or sparkles.
+- **Marbles with personality.** Trails and landings in each marble's own colour, mixed from ten looks every move (each colour has its own: red embers, blue ripples, yellow sparks, green leaves), or pick your own look in Settings and everyone sees it. Kills and marbles reaching home get a shockwave and a little screen shake.
+- **A real deck.** The K, Q and J are each their own person: a bearded king with a sword, a queen with a rose, a young jack with a feathered cap.
 - **Red cards up close.** A red Q's victim watches the attacker's hand hover their cards; a red 10 brings your cards to the middle to burn one.
 - **Name tags** on every cushion, glowing gold on whoever's turn it is.
 - **Real sounds.** Cards thrown on the table, marbles on wood, a sound for every action, all recorded.
 - **Match stats.** The end screen names the MVP, most kills, most burned, longest move and how long the match took.
 - **Taunts.** Six quick taunts with sounds and speech bubbles (T).
-- **Settings.** Master, game sound and taunt volume, and Low, Medium or High graphics.
+- **Settings.** Master, game sound and taunt volume, Low, Medium or High graphics, and your marble trail.
 
 | The menu | Your room |
 | --- | --- |
@@ -59,15 +62,15 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 | Key or action | What it does |
 | --- | --- |
 | Click a card, then a marble | Play it (options like Move or Burn show as pills) |
-| 1 to 5 | Pick a card |
+| 1 to 5 | Pick a card, then a marble |
+| Enter | Move the picked marble to the spot on show |
 | T | Taunts |
-| Esc | Cancel a choice, or open the menu |
+| Esc | Take back the first marble of a 7, or open the menu |
 
 ## What's next
 
-- **Feedback round 3:** what our friends find playing 0.5.0.
+- **Feedback round 5:** what our friends find playing 0.6.0.
 - **Music:** a calm background track to go with the room.
-- **Last move log:** a short feed of who did what, so you know who to blame.
 - **Chaos mode:** power-up cards and jokers in a dark, stormy room.
 - **More player counts and boards:** 1v1, 3v3 and 4v4, and other board shapes.
 - **Steam version:** a desktop app with achievements.
@@ -76,7 +79,7 @@ The full list is in the [roadmap](docs/roadmap.md).
 
 ## Privacy
 
-No accounts and no tracking. Your name, sound and graphics settings stay in your browser.
+No accounts and no tracking. Your name, sound, graphics and trail settings stay in your browser.
 A game lives on the server only while its room is in use, and empty rooms are deleted after an hour.
 
 ## For developers

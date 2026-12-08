@@ -4,7 +4,7 @@ For the next Claude session. The user starts it with **"continue read the handov
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone (or ask what's next if no plan is open).
 
-**Feedback round 4 is being built (plan below, R1-R15).** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
+**Feedback round 4 (R1-R15, plan below) is built and released as 0.6.0 locally (tag `v0.6.0`); push and deploy wait for the user's OK. Next: the user plays it and comes back with round 5, then Chaos mode.** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
 next session, run `git log --oneline 603a396..HEAD` and `git diff --stat 603a396` (plus `git status` for uncommitted work), read what they changed,
 and update this file to match before building on it. Never undo their changes.
 
@@ -237,7 +237,7 @@ User answers: board B (+ board, base in the corner by your start); 7 = click A a
 | R12 | Kills: shockwave ring + burst + camera shake (`Effects.shake`, applied in main.ts); first landing in home: ring + star fountain (`effects.home`, `celebrated` set in main.ts). Particles die before headless Edge shows them: not seen moving yet | S | done |
 | R13 | `throwPlayed(view)` in main.ts finds the played card in the move log when the deck ran out (it flies in, then `clearPile` sinks the pile after `CARD_MS` + 700 ms); `ownThrown` + `Pile.take` pull your card back when autoplay played another; number keys pick a marble once a card is thrown, Enter moves it (`movable`, `pickMarble`, `chooseSpot` in controls.ts). Top pill vs turn bar: no overlap at 1280 px, left as is | M | done |
 | R14 | Tested: 400 bot games (171,538 plays, all levels) kept rules, card count, log and hand privacy; largest view 48 KB late in a game (the log). Browser: the 7 flow driven step by step (A floats, A+B float, undo, one split sent), 90 s bot game with no page errors. Fix: a 7 always stops for marble B, even when only one can take the rest | M | done |
-| R15 | Docs and release 0.6.0 (ask before push/deploy) | S | |
+| R15 | Release 0.6.0: version bump, `docs/releases/v0.6.0.md`, README (features, controls, hero screenshot), roadmap (ideas list from round 4 added). Tag `v0.6.0`; push and deploy wait for the user | S | done |
 
 ## Feedback round 3 (2026-12-07): approved plan, built
 
