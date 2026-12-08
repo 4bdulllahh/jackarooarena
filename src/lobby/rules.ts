@@ -32,7 +32,7 @@ export const RULES: [title: string, text: string][] = [
   ],
   [
     'Red cards',
-    "Red 10: the next player burns a card. Red J: swap with any marble. Red Q: pick one of the next player's cards to burn.",
+    "Red 10: move 10, or make the next player burn a card. Red J: swap with any marble. Red Q: pick one of the next player's cards to burn.",
   ],
   [
     'Going home',
@@ -49,7 +49,7 @@ export function cardHelp(card: Card): string {
   if (rank === 4) return 'Move back 4';
   if (rank === 5) return "Move any marble 5, even an opponent's";
   if (rank === 7) return 'Move 7, or split it between two marbles';
-  if (rank === 10) return red ? 'The next player must burn a card' : 'Move 10';
+  if (rank === 10) return red ? 'Move 10, or make the next player burn a card' : 'Move 10';
   if (rank === 11) return red ? 'Swap one of your marbles with any other marble' : 'Move 11';
   if (rank === 12) return red ? "Pick one of the next player's cards to burn" : 'Move 12';
   return `Move ${rank}`;

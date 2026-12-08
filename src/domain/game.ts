@@ -85,7 +85,8 @@ const fixedSteps = (card: Card): number[] => {
   const rank = rankOf(card);
   if (rank === 1) return [1, 11];
   if (rank === 4) return [-4];
-  if (rank === 10 || rank === 11 || rank === 12) return isRed(card) ? [] : [rank === 10 ? 10 : rank];
+  if (rank === 10) return [10]; // a red 10 can also make the next player burn instead (user, round 5)
+  if (rank === 11 || rank === 12) return isRed(card) ? [] : [rank];
   if (rank === 5 || rank === 13) return [];
   return [rank];
 };

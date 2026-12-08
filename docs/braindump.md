@@ -38,7 +38,7 @@ Status: kickoff done, plan approved. Work continues from handover.md.
     - **4:** move backward 4 only.
     - **5:** move your marble or any marble on the table 5 (if the move is valid).
     - **7:** move 7, or split between 2 marbles (6+1, 5+2, 4+3).
-    - **10 black:** move 10. **10 red:** makes a player burn a card of their choice.
+    - **10 black:** move 10. **10 red:** move 10, or make the next player burn a card of their choice (both since 2026-12-08).
     - **J black:** move 11. **J red:** swap your marble with any marble on the table (if valid).
     - **Q black:** move 12. **Q red:** the next player shows their cards face down, the Q player
       picks one, and it is burned.
@@ -144,7 +144,7 @@ Status: kickoff done, plan approved. Work continues from handover.md.
     jump, land on, kill or swap it, K included. If it is in the K's path, the K can't be played.
 38. Start-tile marbles let players block others behind them on purpose.
 39. A card can only be played when its move is legal; otherwise play another card.
-40. **Red 10:** the next player burns a card of their choice.
+40. **Red 10:** move 10, or the next player burns a card of their choice (your pick; move added 2026-12-08).
 41. **Red J:** swap with any marble on the track (opponent's or partner's), not marbles in
     home, in base, or on their owner's start tile.
 

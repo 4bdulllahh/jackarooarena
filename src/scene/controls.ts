@@ -146,7 +146,7 @@ const LABEL: Record<Play['kind'], string> = {
   king: 'Move',
   split: 'Move',
   swap: 'Swap',
-  burnNext: 'Burn',
+  burnNext: 'Next player burns',
   pickNext: 'Pick a card',
   burn: 'Burn',
   burnAll: 'Burn all',

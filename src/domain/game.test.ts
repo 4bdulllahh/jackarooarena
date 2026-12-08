@@ -129,12 +129,14 @@ describe('cards', () => {
     expect(after?.marbles[8]).toBe(45);
   });
 
-  test('black 10/J/Q move 10/11/12, red ones do not move', () => {
+  test('black 10/J/Q move 10/11/12, red J does not move, red 10 moves 10 or makes the next player burn', () => {
     const g = game([[TEN_BLACK, J_BLACK, TEN_RED, J_RED], [TWO], [], []], { 0: 5 });
     const steps = legalPlays(g, 0)
       .filter((p) => p.kind === 'move')
       .map((p) => (p as { steps: number }).steps);
-    expect(steps.sort((a, b) => a - b)).toEqual([10, 11]);
+    expect(steps.sort((a, b) => a - b)).toEqual([10, 10, 11]);
+    const red = legalPlays(g, 0).filter((p) => 'card' in p && p.card === TEN_RED);
+    expect(red.map((p) => p.kind).sort()).toEqual(['burnNext', 'move']);
   });
 
   test('red J swaps with an opponent or partner marble on the track', () => {
