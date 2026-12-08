@@ -4,7 +4,7 @@ For the next Claude session. The user starts it with **"continue read the handov
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone (or ask what's next if no plan is open).
 
-**Feedback round 4 (R1-R15, plan below) is built and released as 0.6.0 locally (tag `v0.6.0`); push and deploy wait for the user's OK. Next: the user plays it and comes back with round 5, then Chaos mode.** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
+**Feedback round 4 (R1-R15, plan below) is released as 0.6.0: pushed, tagged `v0.6.0` and deployed (2026-12-08). Next round (user's pick): music, host room settings (turn timer, bot level), partner signals + replay last move; then Chaos mode. Start it with the usual workflow (play back, questions, plan).** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
 next session, run `git log --oneline 603a396..HEAD` and `git diff --stat 603a396` (plus `git status` for uncommitted work), read what they changed,
 and update this file to match before building on it. Never undo their changes.
 
@@ -22,7 +22,7 @@ M2-M3 (rules) and M8-M16 (look and feel).
 | --- | --- |
 | Folder | `E:\Github Repos\jackarooarena`, branch `main` |
 | Remote | https://github.com/4bdulllahh/jackarooarena |
-| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.5.0 + feedback round 3, deployed 2026-12-07) |
+| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.6.0, deployed 2026-12-08) |
 | CI | `.github/workflows/ci.yml`: `npm run check` on every push to `main` |
 
 ## Starting a session
@@ -179,6 +179,7 @@ browser and take a screenshot.
 | P5-P12 release 0.5.0 | 7 x M + S | 8% | 21% |
 | Round 3 Q1-Q9 (new weekly usage) | 3 x S + 5 x M + S | 3% | 17% (about 1.5% per milestone; screenshots for the logo and play flow cost the most) |
 | Round 3 follow-ups: user's logo, sounds, highlights, Ace, 5 | 2 x M | 17% | ? |
+| Round 4 R1-R15, release 0.6.0 (new weekly usage) | 6 x S + 9 x M | 3% | ? |
 
 ## Redesign 2026-12-03 (0.4.0): the plan, finished
 
