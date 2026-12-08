@@ -27,5 +27,5 @@ test('quick chat: every line has a unique id, plain punctuation, and only Team l
   const team = CHAT.find((g) => g.id === 'team')!
     .lines.map((l) => l.label)
     .join(' ');
-  expect(team).not.toMatch(/(A|K|Q|J|[2-9]|10|card|seven|ace|king|queen|jack)/i);
+  expect(team).not.toMatch(/\b(A|K|Q|J|[2-9]|10|card|seven|ace|king|queen|jack)\b/i);
 });

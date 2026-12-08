@@ -42,7 +42,7 @@ test('a card offers one pill per kind of play (a red 10: Move and Burn)', () => 
     { kind: 'move', card: ten, marble: 1, steps: 10 },
     { kind: 'burnNext', card: ten },
   ]);
-  expect([...groups.keys()]).toEqual(['Move', 'Burn']);
+  expect([...groups.keys()]).toEqual(['Move', 'Next player burns']);
   expect(groups.get('Move')).toHaveLength(2);
 });
 

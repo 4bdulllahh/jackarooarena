@@ -180,7 +180,7 @@ browser and take a screenshot.
 | P5-P12 release 0.5.0 | 7 x M + S | 8% | 21% |
 | Round 3 Q1-Q9 (new weekly usage) | 3 x S + 5 x M + S | 3% | 17% (about 1.5% per milestone; screenshots for the logo and play flow cost the most) |
 | Round 3 follow-ups: user's logo, sounds, highlights, Ace, 5 | 2 x M | 17% | ? |
-| Round 5 S1-S13, release 0.7.0, README screenshots | 6 x S + 7 x M | 20% | ? |
+| Round 5 S1-S13, release 0.7.0, README screenshots | 6 x S + 7 x M | 20% | 35% (about 1.1% per milestone) |
 | Round 4 R1-R15, release 0.6.0 (new weekly usage) | 6 x S + 9 x M | 3% | 20% (about 1.1% per milestone; browser checks and screenshots cost the most) |
 
 ## Redesign 2026-12-03 (0.4.0): the plan, finished
