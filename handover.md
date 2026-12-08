@@ -229,7 +229,7 @@ User answers: throw sound = soft paper snap + wood tap; wheel = right-click open
 | S3 | Red 10 can now move 10 too (rule change: `fixedSteps` in game.ts, braindump 40-41, rules text, test); pills Move / Next player burns | S | done |
 | S4 | 7 split: after A's spot, every marble that can take the rest floats with its path and landing (`hints` group in controls.ts) until you pick one | M | done |
 | S5 | Contrast: honey holes (`#b98c58` to `#4b2f17`), `PLAYER_COLORS` deeper (yellow `#ffc21a` gold), darker halo rim (`blobTexture`) | S | done |
-| S6 | Background tab: the game goes on, audio muted | M | |
+| S6 | Background tab: main.ts `frame(t, draw)`; a 250 ms timer runs it without drawing while `document.hidden`; sound.ts `level()` is 0 while hidden. Not tried in a real hidden tab | M | done |
 | S7 | Your cards rise and drop on hover of the cards | S | |
 | S8 | Choice pills redesign | S | |
 | S9 | Pause menu: sound, volume, graphics, How to play, Copy link; top right only the turn pill | M | |

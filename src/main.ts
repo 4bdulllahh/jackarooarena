@@ -277,7 +277,13 @@ const look = new THREE.Vector3();
 let cardsUp = 0;
 let handUp = false;
 let last = 0;
-renderer.setAnimationLoop((t) => {
+renderer.setAnimationLoop((t) => frame(t, true));
+// A hidden tab gets no animation frames: keep the table playing out (bots, the update queue, the
+// marbles) on a timer instead, without drawing. Browsers slow this timer down, never stop it.
+setInterval(() => {
+  if (document.hidden) frame(performance.now(), false);
+}, 250);
+function frame(t: number, draw: boolean) {
   const ease = 1 - Math.exp(-(t - last) / 120); // smooth glide between poses
   last = t;
   showViews(performance.now());
@@ -314,9 +320,10 @@ renderer.setAnimationLoop((t) => {
   peeks(t);
   placePills();
   placeBubbles(t);
+  if (!draw) return;
   retro.render();
   fps?.(t);
-});
+}
 
 const status = document.querySelector<HTMLElement>('#status')!;
 fetch('/api/health')

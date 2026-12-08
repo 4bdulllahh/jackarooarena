@@ -21,7 +21,11 @@ let buses: Record<'effects' | 'taunts', GainNode> | null = null;
 let out: GainNode | null = null; // where the next sound plays: the effects or the taunts bus
 let noise: AudioBuffer | null = null;
 let muted = localStorage.getItem('muted') === '1';
-const level = () => (muted ? 0 : 0.8 * volumes.master);
+const level = () => (muted || document.hidden ? 0 : 0.8 * volumes.master);
+// A hidden tab goes quiet while the game carries on; it comes back at the same volume.
+document.addEventListener('visibilitychange', () => {
+  if (master && ctx) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.02);
+});
 
 function start(): void {
   if (ctx) return;
