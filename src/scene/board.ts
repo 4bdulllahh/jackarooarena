@@ -17,7 +17,7 @@ import {
 import { HOP_MS, JUMP_MS, KILL_MS, SWAP_MS, isSwap } from '../domain/timing';
 
 const FLASH_MS = 500; // the white flash on a killed marble
-import { baseHole, holeAt, homeHole, trackDir, trackHole } from './layout';
+import { BOARD_TURN, baseHole, holeAt, homeHole, trackDir, trackHole } from './layout';
 import { TABLE_HEIGHT } from './majlis';
 
 export const BOARD_RADIUS = 0.7;
@@ -121,7 +121,7 @@ function boardTexture(height = false): THREE.CanvasTexture {
     const [dx, dz] = trackDir(t);
     g.save();
     g.translate(px(x + dz * 0.056), px(z - dx * 0.056));
-    g.rotate((Math.floor(t / SECTION) * Math.PI) / 2);
+    g.rotate((Math.floor(t / SECTION) * Math.PI) / 2 + BOARD_TURN);
     g.fillStyle = engraved;
     if (t % SECTION) g.fillText(String(t % SECTION), 0, 0); // the start ring is blank
     g.restore();

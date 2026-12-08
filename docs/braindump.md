@@ -160,7 +160,9 @@ Status: kickoff done, plan approved. Work continues from handover.md.
     ring (no number), then 1-5 in a line along the arm, 45° corner on 5, 5-10 straight, 45°
     corner on 10, 10-15 straight, 90° corner on 15, then 15, 16, 17, 18 and the next ring in a
     line across the arm tip, 90° corner on the ring. Reference photos: `docs/reference/rework/`.
-    Each player has a 4-hole base and a 4-hole home lane. Layout reference:
+    Each player has a 4-hole base and a 4-hole home lane. Since 2026-12-08 (user's call) the
+    board is turned 45° into a +: your arm and home lane point straight at you, and your base
+    sits in the open corner by your start ring (bottom left for you). Layout reference:
     `docs/reference/board-layout.png` (drawn as a circle in the game).
 46. **Home entrance:** tile 17 is the entrance to your home lane. Any marble standing on it
     blocks you from entering until it moves or is killed.

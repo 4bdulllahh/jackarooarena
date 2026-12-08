@@ -1,4 +1,4 @@
-// Where every hole sits on the X-shaped Jackaroo board (docs/reference/rework/), in board units
+// Where every hole sits on the +-shaped Jackaroo board (the real X board turned 45°) (docs/reference/rework/), in board units
 // (-1..1 on x and z, z toward seat 0). Pure maths, shared by the 3D board and the debug page.
 //
 // Each player's 19 holes, as on the real board: a blank start ring at an arm tip, then 1-5 in along
@@ -31,8 +31,16 @@ function turn([x, z]: XZ, n: number): XZ {
   return [x, z];
 }
 
+/** The board is turned this far (from +x toward +z) so each player's arm and home lane point straight at them: a + not an X. */
+export const BOARD_TURN = Math.PI / 4;
+const spin = ([x, z]: XZ, a: number): XZ => [
+  x * Math.cos(a) - z * Math.sin(a),
+  x * Math.sin(a) + z * Math.cos(a),
+];
+
 /** Track tile 0..TRACK - 1. */
-export const trackHole = (tile: number): XZ => turn(sectionHole(tile % SECTION), Math.floor(tile / SECTION));
+export const trackHole = (tile: number): XZ =>
+  spin(turn(sectionHole(tile % SECTION), Math.floor(tile / SECTION)), BOARD_TURN);
 
 /** Which way the track runs at a tile, as a unit vector. */
 export function trackDir(tile: number): XZ {
@@ -54,9 +62,9 @@ export function homeHole(p: Player, h: number): XZ {
 /** Angle (from +x toward +z) of the side of the board where player p sits. */
 export const seatAngle = (p: Player): number => Math.PI / 2 + ((startOf(p) / SECTION) * Math.PI) / 2;
 
-/** Base slot i (0..3) of player p: four marbles in a row along the rim on their side. */
+/** Base slot i (0..3) of player p: four marbles in a row along the rim, in the open corner by their start ring. */
 export function baseHole(p: Player, i: number): XZ {
-  const a = seatAngle(p) + ((i - 1.5) * STEP) / BASE_R;
+  const a = seatAngle(p) + BOARD_TURN + ((i - 1.5) * STEP) / BASE_R;
   return [Math.cos(a) * BASE_R, Math.sin(a) * BASE_R];
 }
 

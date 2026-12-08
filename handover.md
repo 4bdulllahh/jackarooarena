@@ -4,7 +4,7 @@ For the next Claude session. The user starts it with **"continue read the handov
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone (or ask what's next if no plan is open).
 
-**Feedback round 3 (Q1-Q9, plan below) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
+**Feedback round 4 is being built (plan below, R1-R15).** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
 next session, run `git log --oneline 603a396..HEAD` and `git diff --stat 603a396` (plus `git status` for uncommitted work), read what they changed,
 and update this file to match before building on it. Never undo their changes.
 
@@ -42,7 +42,7 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 | --- | --- |
 | `src/domain/` | Pure game logic shared by client and server, fully tested (`*.test.ts` next to the code) |
 | `src/domain/board.ts` | Board constants: track 0..75 (19 holes per section: blank ring + 1..18), marbles go clockwise and turns go right, so start = ((4 - p) % 4) * 19; home entrance = start - 2 (hole 17), positions (`BASE` = -1, `HOME` + 0..3) |
-| `src/scene/layout.ts` | Where every hole sits on the X-shaped board (track, home lanes, base slots, seat angles), pure maths shared by the 3D board and the debug page; tested |
+| `src/scene/layout.ts` | Where every hole sits on the board (the X board turned 45° into a + by `BOARD_TURN`) (track, home lanes, base slots, seat angles), pure maths shared by the 3D board and the debug page; tested |
 | `src/domain/move.ts` | `moveMarble` (normal and backward moves), `kingMove`, `exitMarble`, `fiveEntersHome`. Each returns new positions or `null` when illegal |
 | `src/domain/cards.ts` | Cards as ids 0..51 (`rankOf`, `suitOf`, `isRed`, `cardName`), shuffling |
 | `src/domain/bot.ts` | `botPlay(game, player, random, level)`: tries every legal play, keeps the one that leaves its team furthest ahead, saves A/K/5/7 on ties. Levels `easy` (60% random), `medium` (noisy), `hard` (also keeps marbles out of opponents' reach; the default, used online) |
@@ -216,6 +216,28 @@ User answers: logo = bold ink comic (lower half of an angry face, teeth crushing
 | P10 | New logo: ink comic lower face, clenched teeth crushing a red marble, steam from the nose (`public/logo.svg`; `favicon.svg` is the same art cropped to the mouth); PNGs and og.png re-rendered; card backs show the favicon in a gold medallion | M | done |
 | P11 | `Seats.middle` ('burn' / 'victim') moves your own row to the middle of the screen. Red 10: click one there, `#center-note` says "Pick a card to burn". Red Q victim: `{t:'peek', index}` relays the attacker's hover to the victim only; with no peek for 1.5 s (bots, offline) the hover wanders at random. Not seen in a real 2-browser room yet | M | done |
 | P12 | Docs, README, release 0.5.0 (tag `v0.5.0`, notes in `docs/releases/v0.5.0.md`) | S | done (push and deploy waiting for the user's OK) |
+
+## Feedback round 4 (2026-12-08, toward 0.6.0): approved plan
+
+User answers: board B (+ board, base in the corner by your start); 7 = click A and its spot (A floats), click B (floats, shows the rest), click B's spot, both move together; move log = card + plain words, newest on top, kills highlighted, whole match; effects = all four ideas (per-colour sets, shared tinted set, own pick in Settings seen by everyone, combos on kills and home); court cards match the number cards' style; card back = mouth + marble crop of the new logo (`E:\Abdullah Work\jackarooarena\logo\jackarooarena new logo.jpeg`); throw sound = trim to the flick + soft thud. Run without stopping.
+
+| # | What | Size | Status |
+| --- | --- | --- | --- |
+| R1 | + board mock-ups (A, B) | S | done |
+| R2 | + board: `BOARD_TURN` in layout.ts turns track, homes and bases 45°; numbers turned in board.ts; tests | M | done |
+| R3 | Card backs never clip through the table or anything else | S | |
+| R4 | New logo: tab icon, card back medallion, link preview | S | |
+| R5 | Throw sound: friction cut, fade in, soft thud | S | |
+| R6 | Distinct K, Q, J faces matching the number cards | M | |
+| R7 | Path highlights sit down in the holes, depth and texture | M | |
+| R8 | 7 split: both marbles float, then move together | M | |
+| R9 | Move log under the turn bar on hover | M | |
+| R10 | Effects 1: marble-coloured trails, shared + per-colour sets mixed | M | |
+| R11 | Effects 2: own trail style in Settings, seen by everyone | M | |
+| R12 | Effects 3: combos on kills and home entries | S | |
+| R13 | Old issues: last card before reshuffle, extra card after timeout, top pill, keyboard marbles | M | |
+| R14 | Thorough test: long bot games + browser games, report and questions | M | |
+| R15 | Docs and release 0.6.0 (ask before push/deploy) | S | |
 
 ## Feedback round 3 (2026-12-07): approved plan, built
 

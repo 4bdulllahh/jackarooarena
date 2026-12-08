@@ -1,15 +1,33 @@
 import { expect, test } from 'vitest';
 import { PLAYERS, TRACK } from '../domain/board';
-import { STEP, baseHole, homeHole, trackHole } from './layout';
+import { BOARD_TURN, STEP, baseHole, homeHole, trackHole as turnedHole } from './layout';
+
+/** The board as drawn before its 45° turn (the real X board), so the shape checks read plainly. */
+const trackHole = (t: number): [number, number] => {
+  const [x, z] = turnedHole(t);
+  const a = -BOARD_TURN;
+  return [x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a)];
+};
 
 const dist = ([ax, az]: [number, number], [bx, bz]: [number, number]) => Math.hypot(ax - bx, az - bz);
 const holes = [
-  ...Array.from({ length: TRACK }, (_, t) => trackHole(t)),
+  ...Array.from({ length: TRACK }, (_, t) => turnedHole(t)),
   ...PLAYERS.flatMap((p) => [0, 1, 2, 3].flatMap((i) => [homeHole(p, i), baseHole(p, i)])),
 ];
 
 test('neighbouring track holes are one step apart, all the way round', () => {
   for (let t = 0; t < TRACK; t++) expect(dist(trackHole(t), trackHole((t + 1) % TRACK))).toBeCloseTo(STEP);
+});
+
+test("the board is a +: seat 0's home lane points straight at them, their base sits in the corner by their start", () => {
+  for (let h = 0; h < 4; h++) expect(homeHole(0, h)[0]).toBeCloseTo(0);
+  expect(homeHole(0, 3)[1]).toBeGreaterThan(0);
+  const [sx, sz] = turnedHole(0);
+  const [bx, bz] = baseHole(0, 0);
+  expect(sx).toBeLessThan(0);
+  expect(bx).toBeLessThan(0);
+  expect(sz).toBeGreaterThan(0);
+  expect(bz).toBeGreaterThan(0);
 });
 
 test('no two holes overlap and everything fits on the board', () => {
