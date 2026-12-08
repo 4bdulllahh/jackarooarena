@@ -221,7 +221,8 @@ export function route(from: number, to: number, owner: Player): number[] | null 
 export class Board {
   readonly group = new THREE.Group();
   private marbles: THREE.Mesh[] = [];
-  private positions: number[] = Array<number>(16).fill(BASE);
+  /** Where each marble is going (its last queued hole). */
+  readonly positions: number[] = Array<number>(16).fill(BASE);
   private hops: Hop[][] = Array.from({ length: 16 }, () => []);
   /** Called with the marble number whenever a marble settles into a groove (for sounds later). */
   onLand: (marble: number, final: boolean) => void = () => {};

@@ -67,7 +67,7 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 | `server/index.ts` | Worker: `/api/health`, `POST /api/rooms` (claims a free code in its Durable Object), `GET /api/rooms/:code` (exists/full/started; the client only uses `exists`: a full room makes you a watcher), `/api/rooms/:code/ws` (WebSocket). `Room` Durable Object: hibernating WebSockets, lobby saved in storage under `lobby`, empty rooms deleted by an alarm after 1 hour |
 | `src/domain/lobby.ts` | Lobby rules: `join` (name 1-14 letters; first free seat, else watch; after the start always watch), `move` (host only, before the start: from a seat 0-3 or watcher 4+i to a seat, swapping, or -1 to watch), `leave` (seats free up only before the start; watchers always; host passes to the next seated player, then a watcher), `start` (host only), `lobbyView` (no private ids; `spectators` names, `isHost`, `you` = -1 while watching) |
 | `src/lobby/rules.ts` | How to play as one scrolling list (`RULES`: title + text) and `cardHelp(card)`, the line shown when you hover a card (tested) |
-| `src/scene/effects.ts` | `Effects`: one sprite pool for marble trails and landings (style picked per move by `newMove`: dust, whoosh, sparkle) and kill bursts; main.ts feeds it from `board.onLand`, `board.onKill` and a per-frame trail check. Amount by preset (0.35 / 0.7 / 1) |
+| `src/scene/effects.ts` | `Effects`: one sprite pool for marble trails and landings (10 looks in `TRAILS`, mixed per colour by `newMove`), kill bursts and home moments, `shake`; main.ts feeds it from `board.onLand`, `board.onKill` and a per-frame trail check. Amount by preset (0.35 / 0.7 / 1) |
 | `public/cursors/` | Cursor SVGs: wooden `arrow`, open `hand`, `fist`; set in style.css |
 | `public/sounds/` | CC0 recordings (Kenney Casino Audio, Interface Sounds, Impact Sounds), credited in `THIRD-PARTY-NOTICES.md` |
 | `src/scene/spark.ts` | `TurnSpark`: a brass light runs round the rim to whoever moves next and blooms there (bigger for you); `#glow` warms the bottom of the screen on your move |
@@ -232,9 +232,9 @@ User answers: board B (+ board, base in the corner by your start); 7 = click A a
 | R7 | Path and landing highlights hole-sized (0.0185 / 0.019) with `dishTexture` in controls.ts: dark walls, light pooled in the middle, grain, lit lip | M | done |
 | R8 | 7 split: after A's spot, A keeps floating with its path in `held`, B floats when picked (`Board.raised` is now a list), one split play moves both at once; Esc or clicking A again = `undoFirstHalf`. Not tried by hand | M | done |
 | R9 | Move log: `Game.log` (`LogEntry`: by, play, killed; public info) sent in `viewFor`; `logLine` in rules.ts (tested); `#log` list in `#game` opens on hover (style.css), newest first, kills red | M | done |
-| R10 | Effects 1: marble-coloured trails, shared + per-colour sets mixed | M | |
+| R10 | Effects (effects.ts): 10 looks (`TRAILS`), 6 shared + each colour's own (red embers, blue ripples, yellow sparks, green leaves), all tinted in the marble's colour; `newMove` mixes 1 or 2 per colour (or the player's `chosen` look) | M | done |
 | R11 | Effects 2: own trail style in Settings, seen by everyone | M | |
-| R12 | Effects 3: combos on kills and home entries | S | |
+| R12 | Kills: shockwave ring + burst + camera shake (`Effects.shake`, applied in main.ts); first landing in home: ring + star fountain (`effects.home`, `celebrated` set in main.ts). Particles die before headless Edge shows them: not seen moving yet | S | done |
 | R13 | Old issues: last card before reshuffle, extra card after timeout, top pill, keyboard marbles | M | |
 | R14 | Thorough test: long bot games + browser games, report and questions | M | |
 | R15 | Docs and release 0.6.0 (ask before push/deploy) | S | |

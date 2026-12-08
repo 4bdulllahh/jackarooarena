@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { type Player, ownerOf } from './domain/board';
+import { HOME, type Player, ownerOf } from './domain/board';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
 import { CARD_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
@@ -57,8 +57,13 @@ scene.environmentIntensity = 0.45;
 
 const marbleColors = PLAYER_COLORS.map((c) => new THREE.Color(c));
 const marbleAt = (m: number) => board.marbleMeshes()[m]!.position;
+const celebrated = new Set<number>(); // marbles that already got their home moment
 board.onLand = (m, final) => {
-  effects.land(marbleAt(m), marbleColors[ownerOf(m)]!, final);
+  effects.land(marbleAt(m), marbleColors[ownerOf(m)]!, ownerOf(m), final);
+  const home = board.positions[m]! >= HOME;
+  if (final && home && !celebrated.has(m)) effects.home(marbleAt(m), marbleColors[ownerOf(m)]!);
+  if (home) celebrated.add(m);
+  else celebrated.delete(m);
   if (final) sounds.drop();
   else sounds.tick();
 };
@@ -73,7 +78,7 @@ const marblesBefore = board.marbleMeshes().map((mesh) => mesh.position.clone());
 function marbleTrails() {
   board.marbleMeshes().forEach((mesh, m) => {
     if (mesh.position.distanceToSquared(marblesBefore[m]!) > 1e-7)
-      effects.trail(mesh.position, marbleColors[ownerOf(m)]!);
+      effects.trail(mesh.position, marbleColors[ownerOf(m)]!, ownerOf(m));
     marblesBefore[m]!.copy(mesh.position);
   });
 }
@@ -255,6 +260,13 @@ renderer.setAnimationLoop((t) => {
     eye.y + Math.sin(t / 1900) * 0.008 * sway,
     eye.z,
   );
+  // A kill or a marble reaching home jolts the camera a little.
+  if (effects.shake > 0)
+    camera.position.add(
+      look
+        .set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5)
+        .multiplyScalar(0.012 * effects.shake),
+    );
   const raise = menu.hidden && (handUp || players.raised === seat || controls.picked) ? 1 : 0;
   cardsUp += (raise - cardsUp) * ease * 0.8;
   camera.lookAt(rig.localToWorld(look.copy(target)));
