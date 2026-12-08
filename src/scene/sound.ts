@@ -81,19 +81,38 @@ function sample(
     delay = 0,
     offset = 0,
     length,
-  }: { volume?: number; rate?: number; delay?: number; offset?: number; length?: number } = {},
+    take,
+    lowpass,
+  }: {
+    volume?: number;
+    rate?: number;
+    delay?: number;
+    offset?: number;
+    length?: number;
+    take?: number;
+    lowpass?: number;
+  } = {},
 ): boolean {
   const takes = BANK[name];
-  const buffer = samples.get(takes > 1 ? `${name}-${1 + Math.floor(Math.random() * takes)}` : name);
+  const buffer = samples.get(takes > 1 ? `${name}-${take ?? 1 + Math.floor(Math.random() * takes)}` : name);
   if (!ctx || !out || !buffer) return false;
   const t = ctx.currentTime + delay;
   const src = ctx.createBufferSource();
   src.buffer = buffer;
   src.playbackRate.value = rate;
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(volume, t);
+  gain.gain.setValueAtTime(offset ? 0 : volume, t);
+  if (offset) gain.gain.linearRampToValueAtTime(volume, t + 0.008); // no click when starting mid-clip
   if (length) gain.gain.setTargetAtTime(0, t + length * 0.8, length * 0.1); // fade out a slice
-  src.connect(gain).connect(out);
+  let tail: AudioNode = gain;
+  if (lowpass) {
+    const soft = ctx.createBiquadFilter();
+    soft.type = 'lowpass';
+    soft.frequency.value = lowpass;
+    tail = gain.connect(soft);
+  }
+  src.connect(gain);
+  tail.connect(out);
   src.start(t, offset, length);
   return true;
 }
@@ -215,8 +234,17 @@ export const sounds = {
   },
   /** A card is played: thrown onto the table. */
   toss() {
-    if (!sample('card-throw', { volume: 0.8, rate: vary(1, 0.04) }))
-      sample('card-fan', { volume: 0.5, rate: vary(1.35, 0.06), length: 0.35 });
+    // Only the flick of each take: the scrape before it grates (user, round 4). Highs softened, a low thud under it.
+    const take = pick([1, 3] as const);
+    const played = sample('card-throw', {
+      take,
+      offset: take === 1 ? 0.18 : 0.125,
+      volume: 0.9,
+      rate: vary(1, 0.04),
+      lowpass: 5200,
+    });
+    if (played) sample('thud', { volume: 0.22, rate: vary(0.7, 0.05), delay: 0.012, lowpass: 900 });
+    else sample('card-fan', { volume: 0.5, rate: vary(1.35, 0.06), length: 0.35 });
   },
   /** Another player's card flips face up before it flies in. */
   flip(delay = 0) {
