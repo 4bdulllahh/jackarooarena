@@ -180,6 +180,8 @@ export class Controls {
   private firstHalf: { open: Play[]; marble: number; play: Play } | null = null;
   /** The first marble's path while you pick the second, so both stay on show. */
   private held = new THREE.Group();
+  /** A 7's second half before you pick a marble: every marble that can take the rest, with its path. */
+  private hints = new THREE.Group();
   private marble: number | null = null;
   /** The marble you clicked to see its path: clicking it again moves it. */
   private clicked: number | null = null;
@@ -237,7 +239,7 @@ export class Controls {
     /** Your card is thrown to the middle the moment you pick it. */
     private throwCard: (card: Card) => void,
   ) {
-    board.group.add(this.rings, this.preview, this.cardPreview, this.held);
+    board.group.add(this.rings, this.preview, this.cardPreview, this.held, this.hints);
     setInterval(() => {
       this.phase++;
       if (this.previewed !== null) this.drawPreview();
@@ -417,7 +419,18 @@ export class Controls {
 
     this.shown = undefined;
     this.showPath(this.cycled());
-    this.board.raised = [this.firstHalf?.marble, this.marble].filter((m) => m != null);
+    // A 7 with the first spot chosen and no second marble yet: all the candidates float, paths on show.
+    this.hints.clear();
+    const candidates = this.secondHalf && this.marble === null ? this.movable() : [];
+    for (const m of candidates) {
+      const play = this.open.find((p) => this.landingOf(p)?.marble === m)!;
+      const land = this.landingOf(play)!;
+      this.drawMove(this.hints, play, land, true);
+      const hole = new THREE.Mesh(this.landGeometry, this.landMaterial);
+      hole.position.copy(holeWorld(land.pos, m)).setY(BOARD_TOP + 0.0015);
+      this.hints.add(hole);
+    }
+    this.board.raised = [this.firstHalf?.marble, this.marble, ...candidates].filter((m) => m != null);
 
     const groups = this.pillGroups();
     this.pills.hidden = groups.size === 0;
