@@ -118,7 +118,7 @@ function showViews(now: number) {
     if (held > heldShown) players.setCards({ hand: [], handSizes: [0, 0, 0, 0] });
     else players.setCards(view);
     showAuto(Boolean(view.auto[seat]));
-    const thrown = throwPlayed(view.lastDiscard, view.handSizes, view.turn);
+    const thrown = throwPlayed(view);
     showing = { view, stage: 'card', until: now + (thrown ? CARD_MS : 0) };
   }
   const { view } = showing;
@@ -160,26 +160,54 @@ function showTurn(view: GameView) {
   wonBefore = view.winner;
 }
 
-/** A newly played card flies from the hand it left (or the last player's) onto the pile. */
+/**
+ * A newly played card flies from the hand it left (or the last player's) onto the pile. When the
+ * play used up the deck, the update already shows a fresh pile: the card still flies in (found in
+ * the move log), then the pile sinks away.
+ */
 let shownDiscard: number | null = null;
 let sizesBefore: number[] = [];
 let turnBefore = 0;
-function throwPlayed(discard: number | null, handSizes: number[], turnNow: number): boolean {
-  const thrown = discard !== null && discard !== shownDiscard;
-  if (discard === null) {
-    if (shownDiscard !== null) sounds.shuffle(); // a new round after a reshuffle
-    pile.clear();
-  } else if (discard !== shownDiscard) {
-    const from = handSizes.findIndex((n, s) => n === (sizesBefore[s] ?? 0) - 1);
-    const start = players.reach(from >= 0 ? from : turnBefore, discard);
-    pile.throw(discard, start);
+let loggedBefore = 0;
+/** Your own card, thrown on click before the server's update (null once that update came). */
+let ownThrown: number | null = null;
+let clearPile: (() => void) | null = null;
+function throwPlayed(view: GameView): boolean {
+  const { lastDiscard: discard, handSizes, log = [] } = view;
+  const last = log.length > loggedBefore ? log.at(-1) : undefined;
+  loggedBefore = log.length;
+  const card = discard ?? (last && 'card' in last.play ? last.play.card : null);
+  // Your 15 s ran out after you threw a card: autoplay played another one, so yours comes back.
+  if (ownThrown !== null && card !== ownThrown) {
+    pile.take(ownThrown);
+    shownDiscard = null;
+  }
+  const own = card !== null && card === ownThrown;
+  ownThrown = null;
+  const thrown = card !== null && card !== shownDiscard;
+  if (thrown) {
+    clearPile?.();
+    const sizes = discard === null ? null : handSizes; // a deal came with it: hand sizes say nothing
+    const from = sizes ? sizes.findIndex((n, s) => n === (sizesBefore[s] ?? 0) - 1) : -1;
+    const start = players.reach(from >= 0 ? from : (last?.by ?? turnBefore), card);
+    pile.throw(card, start);
     effects.newMove();
     if (start.faceDown) sounds.flip();
     sounds.toss();
   }
+  if (discard === null) {
+    const reshuffle = shownDiscard !== null || own;
+    clearPile = () => {
+      clearPile = null;
+      if (reshuffle) sounds.shuffle(); // a new round after a reshuffle
+      pile.clear();
+    };
+    if (thrown || own) setTimeout(() => clearPile?.(), CARD_MS + 700);
+    else clearPile();
+  }
   shownDiscard = discard;
   sizesBefore = handSizes;
-  turnBefore = turnNow;
+  turnBefore = view.turn;
   return thrown;
 }
 
@@ -458,6 +486,7 @@ const controls = new Controls(
     burnNote.hidden = true;
     players.playable = null;
     shownDiscard = card; // the server's update then shows it as already thrown
+    ownThrown = card;
     effects.newMove();
     sounds.toss();
   },

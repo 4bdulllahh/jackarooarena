@@ -66,6 +66,7 @@ export class Pile {
       FLOOR + (this.count++ + 0.5) * THICK * SCALE,
       (Math.random() - 0.5) * spread,
     );
+    mesh.userData.card = card;
     mesh.position.copy(from.pos);
     mesh.quaternion.copy(from.quat);
     mesh.scale.setScalar(from.scale);
@@ -88,6 +89,14 @@ export class Pile {
         ? from.quat.clone().multiply(flipQ.setFromAxisAngle(flip.axis, flip.sign * Math.PI))
         : from.quat.clone(),
     });
+  }
+
+  /** Take a card back off the pile (yours, when autoplay played a different one). */
+  take(card: Card): void {
+    const mesh = this.stack.children.find((m) => m.userData.card === card);
+    if (!mesh) return;
+    this.stack.remove(mesh);
+    this.flights = this.flights.filter((f) => f.mesh !== mesh);
   }
 
   /** A new shuffle: the pile squares up and sinks away. */

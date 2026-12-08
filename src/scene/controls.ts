@@ -3,7 +3,8 @@
 // no taking it back. A card with one possible play is played at once. A card that can do
 // different things (a red 10: Move or Burn) shows those as pills at the bottom centre. Then the
 // marbles that can go glow: click one to see its path and where it lands, click it again (or the
-// spot) to move it. Number keys pick a card, Esc closes nothing once a card is thrown.
+// spot) to move it. Number keys pick a card, then a marble; Enter moves it to the spot on show;
+// Esc takes back the first half of a 7 (a thrown card stays thrown).
 import * as THREE from 'three';
 import { BASE, HOME, type Player, marblesOf, ownerOf, partnerOf } from '../domain/board';
 import { type Card, rankOf } from '../domain/cards';
@@ -274,7 +275,11 @@ export class Controls {
         (c) => c !== null,
       );
       if (this.picking && n >= 1) this.pick(n - 1);
+      else if (n >= 1 && this.card !== null) this.pickMarble(this.movable()[n - 1]);
       else if (n >= 1 && n <= hand.length && !this.board.moving) this.pickCard(hand[n - 1]!);
+      // Enter moves the picked marble to the spot on show (with several spots they take turns).
+      if (e.key === 'Enter' && this.shown?.userData.plays)
+        this.chooseSpot(this.shown.userData.plays as Play[]);
       if (e.key === 'Escape' && this.card === null) this.reset();
       else if (e.key === 'Escape') this.undoFirstHalf();
     });
@@ -659,25 +664,7 @@ export class Controls {
     const hit = this.targetUnder() ?? hits[0]?.object;
     if (!hit) return;
     if (hit.userData.card !== undefined) return this.pickCard(hit.userData.card as Card);
-    if (hit.userData.plays) {
-      const options = hit.userData.plays as Play[];
-      if (options.length === 1) return this.play(options[0]!);
-      // A 7: the first marble's spot is chosen. It keeps floating with its path on show while you
-      // pick the second marble and where the rest of the 7 takes it; then both move together.
-      this.sound('select');
-      this.firstHalf = { open: this.open, marble: this.marble!, play: options[0]! };
-      this.held.clear();
-      const first = landing(this.marbles, this.me, options[0]!)!;
-      this.drawMove(this.held, options[0]!, first, false);
-      const hole = new THREE.Mesh(this.landGeometry, this.landMaterial);
-      hole.position.copy(holeWorld(first.pos, first.marble)).setY(BOARD_TOP + 0.0015);
-      this.held.add(hole);
-      this.open = options;
-      this.secondHalf = true;
-      this.clicked = null;
-      this.marble = this.onlyMarble();
-      return this.render();
-    }
+    if (hit.userData.plays) return this.chooseSpot(hit.userData.plays as Play[]);
     const marble = hit.userData.marble as number | undefined;
     // Clicking the first marble of a 7 again takes back its spot.
     if (marble !== undefined && marble === this.firstHalf?.marble) return this.undoFirstHalf();
@@ -685,10 +672,40 @@ export class Controls {
     const only = this.rings.children.length === 1 ? (this.rings.children[0]!.userData.plays as Play[]) : null;
     if (marble !== undefined && marble === this.clicked && marble === this.marble && only?.length === 1)
       return this.play(only[0]!);
-    if (this.canPick(marble)) {
-      this.sound('select');
-      this.marble = this.clicked = marble!;
-      this.render();
-    }
+    this.pickMarble(marble);
+  }
+
+  /** Marbles you can move now, in marble order (number keys pick them once a card is thrown). */
+  private movable(): number[] {
+    return [...new Set(this.open.map((p) => this.landingOf(p)?.marble))]
+      .filter((m) => m !== undefined)
+      .sort((a, b) => a - b);
+  }
+
+  private pickMarble(marble: number | undefined): void {
+    if (!this.canPick(marble) || this.board.moving) return;
+    this.sound('select');
+    this.marble = this.clicked = marble!;
+    this.render();
+  }
+
+  /** A spot is chosen: its play, or for a 7 the first marble's spot (then the second marble). */
+  private chooseSpot(options: Play[]): void {
+    if (options.length === 1) return this.play(options[0]!);
+    // A 7: the first marble's spot is chosen. It keeps floating with its path on show while you
+    // pick the second marble and where the rest of the 7 takes it; then both move together.
+    this.sound('select');
+    this.firstHalf = { open: this.open, marble: this.marble!, play: options[0]! };
+    this.held.clear();
+    const first = landing(this.marbles, this.me, options[0]!)!;
+    this.drawMove(this.held, options[0]!, first, false);
+    const hole = new THREE.Mesh(this.landGeometry, this.landMaterial);
+    hole.position.copy(holeWorld(first.pos, first.marble)).setY(BOARD_TOP + 0.0015);
+    this.held.add(hole);
+    this.open = options;
+    this.secondHalf = true;
+    this.clicked = null;
+    this.marble = this.onlyMarble();
+    return this.render();
   }
 }
