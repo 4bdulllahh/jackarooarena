@@ -52,10 +52,9 @@ function start(): void {
 
 /** Every recording in public/sounds, with how many takes it has (name-1.ogg, name-2.ogg ...). */
 const BANK = {
-  'card-throw': 3, // a card played: thrown onto the table
   'card-place': 3, // a card dropping onto the pile
   'card-slide': 3, // a card dealt from the deck into a hand; short and high, a card under your finger
-  'card-fan': 1, // fallback for card-throw
+  'card-fan': 1,
   'card-shuffle': 1,
   flip: 2, // another player's card flipping face up
   click: 3, // a choice pill
@@ -232,19 +231,11 @@ export const sounds = {
   hover() {
     sample('card-slide', { volume: 0.18, rate: vary(1.7, 0.06), length: 0.12 });
   },
-  /** A card is played: thrown onto the table. */
+  /** A card is played: a soft paper snap and a low wooden tap, nothing sharp (user, round 5). */
   toss() {
-    // Only the flick of each take: the scrape before it grates (user, round 4). Highs softened, a low thud under it.
-    const take = pick([1, 3] as const);
-    const played = sample('card-throw', {
-      take,
-      offset: take === 1 ? 0.18 : 0.125,
-      volume: 0.9,
-      rate: vary(1, 0.04),
-      lowpass: 5200,
-    });
-    if (played) sample('thud', { volume: 0.22, rate: vary(0.7, 0.05), delay: 0.012, lowpass: 900 });
-    else sample('card-fan', { volume: 0.5, rate: vary(1.35, 0.06), length: 0.35 });
+    if (!sample('flip', { volume: 0.45, rate: vary(0.95, 0.05), lowpass: 3800 }))
+      sample('card-fan', { volume: 0.4, rate: vary(1.2, 0.06), length: 0.3, lowpass: 3800 });
+    sample('wood', { volume: 0.18, rate: vary(0.75, 0.05), delay: 0.04, lowpass: 1400 });
   },
   /** Another player's card flips face up before it flies in. */
   flip(delay = 0) {

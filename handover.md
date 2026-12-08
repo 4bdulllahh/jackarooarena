@@ -225,7 +225,7 @@ User answers: throw sound = soft paper snap + wood tap; wheel = right-click open
 | # | What | Size | Status |
 | --- | --- | --- | --- |
 | S1 | No clipping: `clearance()` in seats.ts lifts each card back until its corners and edge midpoints clear the board (`BOARD_TOP`), its lip and the table; the fan floats 9 cm; pile flips lift by the card's size | M | done |
-| S2 | Throw sound: paper snap + wood tap | S | |
+| S2 | Throw sound: `toss()` = Kenney `flip` (lowpass 3.8 kHz) + quiet low `wood` tap; the Pixabay `card-throw` clips and their notice removed | S | done |
 | S3 | Red 10: Move / Burn choice always shows | S | |
 | S4 | 7 split: marbles that can take the rest float with their paths | M | |
 | S5 | Contrast: darker holes, deeper marbles with a dark rim, amber-gold yellow | S | |
