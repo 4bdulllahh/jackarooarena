@@ -168,7 +168,11 @@ const PIPS: Record<number, [number, number][]> = {
   ],
 };
 
-/** Half a court card (J, Q or K) in the box's top half; the bottom half is the same turned round. */
+/**
+ * Half a court card in the box's top half; the bottom half is the same turned round. Each rank is its
+ * own person, readable at a glance: the K old and bearded with a tall crown and a sword, the Q with
+ * long dark hair, a tiara, pearls and a rose, the J young and clean-shaven with a plumed cap and a spear.
+ */
 function courtHalf(
   g: CanvasRenderingContext2D,
   rank: string,
@@ -180,6 +184,7 @@ function courtHalf(
 ): void {
   const cx = w / 2;
   const gold = '#e2b93b';
+  const skin = '#f6dcc0';
   const line = (fill: string, draw: () => void) => {
     g.beginPath();
     draw();
@@ -187,63 +192,172 @@ function courtHalf(
     g.fill();
     g.stroke();
   };
+  const dot = (x: number, y: number, r: number, fill: string) =>
+    line(fill, () => g.arc(x, y, r, 0, Math.PI * 2));
   g.lineWidth = 0.35;
   g.strokeStyle = INK_BLACK;
-  // Robe: red and gold panels with black trim, from the shoulders down to the middle line.
-  line(ink, () => g.rect(cx - 11, h * 0.62, 22, h * 0.38));
-  line(gold, () => {
-    g.moveTo(cx - 11, h * 0.62);
-    g.lineTo(cx, h);
-    g.lineTo(cx + 11, h * 0.62);
+  const faceY = h * 0.45;
+
+  // What each one holds, behind the shoulders: the K's sword, the Q's rose, the J's spear.
+  if (rank === 'K') {
+    line('#dfe3e8', () => g.rect(cx + 10, h * 0.06, 1.6, h * 0.8));
+    line(gold, () => g.rect(cx + 7.8, h * 0.84, 6, 1.3));
+    line(gold, () => g.rect(cx + 10.2, h * 0.88, 1.2, h * 0.12));
+  } else if (rank === 'Q') {
+    g.beginPath();
+    g.moveTo(cx - 10, h);
+    g.quadraticCurveTo(cx - 12, h * 0.6, cx - 9.5, h * 0.36);
+    g.strokeStyle = '#3f7a3a';
+    g.lineWidth = 0.7;
+    g.stroke();
+    g.lineWidth = 0.35;
+    g.strokeStyle = INK_BLACK;
+    line('#4f9a48', () => g.ellipse(cx - 12, h * 0.6, 2.2, 1, -0.6, 0, Math.PI * 2));
+    dot(cx - 9.5, h * 0.33, 2.6, INK_RED);
+    g.beginPath();
+    g.arc(cx - 9.5, h * 0.33, 1.3, 0, Math.PI * 1.5);
+    g.stroke();
+  } else {
+    line('#8a5a2b', () => g.rect(cx - 11.2, h * 0.14, 1.3, h * 0.86));
+    line('#dfe3e8', () => {
+      g.moveTo(cx - 10.55, h * 0.01);
+      g.lineTo(cx - 12.6, h * 0.16);
+      g.lineTo(cx - 8.5, h * 0.16);
+      g.closePath();
+    });
+  }
+
+  // Hair behind the face: the Q's falls past her shoulders.
+  if (rank === 'Q')
+    line('#3a2414', () => {
+      g.moveTo(cx - 7.5, h * 0.36);
+      g.quadraticCurveTo(cx - 9.5, h * 0.7, cx - 8, h * 0.8);
+      g.lineTo(cx + 8, h * 0.8);
+      g.quadraticCurveTo(cx + 9.5, h * 0.7, cx + 7.5, h * 0.36);
+      g.closePath();
+    });
+  else line(rank === 'K' ? '#cfc6b8' : '#8a5a2b', () => g.ellipse(cx, faceY - 1, 7, 7.2, 0, 0, Math.PI * 2));
+
+  // Robe from the shoulders down, in the suit colour with a gold panel.
+  line(ink, () => {
+    g.moveTo(cx - 11, h);
+    g.lineTo(cx - 10, h * 0.7);
+    g.quadraticCurveTo(cx, h * 0.6, cx + 10, h * 0.7);
+    g.lineTo(cx + 11, h);
+    g.closePath();
   });
-  line(INK_BLACK, () => g.rect(cx - 1.2, h * 0.62, 2.4, h * 0.38));
-  for (let i = 0; i < 5; i++) line(PAPER, () => g.arc(cx, h * 0.66 + i * 3.4, 0.6, 0, Math.PI * 2));
-  // Collar.
-  line(gold, () => g.ellipse(cx, h * 0.6, 8, 2.4, 0, 0, Math.PI * 2));
-  // Hair falling to the shoulders.
-  line(gold, () => g.ellipse(cx, h * 0.44, 8.2, 8.5, 0, 0, Math.PI * 2));
+  line(gold, () => {
+    g.moveTo(cx - 4, h * 0.66);
+    g.lineTo(cx, h);
+    g.lineTo(cx + 4, h * 0.66);
+  });
+  if (rank === 'K') {
+    // Ermine collar: white fur with black tails.
+    line(PAPER, () => g.ellipse(cx, h * 0.67, 9.5, 2.6, 0, 0, Math.PI * 2));
+    g.fillStyle = INK_BLACK;
+    for (const x of [-6, -2, 2, 6]) g.fillRect(cx + x - 0.3, h * 0.66, 0.6, 1.2);
+  } else if (rank === 'J') {
+    // A ruff collar, zigzag.
+    line(PAPER, () => {
+      g.moveTo(cx - 6, h * 0.65);
+      for (let i = 0; i <= 8; i++) g.lineTo(cx - 6 + i * 1.5, h * 0.65 + (i % 2 ? 2.2 : 0));
+      g.lineTo(cx + 6, h * 0.62);
+      g.lineTo(cx - 6, h * 0.62);
+      g.closePath();
+    });
+  }
+
   // Face.
-  line('#f6dcc0', () => g.ellipse(cx, h * 0.44, 5.6, 6.8, 0, 0, Math.PI * 2));
+  line(skin, () => g.ellipse(cx, faceY, 5.2, 6.4, 0, 0, Math.PI * 2));
   g.fillStyle = INK_BLACK;
   for (const side of [-1, 1]) {
     g.beginPath();
-    g.ellipse(cx + side * 2.1, h * 0.41, 0.9, 0.55, 0, 0, Math.PI * 2);
+    g.ellipse(cx + side * 2, faceY - 0.8, 0.85, 0.55, 0, 0, Math.PI * 2);
     g.fill();
-    g.fillRect(cx + side * 2.1 - 1.2, h * 0.37, 2.4, 0.4); // brows
+    if (rank === 'K')
+      g.fillRect(cx + side * 2 - 1.4, faceY - 2.6, 2.8, 0.7); // heavy brows
+    else if (rank === 'Q')
+      for (const k of [-1, 0, 1]) g.fillRect(cx + side * 2 + k * 0.6 - 0.1, faceY - 1.8, 0.2, 0.6); // lashes
+    else g.fillRect(cx + side * 2 - 1, faceY - 2.1, 2, 0.35);
   }
   g.beginPath();
-  g.moveTo(cx, h * 0.42);
-  g.lineTo(cx - 0.7, h * 0.48);
-  g.lineTo(cx + 0.3, h * 0.48);
+  g.moveTo(cx, faceY - 0.4);
+  g.lineTo(cx - 0.6, faceY + 1.4);
+  g.lineTo(cx + 0.3, faceY + 1.4);
   g.stroke();
   if (rank === 'K') {
-    line(PAPER, () => {
-      g.moveTo(cx - 3, h * 0.52);
-      g.quadraticCurveTo(cx, h * 0.5, cx + 3, h * 0.52);
-      g.quadraticCurveTo(cx, h * 0.55, cx - 3, h * 0.52);
+    // Full beard and a curled moustache.
+    line('#cfc6b8', () => {
+      g.moveTo(cx - 5, faceY + 0.5);
+      g.quadraticCurveTo(cx - 5, faceY + 7, cx, faceY + 9.5);
+      g.quadraticCurveTo(cx + 5, faceY + 7, cx + 5, faceY + 0.5);
+      g.quadraticCurveTo(cx, faceY + 4.5, cx - 5, faceY + 0.5);
+    });
+    line('#cfc6b8', () => {
+      g.moveTo(cx - 3.6, faceY + 3.2);
+      g.quadraticCurveTo(cx, faceY + 1.4, cx + 3.6, faceY + 3.2);
+      g.quadraticCurveTo(cx, faceY + 2.6, cx - 3.6, faceY + 3.2);
     });
   } else {
-    g.beginPath();
-    g.moveTo(cx - 1.4, h * 0.52);
-    g.quadraticCurveTo(cx, h * 0.535, cx + 1.4, h * 0.52);
-    g.strokeStyle = INK_RED;
-    g.stroke();
-    g.strokeStyle = INK_BLACK;
+    if (rank === 'Q') {
+      g.fillStyle = '#f2a6a0'; // rosy cheeks
+      for (const side of [-1, 1]) {
+        g.beginPath();
+        g.arc(cx + side * 3, faceY + 1.6, 1, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    line(rank === 'Q' ? INK_RED : skin, () => {
+      g.moveTo(cx - 1.5, faceY + 3);
+      g.quadraticCurveTo(cx, faceY + 4.2, cx + 1.5, faceY + 3);
+      g.quadraticCurveTo(cx, faceY + 3.4, cx - 1.5, faceY + 3);
+    });
   }
-  // Headwear: a pointed crown for the K, a rounded one for the Q, a flat cap for the J.
-  const top = h * 0.3;
-  line(rank === 'J' ? ink : gold, () => {
-    if (rank === 'K') {
-      g.moveTo(cx - 7, top);
-      for (let i = 0; i <= 4; i++) g.lineTo(cx - 7 + i * 3.5, i % 2 ? top - 7 : top - 3);
-      g.lineTo(cx + 7, top);
-    } else if (rank === 'Q') {
-      g.moveTo(cx - 7, top);
-      g.quadraticCurveTo(cx - 7, top - 7, cx, top - 6);
-      g.quadraticCurveTo(cx + 7, top - 7, cx + 7, top);
-    } else g.rect(cx - 7, top - 4.5, 14, 4.5);
-  });
-  line(rank === 'J' ? gold : ink, () => g.rect(cx - 7, top - 1.6, 14, 1.6));
+  if (rank === 'Q')
+    for (let i = -3; i <= 3; i++) dot(cx + i * 1.4, h * 0.665 + Math.abs(i) * -0.35, 0.55, PAPER); // pearls
+
+  // Headwear.
+  const top = faceY - 5.2;
+  if (rank === 'K') {
+    // A tall crown: three spikes with jewels, on a jewelled band.
+    line(gold, () => {
+      g.moveTo(cx - 6.5, top);
+      g.lineTo(cx - 6.5, top - 4);
+      g.lineTo(cx - 4.5, top - 8);
+      g.lineTo(cx - 2, top - 4);
+      g.lineTo(cx, top - 9.5);
+      g.lineTo(cx + 2, top - 4);
+      g.lineTo(cx + 4.5, top - 8);
+      g.lineTo(cx + 6.5, top - 4);
+      g.lineTo(cx + 6.5, top);
+      g.closePath();
+    });
+    line(ink, () => g.rect(cx - 6.5, top - 2, 13, 2));
+    for (const x of [-4.5, 0, 4.5]) dot(cx + x, top - (x ? 8 : 9.5), 0.8, x ? '#2f4f86' : INK_RED);
+  } else if (rank === 'Q') {
+    // A low tiara: a gold arc with three pearls and a red jewel.
+    line(gold, () => {
+      g.moveTo(cx - 6, top + 0.5);
+      g.quadraticCurveTo(cx, top - 6, cx + 6, top + 0.5);
+      g.quadraticCurveTo(cx, top - 2, cx - 6, top + 0.5);
+    });
+    for (const x of [-3.5, 3.5]) dot(cx + x, top - 2.4, 0.6, PAPER);
+    dot(cx, top - 3.4, 1.1, INK_RED);
+  } else {
+    // A soft cap tipped to one side with a long feather.
+    g.beginPath();
+    g.moveTo(cx + 2, top - 1);
+    g.bezierCurveTo(cx + 6, top - 9, cx + 11, top - 9, cx + 12, top - 4);
+    g.lineWidth = 1.4;
+    g.strokeStyle = PAPER;
+    g.stroke();
+    g.lineWidth = 0.35;
+    g.strokeStyle = INK_BLACK;
+    g.stroke();
+    line(ink, () => g.ellipse(cx + 0.5, top - 1, 7.5, 3, -0.12, Math.PI, Math.PI * 2));
+    line(gold, () => g.rect(cx - 6.8, top - 0.6, 14.4, 1.4));
+  }
+
   // The suit, small, in the box's corner.
   g.fillStyle = suitInk;
   suit(g, mark, 4.6, 5, 5);

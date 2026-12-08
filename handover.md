@@ -228,7 +228,7 @@ User answers: board B (+ board, base in the corner by your start); 7 = click A a
 | R3 | Card backs never clip: `BACKS_R` 0.785 (clear of the board edge), 4 mm up | S | done |
 | R4 | New logo: `public/logo.jpg` (menu), `logo-mark.jpg` (mouth + marble crop: card backs, icons), og.png (`?v=2` in index.html so link previews refresh) | S | done |
 | R5 | Throw sound: `toss()` starts takes 1 and 3 at the flick (180 / 125 ms, 8 ms fade in), lowpass 5.2 kHz, quiet low `thud` under it. Not heard yet | S | done |
-| R6 | Distinct K, Q, J faces matching the number cards | M | |
+| R6 | Court cards (`courtHalf` in cards.ts): K bearded with tall crown, ermine and sword; Q long dark hair, tiara, pearls, rose; J young, plumed cap, ruff, spear | M | done |
 | R7 | Path highlights sit down in the holes, depth and texture | M | |
 | R8 | 7 split: both marbles float, then move together | M | |
 | R9 | Move log under the turn bar on hover | M | |
