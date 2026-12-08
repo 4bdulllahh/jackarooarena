@@ -116,7 +116,6 @@ export function startLobbyUi(
       <label>Effects <input type="range" id="volume-effects" min="0" max="100" step="5" /></label>
       <label>Taunts <input type="range" id="volume-taunts" min="0" max="100" step="5" /></label>
       <button type="button" id="graphics">Graphics</button>
-      <button type="button" id="trail" title="How your marbles look when they move. Everyone sees it.">Marble trail</button>
       </div>
       <button type="button" data-go="home">Back</button>
     </section>
@@ -132,12 +131,27 @@ export function startLobbyUi(
     </section>
     <p id="message" role="alert"></p>`;
 
+  // Customise: a box beside the window on the main screen and in the room (not in a match). The trail
+  // look works now; marble colours, card and table styles come in a later update.
+  const customise = document.createElement('aside');
+  customise.id = 'customise';
+  customise.setAttribute('aria-label', 'Customise');
+  customise.innerHTML = `
+    <h2>Customise</h2>
+    <p class="row"><span>Marble trail</span><button type="button" id="trail" title="How your marbles look when they move. Everyone sees it.">Surprise me</button></p>
+    ${['Marble colours', 'Card style', 'Table style']
+      .map((name) => `<p class="row locked"><span>${name}</span><em>Coming soon</em></p>`)
+      .join('')}`;
+  root.after(customise);
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const SCREENS = ['home', 'entry', 'bots', 'settings', 'rules', 'room'];
   let screen = 'home';
+  const showCustomise = () =>
+    (customise.hidden = !$('game').hidden || (screen !== 'home' && screen !== 'room'));
   function show(next: string) {
     screen = next;
     for (const s of SCREENS) $(s).hidden = s !== next;
+    showCustomise();
     say('');
     $(next).querySelector<HTMLElement>('input, button:not(:disabled):not([hidden])')?.focus();
   }
@@ -172,7 +186,7 @@ export function startLobbyUi(
   const trailButton = $('trail');
   const showTrail = () => {
     const t = myTrail();
-    trailButton.textContent = `Marble trail: ${t ? t[0]!.toUpperCase() + t.slice(1) : 'Surprise me'}`;
+    trailButton.textContent = t ? t[0]!.toUpperCase() + t.slice(1) : 'Surprise me';
   };
   showTrail();
   trailButton.onclick = () => {
@@ -291,6 +305,7 @@ export function startLobbyUi(
     // The pause menu holds the sound and graphics controls itself, plus the room link when online.
     $('pause-panel').append($('settings-controls'));
     $('pause-panel').hidden = false;
+    showCustomise();
     $('go-settings').hidden = true;
     $('copy-game').hidden = socket === null;
     const over = view.winner !== null;

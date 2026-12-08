@@ -233,7 +233,7 @@ User answers: throw sound = soft paper snap + wood tap; wheel = right-click open
 | S7 | Your cards rise when the mouse is on them and drop when it leaves: `overHand` in main.ts projects their bounding box, 16 px margin | S | done |
 | S8 | Choice pills: polished brass in a walnut ring, number badge, label + hint line (`HINT` in controls.ts); number keys pick a pill | S | done |
 | S9 | Pause menu: `#settings-controls` (sound on/off moved in from `#tools`, sliders, graphics) is moved into `#pause-panel` in a match; `#copy-game` online; How to play stays; `#lobby` z-index 20 over the notes. The top right loses the Taunt button in S11 | M | done |
-| S10 | Customise box (main screen + lobby): trail unlocked, rest Coming soon | M | |
+| S10 | `#customise` aside (made in ui.ts, placed after `#lobby`, styled in style.css): Marble trail (the `#trail` button, moved out of Settings) + locked Marble colours, Card style, Table style; shown on the home and room screens only, under the window below 1100 px | M | done |
 | S11 | Right-click wheel replaces the Taunt button | M | |
 | S12 | Quick chat categories, team lines partner-only via the server | M | |
 | S13 | Test, docs, release 0.7.0 (ask before push) | S | |

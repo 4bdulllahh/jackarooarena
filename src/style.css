@@ -1001,3 +1001,88 @@ button:disabled {
 #pause-panel[hidden] {
   display: none;
 }
+
+/* Customise: a smaller smoked-glass box to the left of the menu window. Locked rows wait for a later update. */
+#customise {
+  position: fixed;
+  z-index: 20;
+  top: 50%;
+  right: calc(50% + min(20rem, 50vw - 1rem) + 1rem);
+  translate: 0 -50%;
+  width: 15rem;
+  padding: 1.1rem 1.2rem;
+  background: rgb(40 24 13 / 0.72);
+  backdrop-filter: blur(14px) saturate(1.2);
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  box-shadow:
+    var(--sheen),
+    0 30px 80px -20px rgb(0 0 0 / 0.75);
+  animation: rise 0.45s var(--ease);
+}
+#lobby[hidden] ~ #customise,
+#customise[hidden] {
+  display: none;
+}
+#customise h2 {
+  margin: 0 0 0.8rem;
+  color: var(--brass);
+  font-size: 1.05rem;
+}
+#customise .row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+#customise button {
+  padding: 0.45rem 0.8rem;
+  font-size: 0.9rem;
+}
+#customise .locked em {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border: 1px dashed rgb(184 134 47 / 0.4);
+  border-radius: 999px;
+  color: rgb(205 183 150 / 0.6);
+  font-style: normal;
+  font-size: 0.85rem;
+}
+#customise .locked em::before {
+  content: '';
+  width: 0.7rem;
+  height: 0.8rem;
+  background: currentColor;
+  clip-path: polygon(
+    15% 45%,
+    15% 25%,
+    30% 5%,
+    70% 5%,
+    85% 25%,
+    85% 45%,
+    72% 45%,
+    72% 28%,
+    64% 18%,
+    36% 18%,
+    28% 28%,
+    28% 45%,
+    100% 45%,
+    100% 100%,
+    0 100%,
+    0 45%
+  );
+}
+/* Narrow screens: no room beside the window, so it sits under it. */
+@media (max-width: 1100px) {
+  #customise {
+    top: auto;
+    bottom: 1rem;
+    right: auto;
+    left: 50%;
+    translate: -50% 0;
+  }
+}
