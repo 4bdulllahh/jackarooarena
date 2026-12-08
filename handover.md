@@ -229,7 +229,7 @@ User answers: board B (+ board, base in the corner by your start); 7 = click A a
 | R4 | New logo: `public/logo.jpg` (menu), `logo-mark.jpg` (mouth + marble crop: card backs, icons), og.png (`?v=2` in index.html so link previews refresh) | S | done |
 | R5 | Throw sound: `toss()` starts takes 1 and 3 at the flick (180 / 125 ms, 8 ms fade in), lowpass 5.2 kHz, quiet low `thud` under it. Not heard yet | S | done |
 | R6 | Court cards (`courtHalf` in cards.ts): K bearded with tall crown, ermine and sword; Q long dark hair, tiara, pearls, rose; J young, plumed cap, ruff, spear | M | done |
-| R7 | Path highlights sit down in the holes, depth and texture | M | |
+| R7 | Path and landing highlights hole-sized (0.0185 / 0.019) with `dishTexture` in controls.ts: dark walls, light pooled in the middle, grain, lit lip | M | done |
 | R8 | 7 split: both marbles float, then move together | M | |
 | R9 | Move log under the turn bar on hover | M | |
 | R10 | Effects 1: marble-coloured trails, shared + per-colour sets mixed | M | |

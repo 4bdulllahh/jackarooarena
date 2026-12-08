@@ -50,6 +50,42 @@ export const killedBy = (before: readonly number[], after: readonly number[] | n
   after ? before.flatMap((pos, m) => (pos !== BASE && after[m] === BASE ? [m] : [])) : [];
 
 /** A red X with a white outline, drawn once, laid over a marble that would be killed. */
+/**
+ * Colour lying in the bottom of a hole: the walls shade it darker toward the rim, a soft light pools in
+ * the middle, and a fine grain keeps it from looking like flat paint.
+ */
+function dishTexture(color: string): THREE.CanvasTexture {
+  const size = 64;
+  const c = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext('2d')!;
+  g.beginPath();
+  g.arc(c, c, c - 1, 0, Math.PI * 2);
+  g.fillStyle = color;
+  g.fill();
+  g.clip();
+  for (let i = 0; i < 260; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.1)';
+    g.fillRect(Math.random() * size, Math.random() * size, 1 + Math.random() * 2, 1 + Math.random() * 2);
+  }
+  const wall = g.createRadialGradient(c, c, c * 0.35, c, c, c);
+  wall.addColorStop(0, 'rgba(255,255,255,0.18)');
+  wall.addColorStop(0.55, 'rgba(0,0,0,0)');
+  wall.addColorStop(0.85, 'rgba(0,0,0,0.35)');
+  wall.addColorStop(1, 'rgba(0,0,0,0.75)');
+  g.fillStyle = wall;
+  g.fillRect(0, 0, size, size);
+  g.lineWidth = 2;
+  g.strokeStyle = 'rgba(255,255,255,0.22)'; // the lit lip of the hole
+  g.beginPath();
+  g.arc(c, c, c - 2.5, Math.PI * 0.15, Math.PI * 0.85);
+  g.stroke();
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function crossTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
@@ -162,16 +198,21 @@ export class Controls {
   sound: (kind: 'hover' | 'select' | 'click') => void = () => {};
   /** When your card left for the middle: the move waits until it gets there. */
   private thrownAt = 0;
-  private pathGeometry = new THREE.CircleGeometry(0.027, 24).rotateX(-Math.PI / 2);
-  private landGeometry = new THREE.CircleGeometry(0.029, 24).rotateX(-Math.PI / 2);
+  // Hole-sized, so the colour sits down inside the hole instead of covering it.
+  private pathGeometry = new THREE.CircleGeometry(0.0185, 24).rotateX(-Math.PI / 2);
+  private landGeometry = new THREE.CircleGeometry(0.019, 24).rotateX(-Math.PI / 2);
   /** Ticks every CYCLE_MS: a marble with more than one move (an Ace: 1 or 11) shows them in turn. */
   private phase = 0;
   /** The destination under the mouse, if any (it beats the cycling). */
   private hoverTarget: THREE.Object3D | null = null;
   private pathMaterials = PLAYER_COLORS.map(
-    (color) => new THREE.MeshBasicMaterial({ color, depthWrite: false }),
+    (color) => new THREE.MeshBasicMaterial({ map: dishTexture(color), transparent: true, depthWrite: false }),
   );
-  private landMaterial = new THREE.MeshBasicMaterial({ color: '#ffffff', depthWrite: false });
+  private landMaterial = new THREE.MeshBasicMaterial({
+    map: dishTexture('#fffaf0'),
+    transparent: true,
+    depthWrite: false,
+  });
   private crossGeometry = new THREE.PlaneGeometry(0.042, 0.042).rotateX(-Math.PI / 2);
   private crossMaterial = new THREE.MeshBasicMaterial({
     map: crossTexture(),
