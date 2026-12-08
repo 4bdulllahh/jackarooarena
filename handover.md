@@ -4,7 +4,7 @@ For the next Claude session. The user starts it with **"continue read the handov
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone (or ask what's next if no plan is open).
 
-**Feedback round 4 (R1-R15, plan below) is released as 0.6.0: pushed, tagged `v0.6.0` and deployed (2026-12-08). Next round (user's pick): music, host room settings (turn timer, bot level), partner signals + replay last move; then Chaos mode. Start it with the usual workflow (play back, questions, plan).** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
+**Feedback round 5 (S1-S13, plan below) is built as 0.7.0 (tag `v0.7.0`); push and deploy wait for the user's OK. Next round (user's pick): music, host room settings (turn timer, bot level), partner signals + replay last move; then Chaos mode.** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
 next session, run `git log --oneline 603a396..HEAD` and `git diff --stat 603a396` (plus `git status` for uncommitted work), read what they changed,
 and update this file to match before building on it. Never undo their changes.
 
@@ -236,7 +236,7 @@ User answers: throw sound = soft paper snap + wood tap; wheel = right-click open
 | S10 | `#customise` aside (made in ui.ts, placed after `#lobby`, styled in style.css): Marble trail (the `#trail` button, moved out of Settings) + locked Marble colours, Card style, Table style; shown on the home and room screens only, under the window below 1100 px | M | done |
 | S11 | `ChatWheel` (src/lobby/wheel.ts, SVG): right-click the table or T opens it in a match you play in; inner ring = groups, hover fills the outer ring, left-click a line sends it; left-click elsewhere, right-click or Esc closes. Taunt button, `#taunts` menu and `#tools` buttons gone; the turn pill is alone top right (`#game` top 1rem) | M | done |
 | S12 | `CHAT` in domain/taunts.ts (Taunts, Team, Messages, Compliments, Ragebait; `isChat`, `chatLabel`, `isTeamChat`, tested: no card talk in Team). Same `{t:'taunt', id}` message; the server's `tauntAll` sends team lines only to the speaker's team; team bubbles have a green edge and "Team:"; non-taunt lines play `sounds.chat()` | M | done |
-| S13 | Test, docs, release 0.7.0 (ask before push) | S | |
+| S13 | Tested: team chat routing with 3 WebSocket clients on the dev server (partner yes, opponent no), checks green. Release 0.7.0: version, `docs/releases/v0.7.0.md`, README, roadmap. Hero screenshot not refreshed | S | done |
 
 ## Feedback round 4 (2026-12-08, toward 0.6.0): approved plan
 

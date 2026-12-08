@@ -8,10 +8,10 @@ A loud, chill 4-player Jackaroo party game in the browser. Make a room, send the
 sabotage your friends' marbles around the board, 2 against 2. No account and no
 download: bots fill empty seats, and the server keeps every hand hidden so nobody can cheat.
 
-**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.6.0 · **Plays in:** any modern desktop browser
+**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.7.0 · **Plays in:** any modern desktop browser
 
 [![Check](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml/badge.svg)](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml)
-![Version 0.6.0](https://img.shields.io/badge/version-0.6.0-d9a441.svg)
+![Version 0.7.0](https://img.shields.io/badge/version-0.7.0-d9a441.svg)
 ![Platform: web](https://img.shields.io/badge/platform-web-5d8fe6.svg)
 
 <p align="center"><img src="docs/screenshots/table.jpg" alt="The + board from above in the 3D majlis, the move log open under the turn bar, gold name tag on the player to move and your cards at the bottom left" width="860" /></p>
@@ -29,7 +29,7 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 - **No cheating.** Dealing, hands and every move are handled on the server.
 - **Upgraded Levant house rules.** 7 splits, the 5 that moves any marble, the K that kills its whole path, and the red cards:
   - **Red J** swaps any two marbles on the track, they float over each other.
-  - **Red 10** makes the next player burn a card of their choice.
+  - **Red 10** moves 10, or makes the next player burn a card of their choice.
   - **Red Q** lets you pick one of the next player's face-down cards to burn.
   - **Burn all** when a fresh hand has nothing playable.
 
@@ -50,8 +50,9 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 - **Name tags** on every cushion, glowing gold on whoever's turn it is.
 - **Real sounds.** Cards thrown on the table, marbles on wood, a sound for every action, all recorded.
 - **Match stats.** The end screen names the MVP, most kills, most burned, longest move and how long the match took.
-- **Taunts.** Six quick taunts with sounds and speech bubbles (T).
-- **Settings.** Master, game sound and taunt volume, Low, Medium or High graphics, and your marble trail.
+- **Quick chat wheel.** Right-click the table for a walnut and brass wheel: taunts with sounds, messages, compliments, ragebait, and team lines only your partner sees.
+- **Settings and pause menu.** Sound on or off, master, game sound and taunt volume, and Low, Medium or High graphics, all in the pause menu too, with How to play and Copy room link.
+- **Customise.** Pick your marble trail next to the main menu. Marble colours, card and table styles are coming soon.
 
 | The menu | Your room |
 | --- | --- |
@@ -62,14 +63,16 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 | Key or action | What it does |
 | --- | --- |
 | Click a card, then a marble | Play it (options like Move or Burn show as pills) |
-| 1 to 5 | Pick a card, then a marble |
+| 1 to 5 | Pick a card, then an option or a marble |
 | Enter | Move the picked marble to the spot on show |
-| T | Taunts |
+| Right-click or T | Quick chat wheel |
 | Esc | Take back the first marble of a 7, or open the menu |
 
 ## What's next
 
-- **Feedback round 5:** what our friends find playing 0.6.0.
+- **Feedback round 6:** what our friends find playing 0.7.0.
+- **Room settings for the host:** turn timer and bot level.
+- **Partner signals and replay the last move.**
 - **Music:** a calm background track to go with the room.
 - **Chaos mode:** power-up cards and jokers in a dark, stormy room.
 - **More player counts and boards:** 1v1, 3v3 and 4v4, and other board shapes.

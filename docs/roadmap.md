@@ -5,6 +5,9 @@
 | Item | Why | Size |
 | --- | --- | --- |
 | Music | A calm background track for the majlis | M |
+| Host room settings | Turn timer 15 / 30 / 60 s and bot level | M |
+| Partner signals + replay | Quick pings for your teammate, replay the last move | M |
+| Customisation | Marble colours, card styles, table styles (the box is in, locked) | L |
 | Chaos mode | 4 normal + 4 power-up cards, jokers, dark stormy room. Power-ups not designed yet | L |
 | 1v1, 3v3, 4v4 | More player counts, each needs its own board | L |
 | Other board shapes | Hexagon, square and more, chosen when making a room | M |
@@ -14,9 +17,6 @@
 
 - Arabic language
 - End-of-match awards beyond the stats (kills, burns, MVP per team)
-- Host room settings: turn timer 15 / 30 / 60 s, bot level
-- Partner signals only your teammate sees
-- Replay the last move
 - Marble skins (glass, wood, brass, pearl)
 - A short first-game tutorial against bots
 - Majlis themes (Ramadan lanterns, night desert tent)
@@ -37,4 +37,5 @@
 | The big redesign: top view, no characters, cards in a row, name pills, the real 76-hole board, menu window, link rooms with host seating and spectators | 0.4.0 |
 | The lively update: drag and throw cards, dealing and swirl animations, marble trails and kill bursts, gold turn tags, red Q victim view, real CC0 sounds, new logo and card backs, quit game, gentler autoplay, custom cursors | 0.5.0 |
 | Feedback round 3: nothing overlaps (card, marble, deal one player at a time, then the turn), hover a card to preview its moves (filled path holes, Ace 1 and 11 in turn), cards flip and fly in, greyed unplayable cards and a burn note, a real card throw and a sound for every action, simple random kill sounds, brass scrollbar, the user's own logo, a 5 moves your own start marble | 0.6.0 |
+| Feedback round 5: nothing passes through the board, a calm card throw, red 10 moves 10 or burns, 7 split hints, stronger marble contrast, the game goes on in a background tab, quick hand rise, brass choice pills, pause menu with sound and graphics, Customise box, right-click quick chat wheel with team-only lines | 0.7.0 |
 | Feedback round 4: the + board (home lane points at you), move log, 7 split with both marbles floating, distinct K, Q and J, path colour inside the holes, ten trail looks in each marble's colour (pick yours in Settings), kill and home moments with screen shake, new logo everywhere, softer card throw, card backs clear of the board, keyboard marble picking | 0.6.0 |
