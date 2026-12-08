@@ -157,6 +157,7 @@ button:disabled {
    shows through it. */
 #lobby {
   position: fixed;
+  z-index: 20; /* over the table notes (autoplay, burn) */
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -981,4 +982,22 @@ button:disabled {
   #auto-note {
     animation: none;
   }
+}
+
+/* The pause menu: sound, volume and graphics right there, under a thin brass line. */
+#settings-controls,
+#pause-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+#pause-panel {
+  width: 100%;
+  max-width: 22rem;
+  margin: 0.3rem auto 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--edge);
+}
+#pause-panel[hidden] {
+  display: none;
 }

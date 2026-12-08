@@ -82,9 +82,11 @@ export function startLobbyUi(
       <button type="button" id="resume" hidden>Back to the game</button>
       <button type="button" id="rematch" hidden>Rematch</button>
       <button type="button" id="leave" hidden>Back to start menu</button>
+      <button type="button" id="copy-game" hidden>Copy room link</button>
+      <div id="pause-panel" hidden></div>
       <div class="small">
         <button type="button" id="go-rules" data-go="rules">How to play</button>
-        <button type="button" data-go="settings">Settings</button>
+        <button type="button" data-go="settings" id="go-settings">Settings</button>
         <button type="button" disabled id="chaos">Chaos (soon)</button>
       </div>
     </section>
@@ -109,11 +111,13 @@ export function startLobbyUi(
     </form>
     <section id="settings" hidden>
       <h2>Settings</h2>
+      <div id="settings-controls">
       <label>Master <input type="range" id="volume-master" min="0" max="100" step="5" /></label>
       <label>Effects <input type="range" id="volume-effects" min="0" max="100" step="5" /></label>
       <label>Taunts <input type="range" id="volume-taunts" min="0" max="100" step="5" /></label>
       <button type="button" id="graphics">Graphics</button>
       <button type="button" id="trail" title="How your marbles look when they move. Everyone sees it.">Marble trail</button>
+      </div>
       <button type="button" data-go="home">Back</button>
     </section>
     <section id="room" hidden>
@@ -284,6 +288,11 @@ export function startLobbyUi(
     $('game').hidden = false;
     // In a game the window is a pause menu: no Play or Chaos, a way back to the table instead.
     $('big').hidden = $('chaos').hidden = true;
+    // The pause menu holds the sound and graphics controls itself, plus the room link when online.
+    $('pause-panel').append($('settings-controls'));
+    $('pause-panel').hidden = false;
+    $('go-settings').hidden = true;
+    $('copy-game').hidden = socket === null;
     const over = view.winner !== null;
     $('resume').hidden = over;
     $('rematch').hidden = !over || !lobby?.isHost;
@@ -420,7 +429,9 @@ export function startLobbyUi(
   // Coming back to a room link you were already in: rejoin your seat straight away.
   if (isRoomCode(codeFromUrl) && nameInput.value && localStorage.getItem(`id:${codeFromUrl}`))
     void roomExists(codeFromUrl).then((ok) => ok && connect(codeFromUrl));
-  $('copy').onclick = () => navigator.clipboard.writeText(location.href).then(() => say('Link copied.'));
+  $('copy').onclick = $('copy-game').onclick = () =>
+    navigator.clipboard.writeText(location.href).then(() => say('Link copied.'));
+  $('settings-controls').prepend($('mute')); // sound on or off sits with the volume sliders
   return {
     play: (play) => send({ t: 'play', play }),
     taunt: (id) => send({ t: 'taunt', id }),
