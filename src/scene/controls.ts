@@ -691,7 +691,9 @@ export class Controls {
 
   /** A spot is chosen: its play, or for a 7 the first marble's spot (then the second marble). */
   private chooseSpot(options: Play[]): void {
-    if (options.length === 1) return this.play(options[0]!);
+    // A 7's first spot always stops for the second marble, even when only one can take the rest.
+    if (options.length === 1 && (options[0]!.kind !== 'split' || this.secondHalf))
+      return this.play(options[0]!);
     // A 7: the first marble's spot is chosen. It keeps floating with its path on show while you
     // pick the second marble and where the rest of the 7 takes it; then both move together.
     this.sound('select');

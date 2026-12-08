@@ -236,7 +236,7 @@ User answers: board B (+ board, base in the corner by your start); 7 = click A a
 | R11 | Settings button `#trail` (ui.ts) cycles Surprise me + 10 looks, saved as localStorage `trail`; sent in `{t:'join', ..., trail}` (re-sent on change), kept on the `Seat` (`TRAILS`, `isTrail` in domain/lobby.ts, tested), `lobbyView` seats carry `trail`, `onTrails` hook sets `effects.chosen`; offline you are seat 0 | M | done |
 | R12 | Kills: shockwave ring + burst + camera shake (`Effects.shake`, applied in main.ts); first landing in home: ring + star fountain (`effects.home`, `celebrated` set in main.ts). Particles die before headless Edge shows them: not seen moving yet | S | done |
 | R13 | `throwPlayed(view)` in main.ts finds the played card in the move log when the deck ran out (it flies in, then `clearPile` sinks the pile after `CARD_MS` + 700 ms); `ownThrown` + `Pile.take` pull your card back when autoplay played another; number keys pick a marble once a card is thrown, Enter moves it (`movable`, `pickMarble`, `chooseSpot` in controls.ts). Top pill vs turn bar: no overlap at 1280 px, left as is | M | done |
-| R14 | Thorough test: long bot games + browser games, report and questions | M | |
+| R14 | Tested: 400 bot games (171,538 plays, all levels) kept rules, card count, log and hand privacy; largest view 48 KB late in a game (the log). Browser: the 7 flow driven step by step (A floats, A+B float, undo, one split sent), 90 s bot game with no page errors. Fix: a 7 always stops for marble B, even when only one can take the rest | M | done |
 | R15 | Docs and release 0.6.0 (ask before push/deploy) | S | |
 
 ## Feedback round 3 (2026-12-07): approved plan, built
