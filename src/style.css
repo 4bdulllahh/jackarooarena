@@ -604,44 +604,65 @@ button:disabled {
   gap: 0.6rem 2.4rem;
   max-width: 90vw;
 }
+/* Choice pills: polished brass in a walnut ring, so they read at a glance over the dark board. */
 #choices button {
   position: relative;
-  min-width: 7.5rem;
-  padding: 0.6rem 1.6rem;
-  border: 1px solid var(--brass-deep);
-  border-radius: 2.2rem / 50%; /* soft swollen ends, like the sketch */
-  background: var(--panel);
-  color: var(--cream);
-  font-size: 1rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-  box-shadow: var(--sheen), var(--shadow);
-  animation: rise-in 0.45s var(--ease) backwards;
-}
-#choices button::before,
-#choices button::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: 1rem;
-  height: 0.5rem;
-  translate: 0 -50%;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 0.7rem;
+  min-width: 9rem;
+  padding: 0.55rem 1.5rem 0.6rem 0.6rem;
+  border: 1px solid #fff1c8;
+  border-radius: 999px;
   background:
-    radial-gradient(circle, var(--brass) 0.15rem, transparent 0.17rem) no-repeat 0 50% / 0.5rem 0.5rem,
-    linear-gradient(var(--brass-deep), var(--brass-deep)) no-repeat 0.3rem 50% / 0.7rem 1px;
+    radial-gradient(120% 90% at 50% 0%, rgb(255 248 220 / 0.55), transparent 55%),
+    linear-gradient(#f4d58e, #dcaa4a 55%, #b8862f);
+  color: #2a170a;
+  text-align: left;
+  box-shadow:
+    0 0 0 3px #2a170a,
+    0 0 0 4px var(--brass-deep),
+    inset 0 -2px 0 rgb(120 70 10 / 0.45),
+    0 14px 30px -10px rgb(0 0 0 / 0.75);
+  animation: rise-in 0.45s var(--ease) backwards;
+  transition:
+    translate 0.2s var(--ease),
+    box-shadow 0.2s var(--ease),
+    filter 0.2s;
 }
-#choices button::before {
-  right: 100%;
+#choices .key {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 50%;
+  background: linear-gradient(#3a2414, #1f1209);
+  color: var(--brass);
+  font-weight: 600;
+  font-size: 0.85rem;
+  box-shadow: inset 0 1px 0 rgb(255 220 160 / 0.2);
 }
-#choices button::after {
-  left: 100%;
-  scale: -1 1;
+#choices .label {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+#choices .hint {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #5a3814;
 }
 #choices button:hover,
 #choices button:focus-visible {
-  border-color: var(--brass);
-  background: var(--panel-strong);
-  color: #fff4e0;
+  translate: 0 -3px;
+  filter: brightness(1.08);
+  box-shadow:
+    0 0 0 3px #2a170a,
+    0 0 0 4px var(--brass),
+    0 0 28px 2px rgb(240 190 90 / 0.5),
+    0 18px 34px -10px rgb(0 0 0 / 0.75);
 }
 #choices button:nth-child(2) {
   animation-delay: 50ms;

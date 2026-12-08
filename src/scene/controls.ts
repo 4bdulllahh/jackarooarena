@@ -153,6 +153,20 @@ const LABEL: Record<Play['kind'], string> = {
   pickBurn: 'Burn',
 };
 
+/** The small line under each choice pill. */
+const HINT: Record<Play['kind'], string> = {
+  exit: 'A new marble onto your start',
+  move: 'Pick a marble on the board',
+  king: 'Knock out everything on the way',
+  split: 'Share the 7 between two marbles',
+  swap: 'Trade places with another marble',
+  burnNext: 'They lose a card of their choice',
+  pickNext: "Pick one of the next player's cards",
+  burn: 'Lose this card, play passes',
+  burnAll: 'Your turn passes',
+  pickBurn: 'Burn the card you picked',
+};
+
 /** A card's plays grouped by what they do, in the order they first appear. */
 export function optionGroups(plays: readonly Play[]): Map<string, Play[]> {
   const groups = new Map<string, Play[]>();
@@ -277,7 +291,10 @@ export class Controls {
         (c) => c !== null,
       );
       if (this.picking && n >= 1) this.pick(n - 1);
-      else if (n >= 1 && this.card !== null) this.pickMarble(this.movable()[n - 1]);
+      else if (n >= 1 && this.card !== null && this.open.length === 0) {
+        const pills = [...this.pillGroups().values()]; // number keys pick a choice pill
+        if (pills[n - 1]) this.choose(pills[n - 1]!);
+      } else if (n >= 1 && this.card !== null) this.pickMarble(this.movable()[n - 1]);
       else if (n >= 1 && n <= hand.length && !this.board.moving) this.pickCard(hand[n - 1]!);
       // Enter moves the picked marble to the spot on show (with several spots they take turns).
       if (e.key === 'Enter' && this.shown?.userData.plays)
@@ -435,9 +452,15 @@ export class Controls {
     const groups = this.pillGroups();
     this.pills.hidden = groups.size === 0;
     this.pills.replaceChildren(
-      ...[...groups].map(([label, plays]) => {
+      ...[...groups].map(([label, plays], i) => {
         const button = document.createElement('button');
-        button.textContent = label;
+        const part = (cls: string, text: string) => {
+          const span = document.createElement('span');
+          span.className = cls;
+          span.textContent = text;
+          return span;
+        };
+        button.append(part('key', String(i + 1)), part('label', label), part('hint', HINT[plays[0]!.kind]));
         button.onclick = () => {
           this.sound('click');
           this.choose(plays);

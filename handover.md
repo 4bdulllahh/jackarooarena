@@ -231,7 +231,7 @@ User answers: throw sound = soft paper snap + wood tap; wheel = right-click open
 | S5 | Contrast: honey holes (`#b98c58` to `#4b2f17`), `PLAYER_COLORS` deeper (yellow `#ffc21a` gold), darker halo rim (`blobTexture`) | S | done |
 | S6 | Background tab: main.ts `frame(t, draw)`; a 250 ms timer runs it without drawing while `document.hidden`; sound.ts `level()` is 0 while hidden. Not tried in a real hidden tab | M | done |
 | S7 | Your cards rise when the mouse is on them and drop when it leaves: `overHand` in main.ts projects their bounding box, 16 px margin | S | done |
-| S8 | Choice pills redesign | S | |
+| S8 | Choice pills: polished brass in a walnut ring, number badge, label + hint line (`HINT` in controls.ts); number keys pick a pill | S | done |
 | S9 | Pause menu: sound, volume, graphics, How to play, Copy link; top right only the turn pill | M | |
 | S10 | Customise box (main screen + lobby): trail unlocked, rest Coming soon | M | |
 | S11 | Right-click wheel replaces the Taunt button | M | |
