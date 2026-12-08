@@ -11,7 +11,7 @@ import { TABLE_HEIGHT } from './majlis';
 const ROW_DIST = 0.5; // your row's distance in front of the camera
 const ROW_HEIGHT = 0.25; // a card's height as a share of the screen height
 const PICK_HEIGHT = 0.3; // a red Q pick: the victim's cards in the middle of the screen
-const BACKS_R = 0.76; // where the other players' cards lie, from the table's centre
+const BACKS_R = 0.785; // where the other players' cards lie, from the table's centre
 const BACKS_SCALE = 1.65; // bigger than real so they read from the top view
 const BACKS_GAP = 0.072 * BACKS_SCALE;
 const FAN_R = 0.26; // the fanned hand's radius, from the point the cards are held at
@@ -87,7 +87,7 @@ export class Seats {
       const seat = new THREE.Group();
       seat.rotation.y = (s * Math.PI) / 2;
       const row = new THREE.Group();
-      row.position.set(0, TABLE_HEIGHT + 0.002, BACKS_R);
+      row.position.set(0, TABLE_HEIGHT + 0.004, BACKS_R);
       seat.add(row);
       this.group.add(seat);
       this.backs.push(row);
@@ -306,7 +306,7 @@ export class Seats {
       const lift = (row.userData.lift = ease((row.userData.lift as number) ?? 0, s === this.raised ? 1 : 0));
       const thinking = s === this.thinking && s !== this.raised && s !== this.me;
       const fan = (row.userData.fan = ease((row.userData.fan as number) ?? 0, thinking ? 1 : 0));
-      row.position.y = TABLE_HEIGHT + 0.002 + lift * 0.06 + fan * 0.05;
+      row.position.y = TABLE_HEIGHT + 0.004 + lift * 0.06 + fan * 0.05;
       const n = row.children.length;
       const beat = Math.floor(now / 650 + s * 7);
       const choosing = Math.floor(fract(Math.sin(beat * 12.9898) * 43758.5453) * n);

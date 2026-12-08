@@ -37,8 +37,8 @@ await render(
     background:radial-gradient(circle at 30% 40%,#7a3a16,#3a1a0a 60%,#160903);font-family:'Arial Black',Impact,sans-serif">
     <img src="${logo}" width="630" height="630" style="display:block">
     <div style="color:#f3e2c4">
-      <div style="font-size:64px;color:#f2c14e;line-height:1.05">JackarooArena</div>
-      <div style="font-size:40px;margin-top:14px">Jackaroo for 4 friends</div>
+      <div style="font-size:50px;color:#f2c14e;line-height:1.05">JackarooArena</div>
+      <div style="font-size:34px;margin-top:14px;white-space:nowrap">Jackaroo for 4 friends</div>
       <div style="font-family:system-ui,sans-serif;font-size:30px;margin-top:28px;line-height:1.35">
         2 vs 2 in a cosy 3D majlis.<br>Free in your browser, no account.
       </div>

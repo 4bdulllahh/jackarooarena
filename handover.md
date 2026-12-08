@@ -225,8 +225,8 @@ User answers: board B (+ board, base in the corner by your start); 7 = click A a
 | --- | --- | --- | --- |
 | R1 | + board mock-ups (A, B) | S | done |
 | R2 | + board: `BOARD_TURN` in layout.ts turns track, homes and bases 45°; numbers turned in board.ts; tests | M | done |
-| R3 | Card backs never clip through the table or anything else | S | |
-| R4 | New logo: tab icon, card back medallion, link preview | S | |
+| R3 | Card backs never clip: `BACKS_R` 0.785 (clear of the board edge), 4 mm up | S | done |
+| R4 | New logo: `public/logo.jpg` (menu), `logo-mark.jpg` (mouth + marble crop: card backs, icons), og.png (`?v=2` in index.html so link previews refresh) | S | done |
 | R5 | Throw sound: friction cut, fade in, soft thud | S | |
 | R6 | Distinct K, Q, J faces matching the number cards | M | |
 | R7 | Path highlights sit down in the holes, depth and texture | M | |
