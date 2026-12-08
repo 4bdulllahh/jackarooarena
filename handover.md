@@ -230,7 +230,7 @@ User answers: throw sound = soft paper snap + wood tap; wheel = right-click open
 | S4 | 7 split: after A's spot, every marble that can take the rest floats with its path and landing (`hints` group in controls.ts) until you pick one | M | done |
 | S5 | Contrast: honey holes (`#b98c58` to `#4b2f17`), `PLAYER_COLORS` deeper (yellow `#ffc21a` gold), darker halo rim (`blobTexture`) | S | done |
 | S6 | Background tab: main.ts `frame(t, draw)`; a 250 ms timer runs it without drawing while `document.hidden`; sound.ts `level()` is 0 while hidden. Not tried in a real hidden tab | M | done |
-| S7 | Your cards rise and drop on hover of the cards | S | |
+| S7 | Your cards rise when the mouse is on them and drop when it leaves: `overHand` in main.ts projects their bounding box, 16 px margin | S | done |
 | S8 | Choice pills redesign | S | |
 | S9 | Pause menu: sound, volume, graphics, How to play, Copy link; top right only the turn pill | M | |
 | S10 | Customise box (main screen + lobby): trail unlocked, rest Coming soon | M | |

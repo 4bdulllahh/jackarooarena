@@ -266,12 +266,33 @@ function resize() {
 addEventListener('resize', resize);
 resize();
 
-canvas.addEventListener('pointermove', (e) => {
-  const x = (e.clientX / innerWidth) * 2 - 1;
-  const y = (e.clientY / innerHeight) * 2 - 1;
-  // Your cards: the bottom left raises them; moving off them lowers them again.
-  handUp = handUp ? x < 0.1 && y > 0 : x < -0.2 && y > 0.55;
-});
+// Your cards rise as soon as the mouse is on them and drop as soon as it leaves (a 16 px margin).
+const handBox = new THREE.Box3();
+const handCorner = new THREE.Vector3();
+function overHand(px: number, py: number): boolean {
+  handBox.makeEmpty();
+  for (const card of players.ownCards()) handBox.expandByObject(card);
+  if (handBox.isEmpty()) return false;
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < 8; i++) {
+    handCorner
+      .set(
+        i & 1 ? handBox.max.x : handBox.min.x,
+        i & 2 ? handBox.max.y : handBox.min.y,
+        i & 4 ? handBox.max.z : handBox.min.z,
+      )
+      .project(camera);
+    const [sx, sy] = [((handCorner.x + 1) / 2) * innerWidth, ((1 - handCorner.y) / 2) * innerHeight];
+    [left, top, right, bottom] = [
+      Math.min(left, sx),
+      Math.min(top, sy),
+      Math.max(right, sx),
+      Math.max(bottom, sy),
+    ];
+  }
+  return px > left - 16 && px < right + 16 && py > top - 16 && py < bottom + 16;
+}
+canvas.addEventListener('pointermove', (e) => (handUp = overHand(e.clientX, e.clientY)));
 let dim = 0; // the room dims around the board during a match
 const look = new THREE.Vector3();
 let cardsUp = 0;
