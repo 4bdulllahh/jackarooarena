@@ -39,6 +39,15 @@ export interface Game {
   winner: 0 | 1 | null;
   /** Kills, burns and moves so far, for the end screen (missing in games saved before S13). */
   stats?: Stats;
+  /** Every play so far, for the move log (missing in games saved before round 4). All of it is public. */
+  log?: LogEntry[];
+}
+
+/** One play in the move log: who made it, what it was, and the marbles it sent back to base. */
+export interface LogEntry {
+  by: Player;
+  play: Play;
+  killed: number[];
 }
 
 const DEAL_SIZES = [4, 4, 5];
@@ -179,9 +188,12 @@ export function applyPlay(game: Game, player: Player, play: Play, random: () => 
   const chosen = options(game, player).find((o) => playKey(o.play) === key);
   if (!chosen) return null;
 
-  const g: Game = structuredClone(game);
+  const { log = [], ...rest } = game; // the log only grows: copy the list, not every entry in it
+  const g: Game = structuredClone(rest);
   g.marbles = [...chosen.marbles];
   recordPlay((g.stats ??= emptyStats()), game, player, play, g.marbles);
+  const killed = game.marbles.flatMap((pos, m) => (pos !== BASE && g.marbles[m] === BASE ? [m] : []));
+  g.log = [...log, { by: player, play, killed }];
 
   if (play.kind === 'pickBurn') {
     const victim = (game.pending as { victim: Player }).victim;
@@ -245,5 +257,6 @@ export function viewFor(game: Game, player: Player) {
     winner: game.winner,
     stats: game.stats ?? emptyStats(),
     lastDiscard: game.discard.at(-1) ?? null,
+    log: game.log ?? [],
   };
 }

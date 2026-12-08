@@ -231,7 +231,7 @@ User answers: board B (+ board, base in the corner by your start); 7 = click A a
 | R6 | Court cards (`courtHalf` in cards.ts): K bearded with tall crown, ermine and sword; Q long dark hair, tiara, pearls, rose; J young, plumed cap, ruff, spear | M | done |
 | R7 | Path and landing highlights hole-sized (0.0185 / 0.019) with `dishTexture` in controls.ts: dark walls, light pooled in the middle, grain, lit lip | M | done |
 | R8 | 7 split: after A's spot, A keeps floating with its path in `held`, B floats when picked (`Board.raised` is now a list), one split play moves both at once; Esc or clicking A again = `undoFirstHalf`. Not tried by hand | M | done |
-| R9 | Move log under the turn bar on hover | M | |
+| R9 | Move log: `Game.log` (`LogEntry`: by, play, killed; public info) sent in `viewFor`; `logLine` in rules.ts (tested); `#log` list in `#game` opens on hover (style.css), newest first, kills red | M | done |
 | R10 | Effects 1: marble-coloured trails, shared + per-colour sets mixed | M | |
 | R11 | Effects 2: own trail style in Settings, seen by everyone | M | |
 | R12 | Effects 3: combos on kills and home entries | S | |

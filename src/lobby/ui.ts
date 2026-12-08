@@ -2,10 +2,10 @@
 // hides it). Also the turn bar, the match end stats and the networking.
 import type { Level } from '../domain/bot';
 import { cardName } from '../domain/cards';
-import type { Play } from '../domain/game';
+import type { LogEntry, Play } from '../domain/game';
 import { MAX_NAME } from '../domain/lobby';
 import { type Stats, leader, mvpScore } from '../domain/stats';
-import { RULES } from './rules';
+import { RULES, logLine } from './rules';
 import { isRoomCode } from '../domain/roomCode';
 import { type TauntId, isTaunt } from '../domain/taunts';
 
@@ -27,6 +27,8 @@ export interface GameView {
   pending: { kind: string; by?: number; victim?: number } | null;
   winner: 0 | 1 | null;
   lastDiscard: number | null;
+  /** Every play so far (missing from servers older than round 4). */
+  log?: LogEntry[];
   deadline: number | null;
   plays: Play[];
   /** Seats on autoplay. */
@@ -296,8 +298,28 @@ export function startLobbyUi(
   }
 
   let shown: GameView | null = null; // what the table shows now (behind `game` while it plays out)
+  let logged = -1;
+  /** The move log under the turn bar (opens on hover): newest first, kills in red. */
+  function renderLog() {
+    const log = shown?.log ?? [];
+    if (log.length === logged) return;
+    logged = log.length;
+    $('log').replaceChildren(
+      ...log
+        .map((entry) => {
+          const li = document.createElement('li');
+          li.textContent = logLine(entry, entry.by === lobby?.you ? 'You' : nameOf(entry.by));
+          li.style.setProperty('--dot', `var(--${COLOR[entry.by]})`);
+          if (entry.killed.length) li.dataset.kill = '';
+          return li;
+        })
+        .reverse(),
+    );
+  }
+
   function renderTurn() {
     if (!shown) return;
+    renderLog();
     const last = shown.lastDiscard === null ? '' : ` · last card: ${cardName(shown.lastDiscard)}`;
     const bar = $('game');
     if (shown.winner !== null) {

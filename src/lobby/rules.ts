@@ -1,6 +1,8 @@
 // How to play: one scrolling list in the menu window, and the short help shown when you hover a card.
 // The house rules in full are in docs/braindump.md.
-import { type Card, isRed, rankOf } from '../domain/cards';
+import { type Card, cardName, isRed, rankOf } from '../domain/cards';
+import { ownerOf } from '../domain/board';
+import type { LogEntry } from '../domain/game';
 
 export const RULES: [title: string, text: string][] = [
   [
@@ -51,4 +53,39 @@ export function cardHelp(card: Card): string {
   if (rank === 11) return red ? 'Swap one of your marbles with any other marble' : 'Move 11';
   if (rank === 12) return red ? "Pick one of the next player's cards to burn" : 'Move 12';
   return `Move ${rank}`;
+}
+
+const COLORS = ['red', 'blue', 'yellow', 'green'];
+
+/** One line of the move log, e.g. "Sara played 7: split 3 + 4, killed blue". `name` is the player's name. */
+export function logLine({ play, killed }: LogEntry, name: string): string {
+  const card = 'card' in play ? cardName(play.card) : '';
+  const did = (() => {
+    switch (play.kind) {
+      case 'exit':
+        return `played ${card}: brought a marble out`;
+      case 'move':
+        return play.steps < 0
+          ? `played ${card}: moved back ${-play.steps}`
+          : `played ${card}: moved ${play.steps}`;
+      case 'king':
+        return `played ${card}: moved 13`;
+      case 'split':
+        return `played ${card}: split ${play.a.steps} + ${play.b.steps}`;
+      case 'swap':
+        return `played ${card}: swapped with ${COLORS[ownerOf(play.target)]}`;
+      case 'burnNext':
+        return `played ${card}: the next player burns a card`;
+      case 'pickNext':
+        return `played ${card}: picks a card to burn`;
+      case 'burn':
+        return `burned ${card}`;
+      case 'burnAll':
+        return 'burned their whole hand';
+      case 'pickBurn':
+        return "burned one of the next player's cards";
+    }
+  })();
+  const kills = killed.length ? `, killed ${killed.map((m) => COLORS[ownerOf(m)]).join(' and ')}` : '';
+  return `${name} ${did}${kills}`;
 }
