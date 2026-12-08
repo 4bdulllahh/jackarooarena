@@ -125,7 +125,7 @@ export class Pile {
         const flipT = f.flip ? Math.min(1, fly / FLIP_SHARE) : 1;
         const go = f.flip ? Math.max(0, (fly - FLIP_SHARE) / (1 - FLIP_SHARE)) : fly;
         const e = go * go * (3 - 2 * go);
-        const lift = Math.sin(flipT * Math.PI) * 0.06;
+        const lift = Math.sin(flipT * Math.PI) * Math.max(0.06, 0.05 * f.fromScale); // high enough that a standing card clears the table
         mesh.position.lerpVectors(f.from, SHOW_AT, e);
         mesh.position.y += lift + Math.sin(go * Math.PI) * 0.08 + Math.sin((now - f.start) / 380) * 0.008 * e;
         if (f.flip && flipT < 1) {

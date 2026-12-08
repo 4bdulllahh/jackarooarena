@@ -218,6 +218,26 @@ User answers: logo = bold ink comic (lower half of an angry face, teeth crushing
 | P11 | `Seats.middle` ('burn' / 'victim') moves your own row to the middle of the screen. Red 10: click one there, `#center-note` says "Pick a card to burn". Red Q victim: `{t:'peek', index}` relays the attacker's hover to the victim only; with no peek for 1.5 s (bots, offline) the hover wanders at random. Not seen in a real 2-browser room yet | M | done |
 | P12 | Docs, README, release 0.5.0 (tag `v0.5.0`, notes in `docs/releases/v0.5.0.md`) | S | done (push and deploy waiting for the user's OK) |
 
+## Feedback round 5 (2026-12-08, toward 0.7.0): approved plan
+
+User answers: throw sound = soft paper snap + wood tap; wheel = right-click opens, hover a category, left-click a line, left-click elsewhere or Esc closes (like GTA V's weapon wheel, walnut/brass/beige, zen); pause menu = sound on/off, volume, graphics, How to play, Copy room link (Autoplay stays bottom right); contrast = darker holes + richer marbles; team quick chat never talks about cards; customisation: trail unlocked now, marbles/cards/table "Coming soon". Run without stopping.
+
+| # | What | Size | Status |
+| --- | --- | --- | --- |
+| S1 | No clipping: `clearance()` in seats.ts lifts each card back until its corners and edge midpoints clear the board (`BOARD_TOP`), its lip and the table; the fan floats 9 cm; pile flips lift by the card's size | M | done |
+| S2 | Throw sound: paper snap + wood tap | S | |
+| S3 | Red 10: Move / Burn choice always shows | S | |
+| S4 | 7 split: marbles that can take the rest float with their paths | M | |
+| S5 | Contrast: darker holes, deeper marbles with a dark rim, amber-gold yellow | S | |
+| S6 | Background tab: the game goes on, audio muted | M | |
+| S7 | Your cards rise and drop on hover of the cards | S | |
+| S8 | Choice pills redesign | S | |
+| S9 | Pause menu: sound, volume, graphics, How to play, Copy link; top right only the turn pill | M | |
+| S10 | Customise box (main screen + lobby): trail unlocked, rest Coming soon | M | |
+| S11 | Right-click wheel replaces the Taunt button | M | |
+| S12 | Quick chat categories, team lines partner-only via the server | M | |
+| S13 | Test, docs, release 0.7.0 (ask before push) | S | |
+
 ## Feedback round 4 (2026-12-08, toward 0.6.0): approved plan
 
 User answers: board B (+ board, base in the corner by your start); 7 = click A and its spot (A floats), click B (floats, shows the rest), click B's spot, both move together; move log = card + plain words, newest on top, kills highlighted, whole match; effects = all four ideas (per-colour sets, shared tinted set, own pick in Settings seen by everyone, combos on kills and home); court cards match the number cards' style; card back = mouth + marble crop of the new logo (`E:\Abdullah Work\jackarooarena\logo\jackarooarena new logo.jpeg`); throw sound = trim to the flick + soft thud. Run without stopping.

@@ -6,7 +6,8 @@ import * as THREE from 'three';
 import type { Card } from '../domain/cards';
 import { DEAL_MS, dealAt } from '../domain/timing';
 import { CARD_GEOMETRY, cardMaterial, cardTexture } from './cards';
-import { TABLE_HEIGHT } from './majlis';
+import { BOARD_RADIUS, BOARD_TOP } from './board';
+import { TABLE_HEIGHT, TABLE_RADIUS } from './majlis';
 
 const ROW_DIST = 0.5; // your row's distance in front of the camera
 const ROW_HEIGHT = 0.25; // a card's height as a share of the screen height
@@ -14,6 +15,31 @@ const PICK_HEIGHT = 0.3; // a red Q pick: the victim's cards in the middle of th
 const BACKS_R = 0.785; // where the other players' cards lie, from the table's centre
 const BACKS_SCALE = 1.65; // bigger than real so they read from the top view
 const BACKS_GAP = 0.072 * BACKS_SCALE;
+const corner = new THREE.Vector3();
+const turned = new THREE.Quaternion();
+/** Card corners and edge midpoints, as fractions of half its width and height. */
+const RIM = [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => [x, y] as const)).filter(([x, y]) => x || y);
+
+/**
+ * How far a card back (in its seat's row, the row's origin at height `rowY`) must rise so that no
+ * corner or edge dips into the board, its lip or the table under it.
+ */
+function clearance(mesh: THREE.Mesh, rowY: number): number {
+  turned.setFromEuler(mesh.rotation);
+  let need = 0;
+  for (const [x, y] of RIM) {
+    corner
+      .set(x * 0.0315, y * 0.044, 0)
+      .multiplyScalar(mesh.scale.x)
+      .applyQuaternion(turned)
+      .add(mesh.position);
+    const r = Math.hypot(corner.x, BACKS_R + corner.z);
+    const floor = r < BOARD_RADIUS + 0.01 ? BOARD_TOP : r < TABLE_RADIUS + 0.005 ? TABLE_HEIGHT : -1;
+    need = Math.max(need, floor + 0.003 - (rowY + corner.y));
+  }
+  return need;
+}
+
 const FAN_R = 0.26; // the fanned hand's radius, from the point the cards are held at
 const FAN_STEP = 0.004; // each fanned card sits this far in front of the last, so none clip
 const normal = new THREE.Vector3();
@@ -306,7 +332,7 @@ export class Seats {
       const lift = (row.userData.lift = ease((row.userData.lift as number) ?? 0, s === this.raised ? 1 : 0));
       const thinking = s === this.thinking && s !== this.raised && s !== this.me;
       const fan = (row.userData.fan = ease((row.userData.fan as number) ?? 0, thinking ? 1 : 0));
-      row.position.y = TABLE_HEIGHT + 0.004 + lift * 0.06 + fan * 0.05;
+      row.position.y = TABLE_HEIGHT + 0.004 + lift * 0.06 + fan * 0.09; // the fan floats: whose turn it is
       const n = row.children.length;
       const beat = Math.floor(now / 650 + s * 7);
       const choosing = Math.floor(fract(Math.sin(beat * 12.9898) * 43758.5453) * n);
@@ -344,6 +370,8 @@ export class Seats {
         mesh.position.z -= BACKS_R * away;
         mesh.position.y += Math.sin(t * Math.PI) * 0.12;
         mesh.rotation.z += away * 2.5;
+        // Never through anything: lift the card until its lowest point clears what is under it.
+        mesh.position.y += clearance(mesh, row.position.y);
         (mesh.material as THREE.MeshStandardMaterial).emissive
           .setRGB(0.35, 0.22, 0.05)
           .multiplyScalar(pop + lift * 0.3 + mull * 0.5);
