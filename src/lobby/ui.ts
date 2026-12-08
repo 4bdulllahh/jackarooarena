@@ -3,14 +3,14 @@
 import type { Level } from '../domain/bot';
 import { cardName } from '../domain/cards';
 import type { LogEntry, Play } from '../domain/game';
-import { MAX_NAME } from '../domain/lobby';
+import { MAX_NAME, TRAILS, type Trail, isTrail } from '../domain/lobby';
 import { type Stats, leader, mvpScore } from '../domain/stats';
 import { RULES, logLine } from './rules';
 import { isRoomCode } from '../domain/roomCode';
 import { type TauntId, isTaunt } from '../domain/taunts';
 
 interface LobbyView {
-  seats: ({ name: string; you: boolean } | null)[];
+  seats: ({ name: string; you: boolean; trail?: string | null } | null)[];
   spectators: string[];
   hostSeat: number;
   isHost: boolean;
@@ -48,6 +48,8 @@ export interface TableHooks {
   onGame(view: GameView): void;
   /** Who sits where (bots too), for the name tags. */
   onNames(names: string[]): void;
+  /** The trail look each seat picked in Settings (null: a surprise mix every move). */
+  onTrails(trails: (string | null)[]): void;
   /** Someone threw a taunt. */
   onTaunt(seat: number, id: TauntId): void;
   /** You are a red Q's victim: the attacker is hovering your card at this index (null: none). */
@@ -111,6 +113,7 @@ export function startLobbyUi(
       <label>Effects <input type="range" id="volume-effects" min="0" max="100" step="5" /></label>
       <label>Taunts <input type="range" id="volume-taunts" min="0" max="100" step="5" /></label>
       <button type="button" id="graphics">Graphics</button>
+      <button type="button" id="trail" title="How your marbles look when they move. Everyone sees it.">Marble trail</button>
       <button type="button" data-go="home">Back</button>
     </section>
     <section id="room" hidden>
@@ -157,6 +160,27 @@ export function startLobbyUi(
   let lobby: LobbyView | null = null;
   let game: GameView | null = null;
   const send = (msg: object) => socket?.send(JSON.stringify(msg));
+  // Your marble trail look: Surprise me (a new mix every move) or one fixed look, kept on this device.
+  const myTrail = (): Trail | null => {
+    const saved = localStorage.getItem('trail');
+    return isTrail(saved) ? saved : null;
+  };
+  const trailButton = $('trail');
+  const showTrail = () => {
+    const t = myTrail();
+    trailButton.textContent = `Marble trail: ${t ? t[0]!.toUpperCase() + t.slice(1) : 'Surprise me'}`;
+  };
+  showTrail();
+  trailButton.onclick = () => {
+    const next = TRAILS[TRAILS.indexOf(myTrail()!) + 1]; // after the last look: back to Surprise me
+    if (next) localStorage.setItem('trail', next);
+    else localStorage.removeItem('trail');
+    showTrail();
+    // Tell the room (joining again with the same id only updates your name and look).
+    if (socket?.readyState === WebSocket.OPEN)
+      socket.send(JSON.stringify({ t: 'join', name: nameInput.value.trim(), trail: myTrail() }));
+    else if (!socket) hooks.onTrails([myTrail(), null, null, null]); // a game against bots: you are seat 0
+  };
   const nameOf = (seat: number) => lobby?.seats[seat]?.name ?? `Bot (${COLOR[seat]})`;
 
   function connect(code: string) {
@@ -166,7 +190,9 @@ export function startLobbyUi(
     const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
     socket = new WebSocket(`${protocol}://${location.host}/api/rooms/${code}/ws`);
     socket.onopen = () =>
-      socket!.send(JSON.stringify({ t: 'join', name, id: localStorage.getItem(`id:${code}`) }));
+      socket!.send(
+        JSON.stringify({ t: 'join', name, id: localStorage.getItem(`id:${code}`), trail: myTrail() }),
+      );
     socket.onclose = () => {
       say('Connection lost. Reconnecting...');
       setTimeout(() => connect(code), 2000);
@@ -182,6 +208,7 @@ export function startLobbyUi(
       else if (msg.t === 'lobby') {
         renderSeats((lobby = msg));
         hooks.onNames([0, 1, 2, 3].map(nameOf));
+        hooks.onTrails(msg.seats.map((s) => s?.trail ?? null));
         hooks.onSeat(msg.you);
       } else if (msg.t === 'taunt') {
         const t = msg as unknown as { seat: number; id: unknown };

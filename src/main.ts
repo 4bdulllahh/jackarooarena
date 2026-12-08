@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { HOME, type Player, ownerOf } from './domain/board';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
+import { isTrail } from './domain/lobby';
 import { CARD_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
@@ -491,6 +492,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     players.middleHover = index;
   },
   onBots: (level) => startOffline(level),
+  onTrails: (list) => (effects.chosen = list.map((t) => (isTrail(t) ? t : null))),
 });
 sendPlay = ui.play;
 sendTaunt = ui.taunt;
@@ -529,6 +531,8 @@ addEventListener('keydown', (e) => {
 let offline: ReturnType<typeof setInterval> | undefined;
 function startOffline(level: Level, auto = false) {
   clearInterval(offline);
+  const trail = localStorage.getItem('trail');
+  effects.chosen = [isTrail(trail) ? trail : null, null, null, null]; // you are seat 0, the bots surprise
   setMenu(false);
   inGame = true;
   pile.clear();

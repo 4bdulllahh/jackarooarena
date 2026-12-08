@@ -94,7 +94,7 @@ export class Room extends DurableObject<Env> {
     if (msg.t === 'join') {
       const id =
         known ?? (typeof msg.id === 'string' && ID_PATTERN.test(msg.id) ? msg.id : crypto.randomUUID());
-      const result = join(this.lobby, id, msg.name);
+      const result = join(this.lobby, id, msg.name, msg.trail);
       if ('error' in result) return fail(result.error);
       ws.serializeAttachment({ id } satisfies Attachment);
       ws.send(JSON.stringify({ t: 'welcome', id }));

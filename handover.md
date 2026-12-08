@@ -81,9 +81,9 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 
 No database. A room's state lives in its Durable Object storage (`lobby` key; the game from M7).
 In the browser, localStorage keeps `name` and `id:<CODE>` (the private player id for that room,
-used to rejoin), plus the settings (`volume:*`, `muted`, `graphics`).
+used to rejoin), plus the settings (`volume:*`, `muted`, `graphics`, `trail`).
 
-WebSocket messages, client to server: `{t:'join', name, id?}`, `{t:'move', from, to}` (host), `{t:'start'}`. Watchers get the game from seat 0 with an empty hand and no plays.
+WebSocket messages, client to server: `{t:'join', name, id?, trail?}` (also re-sent to change your trail look), `{t:'move', from, to}` (host), `{t:'start'}`. Watchers get the game from seat 0 with an empty hand and no plays.
 Also `{t:'peek', index}` (red Q attacker's hover, relayed only to the victim as `{t:'peek', index}`), `{t:'quit'}`, `{t:'auto', on}` (autoplay on or off for your seat), `{t:'play', play}` (a play copied from the server's `plays` list), `{t:'rematch'}` (host, after a win) and
 `{t:'taunt', id}` (preset id only, one per player per 2 s; broadcast as `{t:'taunt', seat, id}`; bots taunt after half their kills).
 Server to client: `{t:'welcome', id}`, `{t:'lobby', seats, hostSeat, you, started}`, `{t:'error', message}`,
@@ -233,7 +233,7 @@ User answers: board B (+ board, base in the corner by your start); 7 = click A a
 | R8 | 7 split: after A's spot, A keeps floating with its path in `held`, B floats when picked (`Board.raised` is now a list), one split play moves both at once; Esc or clicking A again = `undoFirstHalf`. Not tried by hand | M | done |
 | R9 | Move log: `Game.log` (`LogEntry`: by, play, killed; public info) sent in `viewFor`; `logLine` in rules.ts (tested); `#log` list in `#game` opens on hover (style.css), newest first, kills red | M | done |
 | R10 | Effects (effects.ts): 10 looks (`TRAILS`), 6 shared + each colour's own (red embers, blue ripples, yellow sparks, green leaves), all tinted in the marble's colour; `newMove` mixes 1 or 2 per colour (or the player's `chosen` look) | M | done |
-| R11 | Effects 2: own trail style in Settings, seen by everyone | M | |
+| R11 | Settings button `#trail` (ui.ts) cycles Surprise me + 10 looks, saved as localStorage `trail`; sent in `{t:'join', ..., trail}` (re-sent on change), kept on the `Seat` (`TRAILS`, `isTrail` in domain/lobby.ts, tested), `lobbyView` seats carry `trail`, `onTrails` hook sets `effects.chosen`; offline you are seat 0 | M | done |
 | R12 | Kills: shockwave ring + burst + camera shake (`Effects.shake`, applied in main.ts); first landing in home: ring + star fountain (`effects.home`, `celebrated` set in main.ts). Particles die before headless Edge shows them: not seen moving yet | S | done |
 | R13 | Old issues: last card before reshuffle, extra card after timeout, top pill, keyboard marbles | M | |
 | R14 | Thorough test: long bot games + browser games, report and questions | M | |

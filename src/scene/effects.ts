@@ -4,21 +4,8 @@
 // unless its player picked a fixed look in Settings. Kills and marbles reaching home get a bigger
 // moment: a shockwave, a burst and a small screen shake. One pool of sprites; Low graphics uses fewer.
 import * as THREE from 'three';
+import type { Trail } from '../domain/lobby';
 
-export const TRAILS = [
-  'whoosh',
-  'sparkle',
-  'dust',
-  'comet',
-  'stars',
-  'bubbles',
-  'embers',
-  'ripples',
-  'sparks',
-  'leaves',
-] as const;
-export type Trail = (typeof TRAILS)[number];
-export const isTrail = (v: unknown): v is Trail => TRAILS.includes(v as Trail);
 const SHARED: Trail[] = ['whoosh', 'sparkle', 'dust', 'comet', 'stars', 'bubbles'];
 /** Each colour's own look (red, blue, yellow, green). */
 const SIGNATURE: Trail[] = ['embers', 'ripples', 'sparks', 'leaves'];

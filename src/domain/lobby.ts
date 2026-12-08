@@ -5,9 +5,27 @@
 
 export const MAX_NAME = 14;
 
+/** Marble trail looks a player can pick in Settings (the scene draws them; see scene/effects.ts). */
+export const TRAILS = [
+  'whoosh',
+  'sparkle',
+  'dust',
+  'comet',
+  'stars',
+  'bubbles',
+  'embers',
+  'ripples',
+  'sparks',
+  'leaves',
+] as const;
+export type Trail = (typeof TRAILS)[number];
+export const isTrail = (v: unknown): v is Trail => TRAILS.includes(v as Trail);
+
 export interface Seat {
   id: string; // private player id, kept by the client to reconnect
   name: string;
+  /** The trail look this player picked; missing means a new surprise mix every move. */
+  trail?: Trail;
 }
 
 export interface Lobby {
@@ -42,19 +60,22 @@ const seatOf = (lobby: Lobby, id: string) => lobby.seats.findIndex((s) => s?.id 
 
 const watching = (lobby: Lobby) => lobby.spectators ?? [];
 
-/** Join (or rejoin with a new name). Takes the first free seat, or watches if there is none. */
-export function join(lobby: Lobby, id: string, rawName: unknown): LobbyResult {
+/**
+ * Join (or rejoin with a new name or trail look). Takes the first free seat, or watches if there is
+ * none. An unknown trail is ignored (surprise mix).
+ */
+export function join(lobby: Lobby, id: string, rawName: unknown, rawTrail?: unknown): LobbyResult {
   const name = cleanName(rawName);
   if (!name) return { error: `Pick a name of 1 to ${MAX_NAME} letters.` };
+  const me: Seat = isTrail(rawTrail) ? { id, name, trail: rawTrail } : { id, name };
   const seats = [...lobby.seats];
   let spectators = [...watching(lobby)];
   const mine = seatOf(lobby, id);
   const free = seats.indexOf(null);
-  if (mine >= 0) seats[mine] = { id, name };
-  else if (spectators.some((s) => s.id === id))
-    spectators = spectators.map((s) => (s.id === id ? { id, name } : s));
-  else if (!lobby.started && free >= 0) seats[free] = { id, name };
-  else spectators.push({ id, name });
+  if (mine >= 0) seats[mine] = me;
+  else if (spectators.some((s) => s.id === id)) spectators = spectators.map((s) => (s.id === id ? me : s));
+  else if (!lobby.started && free >= 0) seats[free] = me;
+  else spectators.push(me);
   return { ...lobby, seats, spectators, host: lobby.host ?? id };
 }
 
@@ -107,7 +128,7 @@ export function start(lobby: Lobby, id: string): LobbyResult {
 /** What every client sees: names and who is a bot, never anyone's private id. */
 export function lobbyView(lobby: Lobby, id: string) {
   return {
-    seats: lobby.seats.map((s) => (s ? { name: s.name, you: s.id === id } : null)),
+    seats: lobby.seats.map((s) => (s ? { name: s.name, you: s.id === id, trail: s.trail ?? null } : null)),
     spectators: watching(lobby).map((s) => s.name),
     hostSeat: lobby.seats.findIndex((s) => s !== null && s.id === lobby.host),
     isHost: lobby.host === id,

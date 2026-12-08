@@ -107,3 +107,11 @@ describe('lobby', () => {
     expect(view).toMatchObject({ hostSeat: 0, you: 1, started: false });
   });
 });
+
+test('a picked trail look is kept and shown to everyone; anything else means a surprise mix', () => {
+  let lobby = join(newLobby(), 'a', 'Sara', 'embers') as Lobby;
+  lobby = join(lobby, 'b', 'Omar', '<script>') as Lobby;
+  expect(lobbyView(lobby, 'b').seats.map((s) => s?.trail)).toEqual(['embers', null, undefined, undefined]);
+  lobby = join(lobby, 'a', 'Sara', 'leaves') as Lobby; // changed in Settings mid-room
+  expect(lobbyView(lobby, 'a').seats[0]?.trail).toBe('leaves');
+});
