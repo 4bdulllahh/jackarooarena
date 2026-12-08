@@ -41,11 +41,14 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 - **Cards you can throw.** Grab a card and drag or flick it into the well, or just click it. Cards are dealt one player at a time, and other players' cards flip face up before they fly to the middle.
 - **Your cards in a row.** They peek from the bottom left and rise when you reach for them. Everyone else's lie face down at their seat, and the player to move picks theirs up and thinks.
 - **See where you'll land.** Hover a card to see every move it allows: the path glowing down inside the holes in your colour, where you'd land and a red X on every marble you'd kill. An Ace shows its 1 and 11 in turn. Cards you can't play turn grey.
-- **7 splits you can see.** Pick the first marble and its spot and it floats; pick the second and it floats too; then both move together. Esc takes the first one back.
+- **7 splits you can see.** Pick the first marble and its spot and it floats; every marble that can take the rest floats too, path shown; pick one and both move together. Esc takes the first one back.
+- **Clear choices.** When a card can do two things (a red 10: move 10 or make the next player burn), brass pills with a number key and a hint let you pick.
 - **Move log.** Hover the turn bar to scroll through every play of the match, kills in red.
 - **Kills you feel.** The killing step lands slow and heavy, bursts into sparks and clacks with a sound mixed at random, so no two kills sound alike.
-- **Marbles with personality.** Trails and landings in each marble's own colour, mixed from ten looks every move (each colour has its own: red embers, blue ripples, yellow sparks, green leaves), or pick your own look in Settings and everyone sees it. Kills and marbles reaching home get a shockwave and a little screen shake.
+- **Marbles with personality.** Trails and landings in each marble's own colour, mixed from ten looks every move (each colour has its own: red embers, blue ripples, yellow sparks, green leaves), or pick your own look in the Customise box and everyone sees it. Kills and marbles reaching home get a shockwave and a little screen shake.
 - **A real deck.** The K, Q and J are each their own person: a bearded king with a sword, a queen with a rose, a young jack with a feathered cap.
+- **Nothing clips.** Cards always stay above the board and the table; the player to move lifts their hand into a floating fan.
+- **Keeps playing in the background.** Switch tabs and the match goes on, sound muted until you come back.
 - **Red cards up close.** A red Q's victim watches the attacker's hand hover their cards; a red 10 brings your cards to the middle to burn one.
 - **Name tags** on every cushion, glowing gold on whoever's turn it is.
 - **Real sounds.** Cards thrown on the table, marbles on wood, a sound for every action, all recorded.
@@ -54,9 +57,13 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 - **Settings and pause menu.** Sound on or off, master, game sound and taunt volume, and Low, Medium or High graphics, all in the pause menu too, with How to play and Copy room link.
 - **Customise.** Pick your marble trail next to the main menu. Marble colours, card and table styles are coming soon.
 
-| The menu | Your room |
+| The menu and Customise box | Your room |
 | --- | --- |
-| ![The menu window over the majlis](docs/screenshots/menu.jpg) | ![The room: copy link and four seats round a table](docs/screenshots/room.jpg) |
+| ![The menu window over the majlis, the Customise box on its left](docs/screenshots/menu.jpg) | ![The room: copy link and four seats round a table](docs/screenshots/room.jpg) |
+
+| The quick chat wheel |
+| --- |
+| ![The right-click wheel: Taunts, Team, Messages, Compliments and Ragebait round the middle, the Team lines in the outer ring](docs/screenshots/wheel.jpg) |
 
 ## Controls
 
