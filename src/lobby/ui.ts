@@ -7,7 +7,7 @@ import { MAX_NAME, TRAILS, type Trail, isTrail } from '../domain/lobby';
 import { type Stats, leader, mvpScore } from '../domain/stats';
 import { RULES, logLine } from './rules';
 import { isRoomCode } from '../domain/roomCode';
-import { type TauntId, isTaunt } from '../domain/taunts';
+import { type ChatId, isChat } from '../domain/taunts';
 
 interface LobbyView {
   seats: ({ name: string; you: boolean; trail?: string | null } | null)[];
@@ -51,7 +51,7 @@ export interface TableHooks {
   /** The trail look each seat picked in Settings (null: a surprise mix every move). */
   onTrails(trails: (string | null)[]): void;
   /** Someone threw a taunt. */
-  onTaunt(seat: number, id: TauntId): void;
+  onTaunt(seat: number, id: ChatId): void;
   /** You are a red Q's victim: the attacker is hovering your card at this index (null: none). */
   onPeek(index: number | null): void;
   /** Start (or restart) a game against bots on this device. */
@@ -63,7 +63,7 @@ export function startLobbyUi(
   hooks: TableHooks,
 ): {
   play(play: Play): void;
-  taunt(id: TauntId): void;
+  taunt(id: ChatId): void;
   menu(): void;
   local(view: GameView): void;
   /** The turn bar shows this update (called once the table has played it out). */
@@ -230,7 +230,7 @@ export function startLobbyUi(
         hooks.onSeat(msg.you);
       } else if (msg.t === 'taunt') {
         const t = msg as unknown as { seat: number; id: unknown };
-        if (isTaunt(t.id)) hooks.onTaunt(t.seat, t.id);
+        if (isChat(t.id)) hooks.onTaunt(t.seat, t.id);
       } else if (msg.t === 'peek') {
         const index = (msg as unknown as { index: unknown }).index;
         hooks.onPeek(typeof index === 'number' && index >= 0 ? index : null);

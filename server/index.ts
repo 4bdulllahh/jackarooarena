@@ -5,7 +5,7 @@ import { TURN_MS, missTurn, tableMs, thinkMs } from '../src/domain/timing';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from '../src/domain/game';
 import { type Lobby, join, leave, lobbyView, move, newLobby, start } from '../src/domain/lobby';
 import { isRoomCode, newRoomCode } from '../src/domain/roomCode';
-import { type TauntId, isTaunt, killed } from '../src/domain/taunts';
+import { type ChatId, isChat, isTeamChat, killed } from '../src/domain/taunts';
 
 interface Env {
   ROOMS: DurableObjectNamespace<Room>;
@@ -113,7 +113,7 @@ export class Room extends DurableObject<Env> {
     } else if (msg.t === 'taunt') {
       const seat = this.lobby.seats.findIndex((s) => s?.id === known);
       const now = Date.now();
-      if (seat < 0 || !isTaunt(msg.id) || now - (this.lastTaunt.get(known) ?? 0) < TAUNT_GAP_MS) return;
+      if (seat < 0 || !isChat(msg.id) || now - (this.lastTaunt.get(known) ?? 0) < TAUNT_GAP_MS) return;
       this.lastTaunt.set(known, now);
       this.tauntAll(seat, msg.id);
       return;
@@ -245,9 +245,17 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.setAlarm(bot ? this.botAt : match.deadline);
   }
 
-  private tauntAll(seat: number, id: TauntId): void {
+  /** A taunt or quick chat line to everyone; a team line only to the speaker and their partner. */
+  private tauntAll(seat: number, id: ChatId): void {
     const msg = JSON.stringify({ t: 'taunt', seat, id });
-    for (const ws of this.ctx.getWebSockets()) ws.send(msg);
+    for (const ws of this.ctx.getWebSockets()) {
+      if (isTeamChat(id)) {
+        const them = (ws.deserializeAttachment() as Attachment | null)?.id;
+        const theirSeat = this.lobby?.seats.findIndex((s) => s !== null && s.id === them) ?? -1;
+        if (theirSeat < 0 || theirSeat % 2 !== seat % 2) continue;
+      }
+      ws.send(msg);
+    }
   }
 
   private async save(): Promise<void> {

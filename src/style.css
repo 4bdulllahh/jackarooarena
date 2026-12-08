@@ -440,7 +440,7 @@ button:disabled {
    is your move; a big card when the game is won. */
 #game {
   position: fixed;
-  top: 3.6rem;
+  top: 1rem;
   right: 1rem;
   display: flex;
   gap: 0.75rem;
@@ -753,29 +753,6 @@ button:disabled {
 }
 
 /* The taunt list opens as a row under the turn bar. */
-#taunts {
-  position: fixed;
-  top: 6.8rem;
-  right: 1rem;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.4rem;
-  width: max-content;
-  max-width: 90vw;
-}
-#taunts button {
-  animation: rise-in 0.4s var(--ease) backwards;
-}
-#taunts button:nth-child(2) {
-  animation-delay: 30ms;
-}
-#taunts button:nth-child(3) {
-  animation-delay: 60ms;
-}
-#taunts button:nth-child(n + 4) {
-  animation-delay: 90ms;
-}
 
 /* A player's name at their edge of the table: a walnut pill with a dot in their colour. */
 .seat {
@@ -1085,4 +1062,79 @@ button:disabled {
     left: 50%;
     translate: -50% 0;
   }
+}
+
+/* The quick chat wheel: walnut segments with brass edges round the mouse; the hovered one is polished brass. */
+#wheel {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+}
+#wheel[hidden] {
+  display: none;
+}
+#wheel svg {
+  position: absolute;
+  overflow: visible;
+  filter: drop-shadow(0 18px 30px rgb(0 0 0 / 0.6));
+  animation: wheel-in 0.22s var(--ease);
+}
+@keyframes wheel-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+#wheel .hub {
+  fill: rgb(26 15 8 / 0.88);
+  stroke: var(--brass-deep);
+  stroke-width: 1.5;
+}
+#wheel text {
+  fill: var(--cream);
+  font:
+    500 12.5px Rubik,
+    system-ui,
+    sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+#wheel .middle {
+  fill: var(--brass);
+  font-weight: 600;
+  font-size: 13px;
+}
+#wheel .seg {
+  cursor: pointer;
+}
+#wheel .seg path {
+  fill: rgb(40 24 13 / 0.9);
+  stroke: rgb(184 134 47 / 0.6);
+  stroke-width: 1;
+  transition: fill 0.15s;
+}
+#wheel .seg.team text {
+  fill: #9fe0b0;
+}
+#wheel .seg.on path,
+#wheel .seg:hover path {
+  fill: url(#wheel-brass);
+  stroke: #fff1c8;
+}
+#wheel .seg.on text,
+#wheel .seg:hover text {
+  fill: #2a170a;
+  font-weight: 700;
+}
+#wheel .line text {
+  font-size: 12px;
+}
+/* A team line: only your partner sees it, so it wears a green edge. */
+.bubble.team {
+  border-color: #4fb877;
+}
+.bubble.team::before {
+  content: 'Team: ';
+  color: #9fe0b0;
 }

@@ -85,7 +85,7 @@ used to rejoin), plus the settings (`volume:*`, `muted`, `graphics`, `trail`).
 
 WebSocket messages, client to server: `{t:'join', name, id?, trail?}` (also re-sent to change your trail look), `{t:'move', from, to}` (host), `{t:'start'}`. Watchers get the game from seat 0 with an empty hand and no plays.
 Also `{t:'peek', index}` (red Q attacker's hover, relayed only to the victim as `{t:'peek', index}`), `{t:'quit'}`, `{t:'auto', on}` (autoplay on or off for your seat), `{t:'play', play}` (a play copied from the server's `plays` list), `{t:'rematch'}` (host, after a win) and
-`{t:'taunt', id}` (preset id only, one per player per 2 s; broadcast as `{t:'taunt', seat, id}`; bots taunt after half their kills).
+`{t:'taunt', id}` (any quick chat id from `CHAT`, one per player per 2 s; broadcast as `{t:'taunt', seat, id}`, team lines only to that team; bots taunt after half their kills).
 Server to client: `{t:'welcome', id}`, `{t:'lobby', seats, hostSeat, you, started}`, `{t:'error', message}`,
 `{t:'game', ...viewFor(game, seat), bots, deadline, plays, auto}` (`auto`: seats on autoplay) (only your own hand; `plays` = your legal plays now).
 
@@ -234,8 +234,8 @@ User answers: throw sound = soft paper snap + wood tap; wheel = right-click open
 | S8 | Choice pills: polished brass in a walnut ring, number badge, label + hint line (`HINT` in controls.ts); number keys pick a pill | S | done |
 | S9 | Pause menu: `#settings-controls` (sound on/off moved in from `#tools`, sliders, graphics) is moved into `#pause-panel` in a match; `#copy-game` online; How to play stays; `#lobby` z-index 20 over the notes. The top right loses the Taunt button in S11 | M | done |
 | S10 | `#customise` aside (made in ui.ts, placed after `#lobby`, styled in style.css): Marble trail (the `#trail` button, moved out of Settings) + locked Marble colours, Card style, Table style; shown on the home and room screens only, under the window below 1100 px | M | done |
-| S11 | Right-click wheel replaces the Taunt button | M | |
-| S12 | Quick chat categories, team lines partner-only via the server | M | |
+| S11 | `ChatWheel` (src/lobby/wheel.ts, SVG): right-click the table or T opens it in a match you play in; inner ring = groups, hover fills the outer ring, left-click a line sends it; left-click elsewhere, right-click or Esc closes. Taunt button, `#taunts` menu and `#tools` buttons gone; the turn pill is alone top right (`#game` top 1rem) | M | done |
+| S12 | `CHAT` in domain/taunts.ts (Taunts, Team, Messages, Compliments, Ragebait; `isChat`, `chatLabel`, `isTeamChat`, tested: no card talk in Team). Same `{t:'taunt', id}` message; the server's `tauntAll` sends team lines only to the speaker's team; team bubbles have a green edge and "Team:"; non-taunt lines play `sounds.chat()` | M | done |
 | S13 | Test, docs, release 0.7.0 (ask before push) | S | |
 
 ## Feedback round 4 (2026-12-08, toward 0.6.0): approved plan

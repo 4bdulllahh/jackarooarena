@@ -16,7 +16,8 @@ import { PRESETS, QUALITIES, getQuality, setQuality } from './scene/quality';
 import { Retro } from './scene/retro';
 import { Pile } from './scene/pile';
 import { type Channel, getVolume, isMuted, setMuted, setVolume, sounds } from './scene/sound';
-import { TAUNTS, type TauntId, killed, tauntLabel } from './domain/taunts';
+import { type ChatId, chatLabel, isTaunt, isTeamChat, killed } from './domain/taunts';
+import { ChatWheel } from './lobby/wheel';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 // antialias off on the canvas: the post-processing target does its own MSAA on Medium and High.
@@ -386,13 +387,14 @@ function placePills() {
 
 // Taunts: a speech bubble over the speaker's name pill for 2.5 s.
 const bubbles: { el: HTMLElement; seat: number; until: number }[] = [];
-function showTaunt(from: number, id: TauntId) {
+function showTaunt(from: number, id: ChatId) {
   const el = document.createElement('div');
-  el.className = 'bubble';
-  el.textContent = tauntLabel(id);
+  el.className = isTeamChat(id) ? 'bubble team' : 'bubble';
+  el.textContent = chatLabel(id);
   document.body.append(el);
   bubbles.push({ el, seat: from, until: performance.now() + 2500 });
-  sounds.taunt(id);
+  if (isTaunt(id)) sounds.taunt(id);
+  else sounds.chat();
 }
 function placeBubbles(now: number) {
   for (let i = bubbles.length - 1; i >= 0; i--) {
@@ -408,24 +410,18 @@ function placeBubbles(now: number) {
   }
 }
 
-let sendTaunt: (id: TauntId) => void = () => {};
-const tauntMenu = document.querySelector<HTMLElement>('#taunts')!;
-tauntMenu.replaceChildren(
-  ...TAUNTS.map((t) => {
-    const button = document.createElement('button');
-    button.textContent = t.label;
-    button.onclick = () => {
-      sendTaunt(t.id);
-      tauntMenu.hidden = true;
-    };
-    return button;
-  }),
-);
-document.querySelector<HTMLButtonElement>('#taunt')!.onclick = () => (tauntMenu.hidden = !tauntMenu.hidden);
+let sendTaunt: (id: ChatId) => void = () => {};
+// Quick chat: right-click the table (or press T) for the wheel, during a match you play in.
+const wheel = new ChatWheel((id) => sendTaunt(id));
+const canChat = () => inGame && !watching && menu.hidden;
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  if (canChat()) wheel.show(e.clientX, e.clientY);
+});
 addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement) return;
-  if (e.key.toLowerCase() === 't') tauntMenu.hidden = !tauntMenu.hidden;
-  if (e.key === 'Escape') tauntMenu.hidden = true;
+  if (e.target instanceof HTMLInputElement || e.key.toLowerCase() !== 't' || !canChat()) return;
+  if (wheel.shown) wheel.close();
+  else wheel.show(innerWidth / 2, innerHeight / 2);
 });
 
 // A red 10 or red Q: the victim holds their cards up. Your own red Q pick floats their cards into
@@ -497,7 +493,7 @@ const autoNote = document.querySelector<HTMLElement>('#auto-note')!;
 autoButton.onclick = () => sendAuto(!autoOn);
 addEventListener('pointerdown', (e) => {
   const target = e.target as Element;
-  if (autoOn && !watching && inGame && !target.closest('#auto, #lobby')) sendAuto(false);
+  if (autoOn && !watching && inGame && !target.closest('#auto, #lobby, #wheel')) sendAuto(false);
 });
 const controls = new Controls(
   camera,
@@ -533,7 +529,6 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     if (!inGame) setMenu(false); // the first update of a game puts the menu away
     inGame = true;
     setPose('top');
-    document.querySelector<HTMLElement>('#taunt')!.hidden = watching;
     status.hidden = true; // the server note is for the menu
     // shortcut: a long backlog (a reconnect, a slow tab) skips to the newest update, losing its throws.
     if (views.length > 3) views.length = 0;

@@ -282,6 +282,13 @@ export const sounds = {
     tauntSound(id);
     out = buses.effects;
   },
+  /** A quick chat line: a soft wooden pop, on the taunts volume. */
+  chat() {
+    if (!buses) return;
+    out = buses.taunts;
+    tone(vary(620, 0.04), 0.12, 0.08, 'sine', 1.25);
+    out = buses.effects;
+  },
   /** The camera moving between views. */
   whoosh() {
     hiss(300, 0.8, 0.35, 0.12, 1400);
