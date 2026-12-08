@@ -355,8 +355,8 @@ export class Board {
   }
 
   private lit = new Set<number>();
-  /** The marble you picked: it floats a little above its hole. */
-  raised: number | null = null;
+  /** The marbles you picked (a 7 split holds two): they float a little above their holes. */
+  raised: readonly number[] = [];
   private flashes = new Map<number, number>(); // killed marble -> when the flash started
 
   /** Marble meshes, for clicking. Each has `userData.marble`. */
@@ -385,7 +385,7 @@ export class Board {
     this.marbles.forEach((mesh, m) => {
       if (this.hops[m]!.length) return void (mesh.userData.lift = 0); // a hop places it exactly
       const before = (mesh.userData.lift as number | undefined) ?? 0;
-      const lift = THREE.MathUtils.lerp(before, m === this.raised ? 0.022 : 0, 0.2);
+      const lift = THREE.MathUtils.lerp(before, this.raised.includes(m) ? 0.022 : 0, 0.2);
       mesh.userData.lift = lift;
       mesh.position.y += lift - before;
     });

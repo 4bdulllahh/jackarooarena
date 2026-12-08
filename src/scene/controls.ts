@@ -175,6 +175,10 @@ export class Controls {
   /** The plays still in the running once a pill is chosen (narrowed to a 7's first half later). */
   private open: Play[] = [];
   private secondHalf = false; // a 7 split: picking the second marble
+  /** A 7 split's first half once its spot is chosen: the plays the spot allowed, and the marble. */
+  private firstHalf: { open: Play[]; marble: number; play: Play } | null = null;
+  /** The first marble's path while you pick the second, so both stay on show. */
+  private held = new THREE.Group();
   private marble: number | null = null;
   /** The marble you clicked to see its path: clicking it again moves it. */
   private clicked: number | null = null;
@@ -232,7 +236,7 @@ export class Controls {
     /** Your card is thrown to the middle the moment you pick it. */
     private throwCard: (card: Card) => void,
   ) {
-    board.group.add(this.rings, this.preview, this.cardPreview);
+    board.group.add(this.rings, this.preview, this.cardPreview, this.held);
     setInterval(() => {
       this.phase++;
       if (this.previewed !== null) this.drawPreview();
@@ -272,6 +276,7 @@ export class Controls {
       if (this.picking && n >= 1) this.pick(n - 1);
       else if (n >= 1 && n <= hand.length && !this.board.moving) this.pickCard(hand[n - 1]!);
       if (e.key === 'Escape' && this.card === null) this.reset();
+      else if (e.key === 'Escape') this.undoFirstHalf();
     });
   }
 
@@ -287,6 +292,8 @@ export class Controls {
     this.card = null;
     this.open = [];
     this.secondHalf = false;
+    this.firstHalf = null;
+    this.held.clear();
     this.marble = null;
     this.clicked = null;
     this.players.select(null);
@@ -328,6 +335,19 @@ export class Controls {
     this.open = plays;
     this.secondHalf = false;
     this.marble = this.onlyMarble();
+    this.render();
+  }
+
+  /** A 7 split: back to choosing where the first marble goes. */
+  private undoFirstHalf(): void {
+    const first = this.firstHalf;
+    if (!first) return;
+    this.sound('click');
+    this.firstHalf = null;
+    this.held.clear();
+    this.open = first.open;
+    this.secondHalf = false;
+    this.marble = this.clicked = first.marble;
     this.render();
   }
 
@@ -392,7 +412,7 @@ export class Controls {
 
     this.shown = undefined;
     this.showPath(this.cycled());
-    this.board.raised = this.marble;
+    this.board.raised = [this.firstHalf?.marble, this.marble].filter((m) => m != null);
 
     const groups = this.pillGroups();
     this.pills.hidden = groups.size === 0;
@@ -642,7 +662,16 @@ export class Controls {
     if (hit.userData.plays) {
       const options = hit.userData.plays as Play[];
       if (options.length === 1) return this.play(options[0]!);
-      // A 7: the first marble's spot is chosen, now the second marble and where it goes.
+      // A 7: the first marble's spot is chosen. It keeps floating with its path on show while you
+      // pick the second marble and where the rest of the 7 takes it; then both move together.
+      this.sound('select');
+      this.firstHalf = { open: this.open, marble: this.marble!, play: options[0]! };
+      this.held.clear();
+      const first = landing(this.marbles, this.me, options[0]!)!;
+      this.drawMove(this.held, options[0]!, first, false);
+      const hole = new THREE.Mesh(this.landGeometry, this.landMaterial);
+      hole.position.copy(holeWorld(first.pos, first.marble)).setY(BOARD_TOP + 0.0015);
+      this.held.add(hole);
       this.open = options;
       this.secondHalf = true;
       this.clicked = null;
@@ -650,6 +679,8 @@ export class Controls {
       return this.render();
     }
     const marble = hit.userData.marble as number | undefined;
+    // Clicking the first marble of a 7 again takes back its spot.
+    if (marble !== undefined && marble === this.firstHalf?.marble) return this.undoFirstHalf();
     // The second click on a marble moves it, when it has only one place to go.
     const only = this.rings.children.length === 1 ? (this.rings.children[0]!.userData.plays as Play[]) : null;
     if (marble !== undefined && marble === this.clicked && marble === this.marble && only?.length === 1)

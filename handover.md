@@ -230,7 +230,7 @@ User answers: board B (+ board, base in the corner by your start); 7 = click A a
 | R5 | Throw sound: `toss()` starts takes 1 and 3 at the flick (180 / 125 ms, 8 ms fade in), lowpass 5.2 kHz, quiet low `thud` under it. Not heard yet | S | done |
 | R6 | Court cards (`courtHalf` in cards.ts): K bearded with tall crown, ermine and sword; Q long dark hair, tiara, pearls, rose; J young, plumed cap, ruff, spear | M | done |
 | R7 | Path and landing highlights hole-sized (0.0185 / 0.019) with `dishTexture` in controls.ts: dark walls, light pooled in the middle, grain, lit lip | M | done |
-| R8 | 7 split: both marbles float, then move together | M | |
+| R8 | 7 split: after A's spot, A keeps floating with its path in `held`, B floats when picked (`Board.raised` is now a list), one split play moves both at once; Esc or clicking A again = `undoFirstHalf`. Not tried by hand | M | done |
 | R9 | Move log under the turn bar on hover | M | |
 | R10 | Effects 1: marble-coloured trails, shared + per-colour sets mixed | M | |
 | R11 | Effects 2: own trail style in Settings, seen by everyone | M | |
