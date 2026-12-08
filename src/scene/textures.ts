@@ -186,7 +186,8 @@ export const brass = () =>
 export const blobTexture = () =>
   make(64, (g) => {
     const shade = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    shade.addColorStop(0, 'rgba(0,0,0,0.55)');
+    shade.addColorStop(0, 'rgba(0,0,0,0.85)');
+    shade.addColorStop(0.5, 'rgba(0,0,0,0.75)'); // a crisp dark rim round each marble
     shade.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = shade;
     g.fillRect(0, 0, 64, 64);

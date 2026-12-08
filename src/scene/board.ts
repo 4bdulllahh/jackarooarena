@@ -30,7 +30,8 @@ const HOLE = 0.028; // groove radius, as a fraction of the board radius
 export const WELL = 0.34;
 const WELL_DEPTH = 0.006;
 const MARBLE = HOLE * BOARD_RADIUS * 0.85;
-export const PLAYER_COLORS = ['#d63a3a', '#3a72d6', '#ffd60a', '#2f9e55']; // yellow is a bright lemon so it stands out from the light holes
+// Deep, saturated colours that stand out from the honey holes; yellow is an amber gold (user, round 5).
+export const PLAYER_COLORS = ['#c81e1e', '#1d5fd6', '#ffc21a', '#16924a'];
 
 /**
  * The board's face: dark wood veneer with light holes drilled through, engraved numbers, start
@@ -89,9 +90,9 @@ function boardTexture(height = false): THREE.CanvasTexture {
       g.fillStyle = dish;
     } else {
       const lit = g.createRadialGradient(cx + r * 0.25, cy + r * 0.25, r * 0.2, cx, cy, r);
-      lit.addColorStop(0, '#e6c594');
-      lit.addColorStop(0.8, '#c9a06a');
-      lit.addColorStop(1, '#7a5532'); // the wall in shadow
+      lit.addColorStop(0, '#b98c58'); // a deeper honey than before, so the marbles stand out
+      lit.addColorStop(0.8, '#8e6238');
+      lit.addColorStop(1, '#4b2f17'); // the wall in shadow
       g.fillStyle = lit;
     }
     g.beginPath();
@@ -135,7 +136,7 @@ function boardTexture(height = false): THREE.CanvasTexture {
     const a0 = Math.atan2(az, ax);
     const a1 = a0 + Math.acos((ax * bx + az * bz) / (ax * ax + az * az)); // no wrap at ±180°
     g.lineCap = 'round';
-    g.strokeStyle = height ? '#000000' : '#c9a06a';
+    g.strokeStyle = height ? '#000000' : '#8e6238';
     g.lineWidth = size(HOLE) * 1.9;
     g.beginPath();
     g.arc(TEX / 2, TEX / 2, r, a0, a1);
@@ -286,7 +287,7 @@ export class Board {
         clearcoatRoughness: 0.05,
       });
       const mesh = new THREE.Mesh(geometry, material);
-      if (ownerOf(m) === 2) material.color.setRGB(1.35, 1.2, 0.55); // yellow: brighter and more lemon under the warm light
+      if (ownerOf(m) === 2) material.color.setRGB(1.25, 1.15, 0.6); // yellow: a glowing amber gold under the warm light
       {
         const shadow = new THREE.Mesh(blobGeometry, blob);
         shadow.position.y = -MARBLE + 0.001;
