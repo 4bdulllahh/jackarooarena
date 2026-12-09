@@ -1,14 +1,16 @@
 // The quick chat wheel: right-click opens it round the mouse (T opens it in the middle). The inner ring
 // is the groups (Taunts, Team, Messages, Compliments, Ragebait); hovering one fills the outer ring with
 // its lines; a left-click on a line sends it. A left-click anywhere else, Esc or another right-click
-// closes it. Walnut segments with brass edges, the hovered one polished brass.
+// closes it. Soft, rounded walnut segments; the hovered one turns warm sand. Labels shrink to fit.
 import { CHAT, type ChatId } from '../domain/taunts';
 
 const SIZE = 460;
 const C = SIZE / 2;
-const INNER: [number, number] = [58, 120];
-const OUTER: [number, number] = [128, 218];
-const GAP = 0.018; // radians between segments
+const INNER: [number, number] = [56, 132];
+const OUTER: [number, number] = [142, 226];
+const GAP = 0.03; // radians between segments
+const ROUND = 7; // corner rounding: segments are drawn this much smaller, then a round-joined stroke grows them back
+const FONT = 12.5;
 const SVG = 'http://www.w3.org/2000/svg';
 
 /** A ring segment from angle a0 to a1 (radians, 0 = right, clockwise) between radii r0 and r1. */
@@ -36,9 +38,6 @@ export class ChatWheel {
   constructor(private send: (id: ChatId) => void) {
     this.root.id = 'wheel';
     this.root.hidden = true;
-    this.svg.innerHTML = `<defs><linearGradient id="wheel-brass" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f4d58e"/><stop offset="0.55" stop-color="#dcaa4a"/><stop offset="1" stop-color="#b8862f"/>
-      </linearGradient></defs>`;
     this.svg.append(el('circle', { cx: C, cy: C, r: INNER[0] - 6, class: 'hub' }), this.middle, this.outer);
     const n = CHAT.length;
     CHAT.forEach((g, i) => {
@@ -82,6 +81,17 @@ export class ChatWheel {
     this.svg.style.top = `${Math.min(innerHeight - half, Math.max(half, y)) - half}px`;
     this.root.hidden = false;
     this.open(this.group);
+    this.fit(this.svg);
+  }
+
+  /** Shrink any label wider than the room its segment has across (only measurable while shown). */
+  private fit(within: SVGElement): void {
+    for (const text of within.querySelectorAll<SVGTextElement>('text[data-room]')) {
+      text.style.fontSize = '';
+      const room = Number(text.dataset.room);
+      const width = text.getComputedTextLength();
+      if (width > room) text.style.fontSize = `${Math.max(9, (FONT * room) / width).toFixed(1)}px`;
+    }
   }
 
   close(): void {
@@ -94,7 +104,15 @@ export class ChatWheel {
     const r = (ring[0] + ring[1]) / 2;
     const text = el('text', { x: C + r * Math.cos(mid), y: C + r * Math.sin(mid) });
     text.textContent = label;
-    g.append(el('path', { d: arc(ring, a0, a1) }), text);
+    // The horizontal room through the label's centre: cut off by the ring's edges or the segment's sides.
+    const across = Math.min(
+      (ring[1] - ring[0]) / Math.max(0.01, Math.abs(Math.cos(mid))),
+      (2 * r * Math.tan((a1 - a0) / 2)) / Math.max(0.01, Math.abs(Math.sin(mid))),
+    );
+    text.dataset.room = String(Math.round(across - 16));
+    const pad = ROUND / 2;
+    const da = pad / r;
+    g.append(el('path', { d: arc([ring[0] + pad, ring[1] - pad], a0 + da, a1 - da) }), text);
     return g;
   }
 
@@ -116,5 +134,6 @@ export class ChatWheel {
       });
       this.outer.append(seg);
     });
+    if (!this.root.hidden) this.fit(this.outer);
   }
 }

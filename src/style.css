@@ -1095,6 +1095,7 @@ button:disabled {
 #wheel svg {
   position: absolute;
   overflow: visible;
+  opacity: 0.94; /* see-through as a whole, so overlapping stroke and fill never show a seam */
   filter: drop-shadow(0 18px 30px rgb(0 0 0 / 0.6));
   animation: wheel-in 0.22s var(--ease);
 }
@@ -1105,9 +1106,9 @@ button:disabled {
   }
 }
 #wheel .hub {
-  fill: rgb(26 15 8 / 0.88);
-  stroke: var(--brass-deep);
-  stroke-width: 1.5;
+  fill: rgb(38 24 14 / 0.9);
+  stroke: rgb(233 207 152 / 0.25);
+  stroke-width: 1;
 }
 #wheel text {
   fill: var(--cream);
@@ -1125,21 +1126,28 @@ button:disabled {
   font-size: 13px;
 }
 #wheel .seg {
-  cursor: pointer;
+  cursor:
+    url('/cursors/hand.svg') 15 12,
+    pointer;
 }
+/* A thick round-joined stroke in the fill's own colour rounds every corner (ROUND in wheel.ts). */
 #wheel .seg path {
-  fill: rgb(40 24 13 / 0.9);
-  stroke: rgb(184 134 47 / 0.6);
-  stroke-width: 1;
-  transition: fill 0.15s;
+  fill: #2c1c10;
+  stroke: #2c1c10;
+  stroke-width: 7;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  transition:
+    fill 0.25s var(--ease),
+    stroke 0.25s var(--ease);
 }
 #wheel .seg.team text {
   fill: #9fe0b0;
 }
 #wheel .seg.on path,
 #wheel .seg:hover path {
-  fill: url(#wheel-brass);
-  stroke: #fff1c8;
+  fill: #e3c58c;
+  stroke: #e3c58c;
 }
 #wheel .seg.on text,
 #wheel .seg:hover text {

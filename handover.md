@@ -253,7 +253,7 @@ User answers: each player picks 1 of 20 marble colours (10 opposite pairs, "In u
 | F5 | Your cards rest at half brightness off-turn and ease bright on your turn (`Seats.myTurn`, set in `burnView`) | S | done |
 | F6 | Turn timer 19 s (`TURN_MS`): `.clock` dial inside each name pill (main.ts `turnClock`, `showClocks` per frame), red blink + shake last 5 s (reduced motion: blink only); seconds gone from the turn bar. Bots have no clock (no deadline) | M | done |
 | F7 | Move history: `viewFor` sends the last `LOG_SHOWN` (8) lines plus `logged` (total count, used by `throwPlayed` and `renderLog` to spot a new move); tested | S | done |
-| F8 | Chat wheel: softer zen look, custom hand cursor, labels fit | S | |
+| F8 | Chat wheel: rounded segments (round-joined stroke, `ROUND`), calm walnut with warm sand hover, hand cursor, wider rings, labels shrink to fit (`fit`, `data-room`) | S | done |
 | F9 | Graphics dropdown applied live, Ultra preset + SMAA | M | |
 | F10 | Menu: mouse look-around outside the menu boxes; bigger Customise window | M | |
 | F11 | Play online: Create room / Join room (code or link); players take any empty seat | M | |
