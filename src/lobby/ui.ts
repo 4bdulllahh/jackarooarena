@@ -29,6 +29,7 @@ export interface GameView {
   lastDiscard: number | null;
   /** Every play so far (missing from servers older than round 4). */
   log?: LogEntry[];
+  logged?: number;
   deadline: number | null;
   plays: Play[];
   /** Seats on autoplay. */
@@ -356,8 +357,9 @@ export function startLobbyUi(
   /** The move log under the turn bar (opens on hover): newest first, kills in red. */
   function renderLog() {
     const log = shown?.log ?? [];
-    if (log.length === logged) return;
-    logged = log.length;
+    const count = shown?.logged ?? log.length;
+    if (count === logged) return;
+    logged = count;
     $('log').replaceChildren(
       ...log
         .map((entry) => {

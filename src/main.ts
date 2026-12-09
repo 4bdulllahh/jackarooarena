@@ -175,9 +175,9 @@ let loggedBefore = 0;
 let ownThrown: number | null = null;
 let clearPile: (() => void) | null = null;
 function throwPlayed(view: GameView): boolean {
-  const { lastDiscard: discard, handSizes, log = [] } = view;
-  const last = log.length > loggedBefore ? log.at(-1) : undefined;
-  loggedBefore = log.length;
+  const { lastDiscard: discard, handSizes, log = [], logged = log.length } = view;
+  const last = logged !== loggedBefore ? log.at(-1) : undefined;
+  loggedBefore = logged;
   const card = discard ?? (last && 'card' in last.play ? last.play.card : null);
   // Your 19 s ran out after you threw a card: autoplay played another one, so yours comes back.
   if (ownThrown !== null && card !== ownThrown) {

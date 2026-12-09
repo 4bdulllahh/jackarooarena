@@ -247,6 +247,9 @@ function endTurn(g: Game, from: Player, random: () => number): void {
   g.turn = next(g.dealer);
 }
 
+/** Move log lines sent to players: enough to follow the game, too few to count cards from (user, round 6). */
+export const LOG_SHOWN = 8;
+
 /** What one player may see: their own hand, and only the size of everyone else's. */
 export function viewFor(game: Game, player: Player) {
   return {
@@ -259,6 +262,7 @@ export function viewFor(game: Game, player: Player) {
     winner: game.winner,
     stats: game.stats ?? emptyStats(),
     lastDiscard: game.discard.at(-1) ?? null,
-    log: game.log ?? [],
+    log: (game.log ?? []).slice(-LOG_SHOWN),
+    logged: (game.log ?? []).length, // how many moves so far, to spot a new one
   };
 }

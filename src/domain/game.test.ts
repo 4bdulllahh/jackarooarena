@@ -274,6 +274,8 @@ describe('random full games keep every invariant', () => {
         const view = viewFor(g, actor);
         expect(view.hand).toEqual(g.hands[actor]);
         expect(JSON.stringify(view)).not.toContain('"hands"');
+        expect(view.log).toEqual((g.log ?? []).slice(-8));
+        expect(view.logged).toBe((g.log ?? []).length);
       }
     }
   });
