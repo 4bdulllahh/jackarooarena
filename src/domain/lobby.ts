@@ -33,13 +33,18 @@ export interface Seat {
 export const BOARDS = ['rosewood', 'marble', 'ebony', 'oak', 'walnut', 'jade'] as const;
 export type BoardId = (typeof BOARDS)[number];
 
+/** Where marbles wait before they come out: a slot along the rim, a box of 4, or inside a card suit. */
+export const RESTS = ['rim', 'box', 'suit'] as const;
+export type Rest = (typeof RESTS)[number];
+
 /** What the host picks for the room. */
 export interface RoomSettings {
   bots: Level; // how the bots in empty seats play
   board: BoardId;
+  rest: Rest;
   history: boolean; // the move log on screen (the last 8 moves); off makes card counting harder
 }
-export const DEFAULT_SETTINGS: RoomSettings = { bots: 'hard', board: 'rosewood', history: true };
+export const DEFAULT_SETTINGS: RoomSettings = { bots: 'hard', board: 'rosewood', rest: 'rim', history: true };
 
 export interface Lobby {
   seats: (Seat | null)[];
@@ -60,6 +65,7 @@ export function setSetting(lobby: Lobby, id: string, key: unknown, value: unknow
   const valid =
     (key === 'bots' && LEVELS.includes(value as Level)) ||
     (key === 'board' && BOARDS.includes(value as BoardId)) ||
+    (key === 'rest' && RESTS.includes(value as Rest)) ||
     (key === 'history' && typeof value === 'boolean');
   if (!valid) return { error: 'No such setting.' };
   return { ...lobby, settings: { ...settingsOf(lobby), [key as string]: value } };

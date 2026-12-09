@@ -84,7 +84,7 @@ No database. A room's state lives in its Durable Object storage (`lobby` key; th
 In the browser, localStorage keeps `name` and `id:<CODE>` (the private player id for that room,
 used to rejoin), plus the settings (`volume:*`, `muted`, `graphics`, `trail`).
 
-WebSocket messages, client to server: `{t:'join', name, id?, trail?}` (also re-sent to change your trail look), `{t:'move', from, to}` (host), `{t:'sit', to}` (anyone: an empty seat 0-3 or -1 to watch, before the start), `{t:'setting', key, value}` (host, before the start: `bots`, `history`), `{t:'start'}`. Watchers get the game from seat 0 with an empty hand and no plays.
+WebSocket messages, client to server: `{t:'join', name, id?, trail?}` (also re-sent to change your trail look), `{t:'move', from, to}` (host), `{t:'sit', to}` (anyone: an empty seat 0-3 or -1 to watch, before the start), `{t:'setting', key, value}` (host, before the start: `bots`, `board`, `rest`, `history`), `{t:'start'}`. Watchers get the game from seat 0 with an empty hand and no plays.
 Also `{t:'peek', index}` (red Q attacker's hover, relayed only to the victim as `{t:'peek', index}`), `{t:'quit'}`, `{t:'auto', on}` (autoplay on or off for your seat), `{t:'play', play}` (a play copied from the server's `plays` list), `{t:'rematch'}` (host, after a win) and
 `{t:'taunt', id}` (any quick chat id from `CHAT`, one per player per 2 s; broadcast as `{t:'taunt', seat, id}`, team lines only to that team; bots taunt after half their kills).
 Server to client: `{t:'welcome', id}`, `{t:'lobby', seats, hostSeat, you, started}`, `{t:'error', message}`,
@@ -260,7 +260,7 @@ User answers: each player picks 1 of 20 marble colours (10 opposite pairs, "In u
 | F12 | Room settings (`RoomSettings`, `settingsOf`, `setSetting` in domain/lobby.ts, tested; `{t:'setting', key, value}`, host only, before the start; `lobbyView.settings`): bot level used by the server's bots; history off sends only the newest log line and hides `#log`. `#room-settings` rows of `.choice` buttons (disabled for guests). Board and rest style rows join in F13/F15, Adaptive in F18 | M | done |
 | F13 | Board looks: `BOARD_STYLES` in scene/boards.ts (face colour, wood streaks or stone clouds and veins, hole gradient, line colour, edge wood, roughness, optional suits), `boardTexture(style)`, `Board.setStyle` (live). Ids `BOARDS` + `settings.board` in domain/lobby.ts (host's Board row; `onBoard` hook). Rosewood, White marble, Ebony with suits; screenshots checked | M | done |
 | F14 | Light oak (mid-brown holes so blue and green show), Walnut (brass lines, honey holes), Green jade (stone, gold lines, pale holes, roughness 0.55 against glare); screenshots checked | M | done |
-| F15 | Rest style: rim / box / suit shape | M | |
+| F15 | Where marbles wait (`RESTS` rim/box/suit, `settings.rest`, host row 'Marbles wait'): `baseHole(p, i, style)` in layout.ts (module-level `setRest`, shortcut noted), box = 2x2 in a rounded square, suit = diamond of 4 inside a big engraved suit, both at `CORNER_R` 0.75; overlap test runs for every style. `Board.setLook(style, rest)` repaints and moves waiting marbles | M | done |
 | F16 | 20 marble colours, patterns, In use, team edge on tags, trails take your colour | M | |
 | F17 | Adaptive bot 1: reads each human's play (public info), skill rating; tests | M | |
 | F18 | Adaptive bot 2: plays to the rating, level online and offline; many-game tests | M | |

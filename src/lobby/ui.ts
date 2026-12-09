@@ -3,7 +3,7 @@
 import { LEVELS, type Level } from '../domain/bot';
 import { cardName } from '../domain/cards';
 import type { LogEntry, Play } from '../domain/game';
-import { BOARDS, type BoardId, MAX_NAME, TRAILS, type Trail, isTrail } from '../domain/lobby';
+import { BOARDS, type BoardId, MAX_NAME, type Rest, TRAILS, type Trail, isTrail } from '../domain/lobby';
 import { BOARD_STYLES } from '../scene/boards';
 import { type Stats, leader, mvpScore } from '../domain/stats';
 import { RULES, logLine } from './rules';
@@ -18,7 +18,7 @@ interface LobbyView {
   /** Your seat, or -1 while you watch. */
   you: number;
   started: boolean;
-  settings: { bots: Level; board: BoardId; history: boolean };
+  settings: { bots: Level; board: BoardId; rest: Rest; history: boolean };
 }
 
 export interface GameView {
@@ -53,8 +53,8 @@ export interface TableHooks {
   onNames(names: string[]): void;
   /** The trail look each seat picked in Settings (null: a surprise mix every move). */
   onTrails(trails: (string | null)[]): void;
-  /** The room's board look (the host's pick). */
-  onBoard(board: BoardId): void;
+  /** The room's board look and where waiting marbles rest (the host's picks). */
+  onLook(board: BoardId, rest: Rest): void;
   /** Someone threw a taunt. */
   onTaunt(seat: number, id: ChatId): void;
   /** You are a red Q's victim: the attacker is hovering your card at this index (null: none). */
@@ -138,6 +138,7 @@ export function startLobbyUi(
       <div id="room-settings">
         <div class="setting"><span id="bots-label">Bots</span><div class="choice" id="bot-level" role="radiogroup" aria-labelledby="bots-label"></div></div>
         <div class="setting"><span id="board-label">Board</span><div class="choice wrap" id="board-style" role="radiogroup" aria-labelledby="board-label"></div></div>
+        <div class="setting"><span id="rest-label">Marbles wait</span><div class="choice" id="rest-style" role="radiogroup" aria-labelledby="rest-label"></div></div>
         <div class="setting"><span id="history-label">Move history</span><div class="choice" id="history" role="radiogroup" aria-labelledby="history-label"></div></div>
       </div>
       <button type="button" id="start" hidden>Start game</button>
@@ -345,7 +346,17 @@ export function startLobbyUi(
       view.settings.board,
       'board',
     );
-    hooks.onBoard(view.settings.board);
+    choices(
+      'rest-style',
+      [
+        ['Rim', 'rim'],
+        ['Box', 'box'],
+        ['Suit', 'suit'],
+      ],
+      view.settings.rest,
+      'rest',
+    );
+    hooks.onLook(view.settings.board, view.settings.rest);
     choices(
       'history',
       [
@@ -535,7 +546,7 @@ export function startLobbyUi(
         isHost: true,
         you: 0,
         started: true,
-        settings: { bots: level ?? 'hard', board: 'rosewood', history: true },
+        settings: { bots: level ?? 'hard', board: 'rosewood', rest: 'rim', history: true },
       };
       game = view;
       hooks.onNames([0, 1, 2, 3].map(nameOf));

@@ -96,11 +96,18 @@ describe('lobby', () => {
 
   test('the host picks bot level and move history before the start; bad values are refused', () => {
     let l = ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'));
-    expect(settingsOf(l)).toEqual({ bots: 'hard', board: 'rosewood', history: true });
+    expect(settingsOf(l)).toEqual({ bots: 'hard', board: 'rosewood', rest: 'rim', history: true });
+    l = ok(setSetting(l, 'a', 'rest', 'suit'));
     l = ok(setSetting(l, 'a', 'bots', 'easy'));
     l = ok(setSetting(l, 'a', 'history', false));
     l = ok(setSetting(l, 'a', 'board', 'ebony'));
-    expect(lobbyView(l, 'b').settings).toEqual({ bots: 'easy', board: 'ebony', history: false });
+    expect(lobbyView(l, 'b').settings).toEqual({
+      bots: 'easy',
+      board: 'ebony',
+      rest: 'suit',
+      history: false,
+    });
+    expect(setSetting(l, 'a', 'rest', 'pocket')).toEqual({ error: 'No such setting.' });
     expect(setSetting(l, 'a', 'board', 'plastic')).toEqual({ error: 'No such setting.' });
     expect(setSetting(l, 'b', 'bots', 'hard')).toEqual({
       error: 'Only the host can change the room settings.',

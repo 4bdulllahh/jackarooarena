@@ -18,7 +18,19 @@ import {
 import { HOP_MS, JUMP_MS, KILL_MS, SWAP_MS, isSwap } from '../domain/timing';
 
 const FLASH_MS = 500; // the white flash on a killed marble
-import { BOARD_TURN, baseHole, holeAt, homeHole, trackDir, trackHole } from './layout';
+import {
+  BOARD_TURN,
+  CORNER_R,
+  STEP,
+  baseHole,
+  holeAt,
+  homeHole,
+  seatAngle,
+  setRest,
+  trackDir,
+  trackHole,
+} from './layout';
+import type { Rest } from '../domain/lobby';
 import { TABLE_HEIGHT } from './majlis';
 
 export const BOARD_RADIUS = 0.7;
@@ -40,7 +52,7 @@ export const PLAYER_COLORS = ['#c81e1e', '#1d5fd6', '#ffea2e', '#16924a'];
  * start rings and base slots. With `height` it draws the matching bump map instead (mid grey face,
  * holes and slots deep, engravings shallow).
  */
-function boardTexture(style: BoardStyle, height = false): THREE.CanvasTexture {
+function boardTexture(style: BoardStyle, rest: Rest, height = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = TEX * SHARP;
   const g = canvas.getContext('2d')!;
@@ -166,37 +178,62 @@ function boardTexture(style: BoardStyle, height = false): THREE.CanvasTexture {
   }
   for (const p of PLAYERS) {
     for (let h = 0; h < 4; h++) hole(homeHole(p, h), size(HOLE * 0.9));
-    // The base: a curved slot along the rim that holds four marbles in a row, framed by a line.
-    const [ax, az] = baseHole(p, 0);
-    const [bx, bz] = baseHole(p, 3);
-    const r = size(Math.hypot(ax, az));
-    const a0 = Math.atan2(az, ax);
-    const a1 = a0 + Math.acos((ax * bx + az * bz) / (ax * ax + az * az)); // no wrap at ±180°
-    g.lineCap = 'round';
-    g.strokeStyle = height ? '#000000' : style.hole[1];
-    g.lineWidth = size(HOLE) * 1.9;
-    g.beginPath();
-    g.arc(TEX / 2, TEX / 2, r, a0, a1);
-    g.stroke();
-    g.strokeStyle = engraved;
-    g.lineWidth = 0.6;
-    const pad = size(HOLE) * 1.9;
-    const spread = pad / r;
-    g.beginPath();
-    g.arc(TEX / 2, TEX / 2, r + pad, a0 - spread, a1 + spread);
-    g.arc(TEX / 2, TEX / 2, r - pad, a1 + spread, a0 - spread, true);
-    g.closePath();
-    g.stroke();
-    // A card suit engraved in the open corner past the base, toward the middle.
-    if (style.suits) {
-      const mid = (a0 + a1) / 2;
-      const d = size(0.66);
+    const corner = seatAngle(p) + BOARD_TURN; // the open corner by p's start
+    const SUITS = ['\u2660', '\u2665', '\u2663', '\u2666'];
+    const suitFont = (r: number) => `${Math.round(size(r))}px "Segoe UI Symbol", "Noto Sans Symbols", serif`;
+    if (rest === 'rim') {
+      // A curved slot along the rim that holds four marbles in a row, framed by a line.
+      const [ax, az] = baseHole(p, 0, rest);
+      const [bx, bz] = baseHole(p, 3, rest);
+      const r = size(Math.hypot(ax, az));
+      const a0 = Math.atan2(az, ax);
+      const a1 = a0 + Math.acos((ax * bx + az * bz) / (ax * ax + az * az)); // no wrap at ±180°
+      g.lineCap = 'round';
+      g.strokeStyle = height ? '#000000' : style.hole[1];
+      g.lineWidth = size(HOLE) * 1.9;
+      g.beginPath();
+      g.arc(TEX / 2, TEX / 2, r, a0, a1);
+      g.stroke();
+      g.strokeStyle = engraved;
+      g.lineWidth = 0.6;
+      const pad = size(HOLE) * 1.9;
+      const spread = pad / r;
+      g.beginPath();
+      g.arc(TEX / 2, TEX / 2, r + pad, a0 - spread, a1 + spread);
+      g.arc(TEX / 2, TEX / 2, r - pad, a1 + spread, a0 - spread, true);
+      g.closePath();
+      g.stroke();
+    } else {
       g.save();
-      g.translate(TEX / 2 + Math.cos(mid) * d, TEX / 2 + Math.sin(mid) * d);
-      g.rotate(mid + Math.PI / 2);
+      g.translate(px(Math.cos(corner) * CORNER_R), px(Math.sin(corner) * CORNER_R));
+      g.rotate(corner + Math.PI / 2);
+      g.strokeStyle = engraved;
+      g.lineWidth = 0.7;
+      if (rest === 'box') {
+        // A square box with rounded corners round a 2 by 2 block of holes.
+        const half = size(STEP * 0.5 + HOLE * 1.9);
+        g.beginPath();
+        g.roundRect(-half, -half, half * 2, half * 2, half * 0.3);
+        g.stroke();
+      } else {
+        // A big engraved card suit, its four holes in a diamond inside it.
+        g.font = suitFont(0.52);
+        g.fillStyle = height ? '#747474' : 'rgba(0,0,0,0.18)';
+        g.fillText(SUITS[p]!, 0, size(0.012));
+        g.strokeText(SUITS[p]!, 0, size(0.012));
+      }
+      g.restore();
+      for (let i = 0; i < 4; i++) hole(baseHole(p, i, rest));
+    }
+    // Decoration on some boards: a small suit engraved in the open corner past the base.
+    if (style.suits && rest !== 'suit') {
+      const d = size(rest === 'rim' ? 0.66 : 0.56);
+      g.save();
+      g.translate(TEX / 2 + Math.cos(corner) * d, TEX / 2 + Math.sin(corner) * d);
+      g.rotate(corner + Math.PI / 2);
       g.fillStyle = height ? '#6a6a6a' : style.suits;
-      g.font = `${Math.round(size(0.14))}px "Segoe UI Symbol", "Noto Sans Symbols", serif`;
-      g.fillText(['\u2660', '\u2665', '\u2663', '\u2666'][p]!, 0, 0);
+      g.font = suitFont(0.14);
+      g.fillText(SUITS[p]!, 0, 0);
       g.restore();
     }
   }
@@ -293,7 +330,7 @@ export class Board {
     // Oiled, not lacquered (roughness from the style): a glossy face glares under the table spotlight.
     const top = (this.top = new THREE.MeshStandardMaterial({ bumpScale: 4 }));
     this.wellWall = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.BackSide });
-    this.setStyle(BOARD_STYLES.rosewood);
+    this.setLook(BOARD_STYLES.rosewood, 'rim');
     // The board's edge: tapered sides and a rounded top lip, open in the middle for the face.
     const R = BOARD_RADIUS;
     const edge = [
@@ -428,14 +465,21 @@ export class Board {
   private edge: THREE.MeshStandardMaterial;
   private wellWall: THREE.MeshStandardMaterial;
   private style: BoardStyle | null = null;
+  private rest: Rest = 'rim';
 
-  /** Paint the board in a style (the host's pick online). */
-  setStyle(style: BoardStyle): void {
-    if (style === this.style) return;
+  /** Paint the board in a style with a rest style for the waiting marbles (the host's picks online). */
+  setLook(style: BoardStyle, rest: Rest): void {
+    if (style === this.style && rest === this.rest) return;
     this.style = style;
+    this.rest = rest;
+    setRest(rest);
+    // Waiting marbles jump to their new spots.
+    this.marbles.forEach((mesh, m) => {
+      if (this.positions[m] === BASE && !this.hops[m]!.length) mesh.position.copy(toWorld(holeAt(BASE, m)));
+    });
     for (const t of [this.top.map, this.top.bumpMap, this.edge.map]) t?.dispose();
-    this.top.map = boardTexture(style);
-    this.top.bumpMap = boardTexture(style, true);
+    this.top.map = boardTexture(style, rest);
+    this.top.bumpMap = boardTexture(style, rest, true);
     this.top.roughness = style.roughness;
     this.edge.map = this.wellWall.map = edgeTexture(style);
     for (const m of [this.top, this.edge, this.wellWall]) m.needsUpdate = true;

@@ -586,7 +586,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     players.middleHover = index;
   },
   onBots: (level) => startOffline(level),
-  onBoard: (id) => board.setStyle(BOARD_STYLES[id]),
+  onLook: (id, rest) => board.setLook(BOARD_STYLES[id], rest),
   onTrails: (list) => (effects.chosen = list.map((t) => (isTrail(t) ? t : null))),
 });
 sendPlay = ui.play;

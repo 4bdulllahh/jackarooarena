@@ -5,6 +5,7 @@
 // the arm, a 45° corner on 5, 5-10 straight past the centre, a 45° corner on 10, 10-15 out along the
 // next arm, a 90° corner on 15, then 16, 17 (the home entrance, on the arm's axis) and 18 across
 // that arm's tip to the next player's ring, which is a 90° corner too. Corners sit on holes.
+import type { Rest } from '../domain/lobby';
 import { BASE, HOME, type Player, SECTION, TRACK, entranceOf, ownerOf, startOf } from '../domain/board';
 
 /** Distance between neighbouring holes; keeps the arm tips as far out as the old 72-hole board. */
@@ -62,10 +63,41 @@ export function homeHole(p: Player, h: number): XZ {
 /** Angle (from +x toward +z) of the side of the board where player p sits. */
 export const seatAngle = (p: Player): number => Math.PI / 2 + ((startOf(p) / SECTION) * Math.PI) / 2;
 
-/** Base slot i (0..3) of player p: four marbles in a row along the rim, in the open corner by their start ring. */
-export function baseHole(p: Player, i: number): XZ {
-  const a = seatAngle(p) + BOARD_TURN + ((i - 1.5) * STEP) / BASE_R;
-  return [Math.cos(a) * BASE_R, Math.sin(a) * BASE_R];
+// shortcut: one rest style for the whole page (the room's setting), set by Board.setLook; pass it
+// as a parameter if two boards ever show at once.
+let rest: Rest = 'rim';
+export const setRest = (r: Rest) => (rest = r);
+export const restStyle = () => rest;
+/** Centre of the box or suit a player's waiting marbles sit in, out in the open corner. */
+export const CORNER_R = 0.75;
+
+/**
+ * Base slot i (0..3) of player p, in the open corner by their start: four in a row along the rim,
+ * a 2 by 2 box, or a diamond of four inside a card suit.
+ */
+export function baseHole(p: Player, i: number, style: Rest = rest): XZ {
+  const a = seatAngle(p) + BOARD_TURN;
+  if (style === 'rim') {
+    const b = a + ((i - 1.5) * STEP) / BASE_R;
+    return [Math.cos(b) * BASE_R, Math.sin(b) * BASE_R];
+  }
+  const [du, dv] = (
+    style === 'box'
+      ? [
+          [-0.5, -0.5],
+          [-0.5, 0.5],
+          [0.5, -0.5],
+          [0.5, 0.5],
+        ]
+      : [
+          [0.8, 0],
+          [0, -0.8],
+          [0, 0.8],
+          [-0.8, 0],
+        ]
+  )[i] as [number, number];
+  const [ux, uz] = [Math.cos(a), Math.sin(a)]; // out toward the rim
+  return [(CORNER_R + du * STEP) * ux - dv * STEP * uz, (CORNER_R + du * STEP) * uz + dv * STEP * ux];
 }
 
 /** Where a marble sits. */
