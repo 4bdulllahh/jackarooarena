@@ -228,7 +228,7 @@ export class Room extends DurableObject<Env> {
         applyPlay(
           match.game,
           actor,
-          botPlay(match.game, actor, random, settingsOf(this.lobby!).bots),
+          botPlay(match.game, actor, random, settingsOf(this.lobby!).bots, match.reads),
           random,
         )!,
       );

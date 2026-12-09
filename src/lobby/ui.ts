@@ -85,7 +85,7 @@ export function startLobbyUi(
       <h1><img src="/logo.jpg" alt="" width="132" height="132" /><span>JackarooArena</span></h1>
       <div class="big" id="big">
         <button type="button" data-go="entry" id="go-play"><strong>Play online</strong><small>Create a room or join a friend's</small></button>
-        <button type="button" data-go="bots" id="go-bots"><strong>Play with bots</strong><small>Easy, medium or hard</small></button>
+        <button type="button" data-go="bots" id="go-bots"><strong>Play with bots</strong><small>Easy to hard, or adaptive</small></button>
       </div>
       <button type="button" id="resume" hidden>Back to the game</button>
       <button type="button" id="rematch" hidden>Rematch</button>
@@ -103,6 +103,7 @@ export function startLobbyUi(
       <button type="button" data-level="easy">Easy</button>
       <button type="button" data-level="medium">Medium</button>
       <button type="button" data-level="hard">Hard</button>
+      <button type="button" data-level="adaptive">Adaptive<small>Learns how you play and keeps it close</small></button>
       <button type="button" data-go="home">Back</button>
     </section>
     <section id="rules" hidden>

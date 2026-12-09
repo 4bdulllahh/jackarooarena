@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Player } from './board';
-import { botPlay } from './bot';
+import { adaptiveStrength, botPlay, cardOdds } from './bot';
 import { cardOf } from './cards';
 import { type Game, applyPlay, legalPlays, newGame } from './game';
 import { newMarbles } from './move';
@@ -71,4 +71,39 @@ test('hard bots beat easy bots most of the time', () => {
     if (g.winner === 0) hardWins++;
   }
   expect(hardWins).toBeGreaterThan(games * 0.6);
+});
+
+test('adaptive bots play harder against strong players and when behind, softer when far ahead', () => {
+  const g = newGame(seeded(3));
+  const read = (skill: number) => ({ plays: 10, quality: skill, caution: skill });
+  const weak = [read(0.2), read(0.2), read(0.2), read(0.2)];
+  const strong = [read(0.95), read(0.95), read(0.95), read(0.95)];
+  expect(adaptiveStrength(g, 0, strong)).toBeGreaterThan(adaptiveStrength(g, 0, weak) + 0.5);
+  const ahead = game([[]], { 0: 70, 1: 60, 8: 50 }); // our marbles far along, theirs at base
+  const behind = game([[]], { 4: 70, 5: 60, 12: 50 });
+  expect(adaptiveStrength(behind, 0, weak)).toBeGreaterThan(adaptiveStrength(ahead, 0, weak));
+});
+
+test('card counting: a marble only a played-out card could reach is safe', () => {
+  const threes = (['clubs', 'diamonds', 'hearts', 'spades'] as const).map((s) => cardOf(3, s));
+  const odds = cardOdds({ ...game([[], [], [], []], {}), discard: threes }, 0);
+  expect(odds(3)).toBeLessThan(0.6); // only the 7s can still make a 3
+  expect(odds(4)).toBeGreaterThan(1); // the rest are a little likelier now
+});
+
+test('adaptive bots facing strong players beat easy bots most of the time', () => {
+  let wins = 0;
+  const games = 12;
+  const strong = Array.from({ length: 4 }, () => ({ plays: 10, quality: 0.95, caution: 0.95 }));
+  for (let seed = 1; seed <= games; seed++) {
+    const random = seeded(seed * 11);
+    let g = newGame(random, (seed % 4) as Player);
+    for (let turn = 0; turn < 5000 && g.winner === null; turn++) {
+      const actor = (g.pending?.kind === 'pick' ? g.pending.by : g.turn) as Player;
+      const play = botPlay(g, actor, random, actor % 2 === 0 ? 'adaptive' : 'easy', strong);
+      g = applyPlay(g, actor, play, random)!;
+    }
+    if (g.winner === 0) wins++;
+  }
+  expect(wins).toBeGreaterThan(games * 0.6);
 });

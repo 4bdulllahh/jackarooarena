@@ -709,7 +709,7 @@ function startOffline(level: Level, auto = false) {
     botAt = 0;
     deadline = null;
     const before = game.marbles;
-    game = applyPlay(game, actor, botPlay(game, actor, Math.random, level), Math.random)!;
+    game = applyPlay(game, actor, botPlay(game, actor, Math.random, level, reads), Math.random)!;
     show();
     if (killed(before, game.marbles) && Math.random() < 0.5)
       showTaunt(actor, Math.random() < 0.5 ? 'laugh' : 'fire');

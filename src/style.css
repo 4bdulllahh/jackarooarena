@@ -1286,3 +1286,11 @@ button:disabled {
   color: var(--brass);
   font-style: normal;
 }
+
+/* Play with bots: a line under Adaptive saying what it does. */
+#bots button small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
