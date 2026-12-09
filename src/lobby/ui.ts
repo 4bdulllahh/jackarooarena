@@ -77,7 +77,7 @@ export function startLobbyUi(
     <section id="home">
       <h1><img src="/logo.jpg" alt="" width="132" height="132" /><span>JackarooArena</span></h1>
       <div class="big" id="big">
-        <button type="button" data-go="entry" id="go-play"><strong>Play online</strong><small>Make a room and send the link</small></button>
+        <button type="button" data-go="entry" id="go-play"><strong>Play online</strong><small>Create a room or join a friend's</small></button>
         <button type="button" data-go="bots" id="go-bots"><strong>Play with bots</strong><small>Easy, medium or hard</small></button>
       </div>
       <button type="button" id="resume" hidden>Back to the game</button>
@@ -106,8 +106,12 @@ export function startLobbyUi(
     <form id="entry" hidden>
       <h2>Play online</h2>
       <input id="name" maxlength="${MAX_NAME}" aria-label="Your name" placeholder="Your name" autocomplete="nickname" />
-      <button type="submit" id="join">Join room</button>
-      <button type="button" id="create">Make room</button>
+      <button type="button" id="create">Create room</button>
+      <p class="center or">or join a friend's room</p>
+      <div class="join-row">
+        <input id="code" aria-label="Room code or link" placeholder="Code or link" autocomplete="off" spellcheck="false" />
+        <button type="submit" id="join">Join room</button>
+      </div>
       <button type="button" data-go="home">Back</button>
     </form>
     <section id="settings" hidden>
@@ -122,7 +126,7 @@ export function startLobbyUi(
     </section>
     <section id="room" hidden>
       <h2>Your room</h2>
-      <p class="center">Send this link to your friends.</p>
+      <p class="center">Room code <strong id="room-code"></strong>: send it, or the link, to your friends.</p>
       <button type="button" id="copy">Copy link</button>
       <div id="seats" aria-label="Seats round the table"></div>
       <div id="watchers"></div>
@@ -172,11 +176,12 @@ export function startLobbyUi(
   nameInput.value = localStorage.getItem('name') ?? '';
   const say = (text: string) => ($('message').textContent = text);
   show('home');
-  // A room link opens straight on the name screen with Join room; otherwise it offers Make room.
-  const linked = isRoomCode(codeFromUrl);
-  $('join').hidden = !linked;
-  $('create').hidden = linked;
-  if (linked) show('entry');
+  // A room link opens straight on the Play online screen with its code filled in.
+  const codeInput = $<HTMLInputElement>('code');
+  if (isRoomCode(codeFromUrl)) {
+    codeInput.value = codeFromUrl;
+    show('entry');
+  }
 
   let socket: WebSocket | null = null;
   let lobby: LobbyView | null = null;
@@ -209,6 +214,7 @@ export function startLobbyUi(
     const name = nameInput.value.trim();
     localStorage.setItem('name', name);
     history.replaceState(null, '', `/${code}`);
+    $('room-code').textContent = code;
     const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
     socket = new WebSocket(`${protocol}://${location.host}/api/rooms/${code}/ws`);
     socket.onopen = () =>
@@ -250,6 +256,8 @@ export function startLobbyUi(
   let picked: number | null = null;
   function renderSeats(view: LobbyView) {
     const canMove = view.isHost && !view.started;
+    // Everyone else can take an empty seat, or get up to watch.
+    const canSit = !view.isHost && !view.started;
     if (!canMove) picked = null;
     const pick = (slot: number, filled: boolean) => {
       if (picked === null) picked = filled ? slot : null;
@@ -260,11 +268,12 @@ export function startLobbyUi(
       renderSeats(view);
     };
     const slot = (i: number, name: string | null, note: string) => {
-      const el = document.createElement(canMove ? 'button' : 'div');
+      const sitAt = canSit && i < 4 && name === null ? i : canSit && i === 99 && view.you >= 0 ? -1 : null;
+      const el = document.createElement(canMove || sitAt !== null ? 'button' : 'div');
       el.className = 'slot';
       if (el instanceof HTMLButtonElement) {
         el.type = 'button';
-        el.onclick = () => pick(i, name !== null);
+        el.onclick = () => (canMove ? pick(i, name !== null) : send({ t: 'sit', to: sitAt }));
       }
       el.toggleAttribute('data-picked', picked === i);
       const who = document.createElement('strong');
@@ -288,16 +297,19 @@ export function startLobbyUi(
     );
     const title = slot(99, null, view.spectators.length ? 'Watching' : 'Nobody is watching');
     title.querySelector('strong')!.textContent =
-      canMove && picked !== null && picked < 4 ? 'Watch instead' : '';
+      (canMove && picked !== null && picked < 4) || (canSit && view.you >= 0) ? 'Watch instead' : '';
     $('watchers').replaceChildren(
       title,
       ...view.spectators.map((name, i) =>
         slot(4 + i, name, view.you < 0 && view.isHost ? 'host' : 'watching'),
       ),
     );
-    $('move-hint').hidden = !canMove;
-    $('move-hint').textContent =
-      picked === null ? 'Tap a player to move them.' : 'Now tap a seat, or Watch instead.';
+    $('move-hint').hidden = !canMove && !canSit;
+    $('move-hint').textContent = canSit
+      ? 'Tap an empty seat to sit there.'
+      : picked === null
+        ? 'Tap a player to move them.'
+        : 'Now tap a seat, or Watch instead.';
     $('start').hidden = view.started || !view.isHost;
     $('wait').hidden = view.started || view.isHost;
   }
@@ -414,7 +426,14 @@ export function startLobbyUi(
   $('entry').onsubmit = async (event) => {
     event.preventDefault();
     if (!named()) return;
-    if (linked && (await roomExists(codeFromUrl))) connect(codeFromUrl);
+    if (!codeInput.value.trim()) return $('create').click(); // Enter with no code: make a room
+    // A code, or a whole pasted link: the code is its last part.
+    const code = codeInput.value.trim().replace(/\/+$/, '').split('/').pop()!.toUpperCase();
+    if (!isRoomCode(code)) {
+      say('Type the 4-letter room code, or paste the link.');
+      return codeInput.focus();
+    }
+    if (await roomExists(code)) connect(code);
   };
   $('create').onclick = async () => {
     if (!named()) return;

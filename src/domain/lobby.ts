@@ -105,6 +105,20 @@ export function move(lobby: Lobby, id: string, from: unknown, to: unknown): Lobb
   return { ...lobby, seats, spectators };
 }
 
+/** Anyone takes an empty seat for themselves (`to` 0-3), or gets up to watch (-1), before the start. */
+export function sit(lobby: Lobby, id: string, to: unknown): LobbyResult {
+  if (lobby.started) return { error: 'The game has already started.' };
+  if (typeof to !== 'number' || !Number.isInteger(to) || to < -1 || to > 3) return { error: 'No such seat.' };
+  const from = lobby.seats.findIndex((s) => s?.id === id);
+  const watchAt = watching(lobby).findIndex((s) => s.id === id);
+  if (from < 0 && watchAt < 0) return { error: 'Join the room first.' };
+  if (to >= 0 && lobby.seats[to]) return { error: 'That seat is taken.' };
+  if (to === from || (to === -1 && from < 0)) return lobby;
+  // The same as the host moving you there; the seat is known to be empty.
+  return withHost(move({ ...lobby, host: id }, id, from >= 0 ? from : 4 + watchAt, to), lobby.host);
+}
+const withHost = (r: LobbyResult, host: Lobby['host']): LobbyResult => ('error' in r ? r : { ...r, host });
+
 /**
  * Leave. Before the start a seat frees up; spectators can always go. A player who quits a started
  * game (`quit`) gives up their seat too, and a bot takes it. The host role passes on.

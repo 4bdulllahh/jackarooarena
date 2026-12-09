@@ -8,6 +8,7 @@ import {
   lobbyView,
   move,
   newLobby,
+  sit,
   start,
 } from './lobby';
 
@@ -71,6 +72,24 @@ describe('lobby', () => {
     expect(move(l, 'a', 0, 4)).toEqual({ error: 'No such seat.' });
     expect(move(l, 'a', 2, 3)).toEqual({ error: 'That seat is empty.' });
     expect(move({ ...l, started: true }, 'a', 0, 1)).toEqual({ error: 'The game has already started.' });
+  });
+
+  test('anyone takes an empty seat or gets up to watch; taken seats stay taken', () => {
+    let l = newLobby();
+    for (const id of ['a', 'b', 'c', 'd', 'e']) l = ok(join(l, id, id)); // e watches
+    const ids = (x: Lobby) => [x.seats.map((s) => s?.id ?? null), x.spectators?.map((s) => s.id), x.host];
+    expect(sit(l, 'e', 1)).toEqual({ error: 'That seat is taken.' });
+    l = ok(sit(l, 'b', -1)); // b gets up
+    expect(ids(l)).toEqual([['a', null, 'c', 'd'], ['e', 'b'], 'a']);
+    l = ok(sit(l, 'b', 1)); // and sits back down
+    l = ok(sit(l, 'c', -1));
+    l = ok(sit(l, 'e', 2)); // a watcher takes the free seat
+    expect(ids(l)).toEqual([['a', 'b', 'e', 'd'], ['c'], 'a']);
+    l = ok(sit(l, 'd', -1));
+    l = ok(sit(l, 'a', 3)); // the host moves seats too and stays host
+    expect(ids(l)).toEqual([[null, 'b', 'e', 'a'], ['c', 'd'], 'a']);
+    expect(sit(l, 'x', 0)).toEqual({ error: 'Join the room first.' });
+    expect(sit({ ...l, started: true }, 'c', 0)).toEqual({ error: 'The game has already started.' });
   });
 
   test('a host who watches is still the host', () => {

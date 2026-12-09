@@ -84,7 +84,7 @@ No database. A room's state lives in its Durable Object storage (`lobby` key; th
 In the browser, localStorage keeps `name` and `id:<CODE>` (the private player id for that room,
 used to rejoin), plus the settings (`volume:*`, `muted`, `graphics`, `trail`).
 
-WebSocket messages, client to server: `{t:'join', name, id?, trail?}` (also re-sent to change your trail look), `{t:'move', from, to}` (host), `{t:'start'}`. Watchers get the game from seat 0 with an empty hand and no plays.
+WebSocket messages, client to server: `{t:'join', name, id?, trail?}` (also re-sent to change your trail look), `{t:'move', from, to}` (host), `{t:'sit', to}` (anyone: an empty seat 0-3 or -1 to watch, before the start), `{t:'start'}`. Watchers get the game from seat 0 with an empty hand and no plays.
 Also `{t:'peek', index}` (red Q attacker's hover, relayed only to the victim as `{t:'peek', index}`), `{t:'quit'}`, `{t:'auto', on}` (autoplay on or off for your seat), `{t:'play', play}` (a play copied from the server's `plays` list), `{t:'rematch'}` (host, after a win) and
 `{t:'taunt', id}` (any quick chat id from `CHAT`, one per player per 2 s; broadcast as `{t:'taunt', seat, id}`, team lines only to that team; bots taunt after half their kills).
 Server to client: `{t:'welcome', id}`, `{t:'lobby', seats, hostSeat, you, started}`, `{t:'error', message}`,
@@ -256,7 +256,7 @@ User answers: each player picks 1 of 20 marble colours (10 opposite pairs, "In u
 | F8 | Chat wheel: rounded segments (round-joined stroke, `ROUND`), calm walnut with warm sand hover, hand cursor, wider rings, labels shrink to fit (`fit`, `data-room`) | S | done |
 | F9 | Graphics: `#graphics` row of 4 radio buttons (Low/Medium/High/Ultra), `applyQuality` in main.ts switches live: `Retro.apply` rebuilds the composer (MSAA, bloom, SMAA on High/Ultra) and recompiles shaders when shadows toggle, `Majlis.setPreset` (spot shadow, lantern lights), `Board.setBlobs`, `effects.amount`. Ultra renders at 2x or more (`minRatio`, supersampling), 8x MSAA, 4096 shadows | M | done |
 | F10 | Menu look-around: `lookAim`/`lookNow` in main.ts bend the seat view toward the mouse (held still over `#lobby`/`#customise`, zero in a match); Customise box 18rem, brass edge and glow, bigger text (sits under the window below 1250 px) | M | done |
-| F11 | Play online: Create room / Join room (code or link); players take any empty seat | M | |
+| F11 | Play online screen: name, Create room, then a code box (code or pasted link) + Join room; a room link fills the code; the room shows its code (`#room-code`). `sit(lobby, id, to)` in domain/lobby.ts (tested), `{t:'sit', to}` on the server: anyone takes an empty seat or gets up to watch; the host still moves others. Tested with 2 WebSocket clients | M | done |
 | F12 | Host room settings: bot difficulty, board, rest style, move history on/off | M | |
 | F13 | Board look system + rosewood, white marble, ebony with suits (screenshots) | M | |
 | F14 | Light oak, walnut with brass inlay, green jade (screenshots) | M | |

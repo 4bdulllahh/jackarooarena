@@ -1017,6 +1017,32 @@ button:disabled {
   display: none;
 }
 
+/* Play online: Create room, then a code box with Join room beside it. */
+#entry .or {
+  margin: 0.2rem 0 -0.2rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+#entry .join-row {
+  display: flex;
+  gap: 0.5rem;
+}
+#entry #code {
+  flex: 1;
+  min-width: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  text-align: center;
+}
+#entry .join-row button {
+  width: auto;
+  flex: 0 0 9rem;
+}
+#room-code {
+  color: var(--brass);
+  letter-spacing: 0.15em;
+}
+
 /* Graphics: four levels side by side; the chosen one is brass. Switches live, no reload. */
 #lobby .graphics {
   display: grid;

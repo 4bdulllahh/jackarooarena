@@ -3,7 +3,7 @@ import type { Player } from '../src/domain/board';
 import { botPlay } from '../src/domain/bot';
 import { TURN_MS, missTurn, tableMs, thinkMs } from '../src/domain/timing';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from '../src/domain/game';
-import { type Lobby, join, leave, lobbyView, move, newLobby, start } from '../src/domain/lobby';
+import { type Lobby, join, leave, lobbyView, move, newLobby, sit, start } from '../src/domain/lobby';
 import { isRoomCode, newRoomCode } from '../src/domain/roomCode';
 import { type ChatId, isChat, isTeamChat, killed } from '../src/domain/taunts';
 
@@ -101,8 +101,13 @@ export class Room extends DurableObject<Env> {
       this.lobby = result;
     } else if (!known) {
       return fail('Join the room first.');
-    } else if (msg.t === 'move' || msg.t === 'start') {
-      const result = msg.t === 'move' ? move(this.lobby, known, msg.from, msg.to) : start(this.lobby, known);
+    } else if (msg.t === 'move' || msg.t === 'sit' || msg.t === 'start') {
+      const result =
+        msg.t === 'move'
+          ? move(this.lobby, known, msg.from, msg.to)
+          : msg.t === 'sit'
+            ? sit(this.lobby, known, msg.to)
+            : start(this.lobby, known);
       if ('error' in result) return fail(result.error);
       this.lobby = result;
       if (msg.t === 'start') this.newMatch();
