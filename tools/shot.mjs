@@ -1,6 +1,6 @@
 // Browser check: drives the installed Edge with playwright-core and saves screenshots.
 // Usage: node tools/shot.mjs <url> <out-dir> [steps...]
-// Steps: eval:<js>, wait:<ms>, click:<x>,<y> and move:<x>,<y> (fractions of the window), key:<Key>, shot:<name> or shot:<name>.jpg
+// Steps: eval:<js>, log:<js> (prints its value), wait:<ms>, click:<x>,<y> and move:<x>,<y> (fractions of the window), key:<Key>, shot:<name> or shot:<name>.jpg
 import { chromium } from 'playwright-core';
 
 const [url, out, ...steps] = process.argv.slice(2);
@@ -27,6 +27,7 @@ for (const step of steps) {
     await page.mouse.move(x * 1280, y * 720, { steps: 5 });
   }
   if (kind === 'eval') await page.evaluate(arg);
+  if (kind === 'log') console.log(arg, '=>', JSON.stringify(await page.evaluate(arg)));
   // shot:name saves a PNG; shot:name.jpg saves a JPEG (for the README).
   if (kind === 'shot')
     await page.screenshot(

@@ -57,8 +57,9 @@ export class Pile {
   }
 
   /** Throw `card` from where it was held onto the pile. */
-  throw(card: Card, from: CardStart, now = performance.now()): void {
-    for (const f of this.flights) f.dropAt = Math.min(f.dropAt, now); // a card still floating makes room
+  throw(card: Card, from: CardStart, now = performance.now(), bunch = false): void {
+    // A card still floating makes room, unless it is thrown in the same bunch.
+    if (!bunch) for (const f of this.flights) f.dropAt = Math.min(f.dropAt, now);
     const mesh = new THREE.Mesh(cardGeometry, [edge, edge, edge, edge, cardMaterial(card, false), back]);
     const spread = WELL * BOARD_RADIUS * 0.22;
     const to = new THREE.Vector3(

@@ -185,8 +185,18 @@ function throwPlayed(view: GameView): boolean {
   }
   const own = card !== null && card === ownThrown;
   ownThrown = null;
-  const thrown = card !== null && card !== shownDiscard;
-  if (thrown) {
+  // Your Burn all: the whole hand is flung at the pile at once, in a huff.
+  const burned = last?.play.kind === 'burnAll' && last.by === seat && !watching ? players.leftCards() : [];
+  const thrown = burned.length > 0 || (card !== null && card !== shownDiscard);
+  if (burned.length) {
+    clearPile?.();
+    const now = performance.now();
+    burned.forEach(([c, from], i) => pile.throw(c, from, now + i * 45, true));
+    effects.newMove();
+    sounds.toss();
+    sounds.flip(0.06);
+    sounds.flip(0.13);
+  } else if (card !== null && card !== shownDiscard) {
     clearPile?.();
     const sizes = discard === null ? null : handSizes; // a deal came with it: hand sizes say nothing
     const from = sizes ? sizes.findIndex((n, s) => n === (sizesBefore[s] ?? 0) - 1) : -1;

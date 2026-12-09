@@ -122,9 +122,10 @@ export class Seats {
 
   /** Your seat, or -1 while watching (then every seat shows its cards on the table). */
   setSeat(seat: number): void {
+    // Every online update re-sends the lobby: what is shown stays unless the seat really changed.
+    if (seat !== this.me) this.shown.fill('');
     this.me = seat;
     this.backs.forEach((row, i) => (row.visible = i !== seat));
-    this.shown.fill('');
   }
 
   /**
@@ -229,6 +230,11 @@ export class Seats {
     this.own.remove(mesh);
     this.shown[this.me] = this.own.children.map((m) => m.userData.card as Card).join(',');
     return start;
+  }
+
+  /** Every card that just left your hand, where it sat (a Burn all throws them all at once). */
+  leftCards(): [Card, CardStart][] {
+    return [...this.leftAt];
   }
 
   /** Where a card played by `seat` leaves from: your card where it sat in your row, else that seat's cards. */

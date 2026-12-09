@@ -4,7 +4,7 @@ For the next Claude session. The user starts it with **"continue read the handov
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone (or ask what's next if no plan is open).
 
-**Feedback round 5 (S1-S13, plan below) is released as 0.7.0: pushed, tagged `v0.7.0` and deployed (2026-12-08). Next round (user's pick): music, host room settings (turn timer, bot level), partner signals + replay last move; then Chaos mode.** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
+**Feedback round 6 (F1-F21, plan below) is in progress toward 0.8.0.** Feedback round 5 (S1-S13) is released as 0.7.0: pushed, tagged `v0.7.0` and deployed (2026-12-08). Next round (user's pick): music, host room settings (turn timer, bot level), partner signals + replay last move; then Chaos mode.** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
 next session, run `git log --oneline 603a396..HEAD` and `git diff --stat 603a396` (plus `git status` for uncommitted work), read what they changed,
 and update this file to match before building on it. Never undo their changes.
 
@@ -61,7 +61,7 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 | `src/scene/sound.ts` | CC0 recordings (`public/sounds/`, listed with their take counts in `BANK`: `name-1.ogg` ...) plus Web Audio made in code. One sound per action: `deal` (per dealt card, from `Seats.onDeal`), `hover`, `toss` (a card played: Kenney `flip` + a low `wood` tap), `flip` (others' card), `land` (card drops on the pile, `Pile.onDrop`), `tick` / `drop` (marble step / settle), `select`, `click`, `ping` (your turn), `kill` (one of 6 hits + one of 8 tails at random), `shuffle`, `win`, `lose`, `whoosh`, taunts, `chat` (a soft pop for quick chat lines); room ambience; muted while the tab is hidden (`level()`). Master, effects and taunts volumes, `muted` |
 | `src/domain/taunts.ts` | The 6 preset taunts (`TAUNTS`, `isTaunt`, `tauntLabel`), the quick chat catalogue `CHAT` (Taunts, Team, Messages, Compliments, Ragebait; `isChat`, `chatLabel`, `isTeamChat`) and `killed(before, after)` used for bot gloating |
 | `src/lobby/wheel.ts` | `ChatWheel`: the right-click quick chat wheel (SVG, walnut and brass), opened from main.ts (`contextmenu` on the canvas or T, only in a match you play in) |
-| `tools/shot.mjs` | Browser check (scrollbars shown): `node tools/shot.mjs <url> <out-dir> wait:<ms> key:<Key> click:<x>,<y> move:<x>,<y> shot:<name> text:<selector>` (x and y are fractions of the 1280x720 window) drives the installed Edge (playwright-core) and reports page errors |
+| `tools/shot.mjs` | Browser check (scrollbars shown): `node tools/shot.mjs <url> <out-dir> log:<js> (prints a value; `await import('/src/domain/game.ts')` in an eval builds any game state, fed through `dev.ui.local(view)`) wait:<ms> key:<Key> click:<x>,<y> move:<x>,<y> shot:<name> text:<selector>` (x and y are fractions of the 1280x720 window) drives the installed Edge (playwright-core) and reports page errors |
 | `src/scene/textures.ts` | Procedural canvas textures (plaster, wood, carpet, Sadu weave, frieze, brass), small and nearest-filtered |
 | `src/scene/retro.ts` | Render pipeline (three's EffectComposer): full-res render with MSAA, ACES tone mapping, gentle bloom on Medium/High (threshold 2.5: only flames and lamps). The CRT pass was removed in R2 |
 | `src/scene/quality.ts` | Graphics presets Low/Medium/High (`PRESETS`: pixel ratio cap, shadow map size, bloom, MSAA). `getQuality()` reads localStorage `graphics`; `?q=low` overrides for testing |
@@ -239,6 +239,34 @@ User answers: throw sound = soft paper snap + wood tap; wheel = right-click open
 | S11 | `ChatWheel` (src/lobby/wheel.ts, SVG): right-click the table or T opens it in a match you play in; inner ring = groups, hover fills the outer ring, left-click a line sends it; left-click elsewhere, right-click or Esc closes. Taunt button, `#taunts` menu and `#tools` buttons gone; the turn pill is alone top right (`#game` top 1rem) | M | done |
 | S12 | `CHAT` in domain/taunts.ts (Taunts, Team, Messages, Compliments, Ragebait; `isChat`, `chatLabel`, `isTeamChat`, tested: no card talk in Team). Same `{t:'taunt', id}` message; the server's `tauntAll` sends team lines only to the speaker's team; team bubbles have a green edge and "Team:"; non-taunt lines play `sounds.chat()` | M | done |
 | S13 | Tested: team chat routing with 3 WebSocket clients on the dev server (partner yes, opponent no), checks green. Release 0.7.0: version, `docs/releases/v0.7.0.md`, README, roadmap. Hero screenshot not refreshed | S | done |
+
+## Feedback round 6 (2026-12-09, toward 0.8.0): approved plan
+
+User answers: each player picks 1 of 20 marble colours (10 opposite pairs, "In use" when taken; teams shown by a team edge on name tags); adaptive bot learns within one match from public info only; graphics = live Low/Medium/High/Ultra dropdown + SMAA; move history = last 8 (server sends only 8), host can turn it off; boards = current rosewood + white marble with bronze-gold lines (ref img 1) + ebony with cream holes and white suits (img 4) + light oak + walnut with brass inlay + green jade with gold lines, layout unchanged; where marbles rest = rim slot, box of 4 beside the start, or inside a card-suit shape, chosen by the host (offline: you); timer = 19 s circle clock beside the moving player's name tag, red blink + shake in the last 5 s, no numbers; bot moods = new angry/crying lines + Alright/Please on setbacks (a 5 pushing them back out of home reach, kills, red Q/10), happy lines sometimes; Play with bots: pick difficulty (Adaptive too), then colour, board, rest style, trail (no random board). Card designs come in a later update.
+
+| # | What | Size | Status |
+| --- | --- | --- | --- |
+| F1 | Burn all: hand clears (online every update re-sent the lobby, `setSeat` reset the shown-hand cache), the whole hand is flung at the pile in one bunch (`Seats.leftCards`, `Pile.throw(..., bunch)`) | S | done |
+| F2 | Red J: own marble on own start can be swapped; flow: own marble floats, targets blink, click target (floats), click again swaps | M | |
+| F3 | Yellow marble visibility rework (colour, pattern, rim), colourblind-friendly | M | |
+| F4 | White blinking hints on every marble a hovered or played card can move | S | |
+| F5 | Your cards dim when it is not your turn, brighten on your turn | S | |
+| F6 | Turn timer 19 s: circle clock beside the moving player's tag, red blink + shake last 5 s; old timer removed | M | |
+| F7 | Move history last 8 (server sends only 8) | S | |
+| F8 | Chat wheel: softer zen look, custom hand cursor, labels fit | S | |
+| F9 | Graphics dropdown applied live, Ultra preset + SMAA | M | |
+| F10 | Menu: mouse look-around outside the menu boxes; bigger Customise window | M | |
+| F11 | Play online: Create room / Join room (code or link); players take any empty seat | M | |
+| F12 | Host room settings: bot difficulty, board, rest style, move history on/off | M | |
+| F13 | Board look system + rosewood, white marble, ebony with suits (screenshots) | M | |
+| F14 | Light oak, walnut with brass inlay, green jade (screenshots) | M | |
+| F15 | Rest style: rim / box / suit shape | M | |
+| F16 | 20 marble colours, patterns, In use, team edge on tags, trails take your colour | M | |
+| F17 | Adaptive bot 1: reads each human's play (public info), skill rating; tests | M | |
+| F18 | Adaptive bot 2: plays to the rating, level online and offline; many-game tests | M | |
+| F19 | Bot personality: angry/crying/happy lines on setbacks and good moves | S | |
+| F20 | Play with bots: difficulty, then colour, board, rest style, trail | S | |
+| F21 | Release 0.8.0 (push and deploy wait for the user) | S | |
 
 ## Feedback round 4 (2026-12-08, toward 0.6.0): approved plan
 
