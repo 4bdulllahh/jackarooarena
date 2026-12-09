@@ -366,7 +366,7 @@ export class Board {
     return this.marbles;
   }
 
-  /** Make these marbles glow (the ones the chosen card can move). */
+  /** Make these marbles blink white (the ones the chosen card can move, or a red J can swap with). */
   highlight(marbles: Iterable<number>): void {
     this.lit = new Set(marbles);
     this.marbles.forEach((mesh, m) => {
@@ -375,9 +375,11 @@ export class Board {
   }
 
   update(now = performance.now()): void {
-    const glow = 0.25 + Math.sin(now / 150) * 0.15;
+    // A white blink: clearly on, then nearly off, so the marbles you can move stand out.
+    const wave = 0.5 + 0.5 * Math.sin(now / 170);
+    const glow = 0.05 + 0.75 * wave * wave;
     for (const m of this.lit)
-      (this.marbles[m]!.material as THREE.MeshPhysicalMaterial).emissive.setRGB(glow, glow * 0.8, glow * 0.4);
+      (this.marbles[m]!.material as THREE.MeshPhysicalMaterial).emissive.setScalar(glow);
     for (const [m, start] of this.flashes) {
       const fade = 1 - Math.min(1, (now - start) / FLASH_MS);
       // Bright enough to catch the bloom on Medium and High.

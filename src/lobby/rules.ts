@@ -20,7 +20,7 @@ export const RULES: [title: string, text: string][] = [
   ],
   [
     'Safe tiles',
-    'A marble on its own start tile is safe: nothing can jump, kill or swap it. Tile 17 is your home entrance; a marble there blocks it.',
+    'On its own start a marble is safe from others (you may red-J swap it away). Tile 17 is your home entrance; a marble there blocks it.',
   ],
   [
     'Number cards',

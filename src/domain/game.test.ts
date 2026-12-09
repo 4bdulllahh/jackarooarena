@@ -147,6 +147,17 @@ describe('cards', () => {
     expect([after.marbles[0], after.marbles[12]]).toEqual([30, 10]);
   });
 
+  test('red J: your own marble on your own start can be swapped, others on their start cannot', () => {
+    const g = game([[J_RED], [], [], []], { 0: 0, 12: 30, 4: 57 });
+    const swaps = legalPlays(g, 0).map((p) => [
+      (p as { marble: number }).marble,
+      (p as { target: number }).target,
+    ]);
+    expect(swaps).toEqual([[0, 12]]); // 4 sits on its own start: safe
+    const after = play(g, 0, { kind: 'swap', card: J_RED, marble: 0, target: 12 })!;
+    expect([after.marbles[0], after.marbles[12]]).toEqual([30, 0]);
+  });
+
   test('K: exit or move 13', () => {
     expect(kinds(legalPlays(game([[K], [], [], []], { 0: 5 }), 0))).toEqual(new Set(['exit', 'king']));
   });

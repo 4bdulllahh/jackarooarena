@@ -48,7 +48,7 @@ Status: kickoff done, plan approved. Work continues from handover.md.
     - You cannot jump over 2 marbles.
     - You cannot jump over your own marble.
     - You cannot jump over marbles inside home. Push them all the way in to fit more.
-    - Your marble on your own start tile is invincible: nobody can jump, kill or swap it.
+    - Your marble on your own start tile is invincible: nobody else can jump, kill or swap it (you can red-J swap it away).
     - Landing on a marble sends it back to its base.
     - No legal move with any card: burn a card and pass.
 
@@ -146,7 +146,8 @@ Status: kickoff done, plan approved. Work continues from handover.md.
 39. A card can only be played when its move is legal; otherwise play another card.
 40. **Red 10:** move 10, or the next player burns a card of their choice (your pick; move added 2026-12-08).
 41. **Red J:** swap with any marble on the track (opponent's or partner's), not marbles in
-    home, in base, or on their owner's start tile.
+    home, in base, or on their owner's start tile. Your own marble may be swapped off your own
+    start (user, 2026-12-09): it is safe from others, not from you.
 
 42. **Leaving base:** not allowed while your own marble sits on your start tile.
 43. **4 backward shortcut:** a 4 back past your start lets the marble enter home on a later

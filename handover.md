@@ -247,7 +247,7 @@ User answers: each player picks 1 of 20 marble colours (10 opposite pairs, "In u
 | # | What | Size | Status |
 | --- | --- | --- | --- |
 | F1 | Burn all: hand clears (online every update re-sent the lobby, `setSeat` reset the shown-hand cache), the whole hand is flung at the pile in one bunch (`Seats.leftCards`, `Pile.throw(..., bunch)`) | S | done |
-| F2 | Red J: own marble on own start can be swapped; flow: own marble floats, targets blink, click target (floats), click again swaps | M | |
+| F2 | Red J: own marble on own start can be swapped (game.ts, test, braindump 41); flow: own marble floats, targets blink (`Controls.swapTarget`), click or Enter a target (floats), again swaps. `Board.highlight` is now a white blink (part of F4) | M | done |
 | F3 | Yellow marble visibility rework (colour, pattern, rim), colourblind-friendly | M | |
 | F4 | White blinking hints on every marble a hovered or played card can move | S | |
 | F5 | Your cards dim when it is not your turn, brighten on your turn | S | |

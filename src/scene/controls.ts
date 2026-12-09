@@ -199,6 +199,8 @@ export class Controls {
   private marble: number | null = null;
   /** The marble you clicked to see its path: clicking it again moves it. */
   private clicked: number | null = null;
+  /** A red J: the marble you will trade places with. It floats; clicking it again swaps. */
+  private swapTarget: number | null = null;
   private rings = new THREE.Group();
   private raycaster = new THREE.Raycaster();
   // A filled disc, not a thin ring, so a click anywhere on the hole hits it.
@@ -320,6 +322,7 @@ export class Controls {
     this.held.clear();
     this.marble = null;
     this.clicked = null;
+    this.swapTarget = null;
     this.players.select(null);
     this.previewed = null;
     this.cardPreview.clear();
@@ -415,7 +418,11 @@ export class Controls {
       const land = this.landingOf(p);
       if (land) movable.add(land.marble);
     }
-    this.board.highlight(this.marble === null ? movable : [this.marble]);
+    // A red J with your marble picked: every marble it can trade places with blinks.
+    const targets = this.open.flatMap((p) =>
+      p.kind === 'swap' && p.marble === this.marble && p.target !== this.swapTarget ? [p.target] : [],
+    );
+    this.board.highlight(this.marble === null ? movable : targets.length ? targets : [this.marble]);
 
     this.rings.clear();
     if (this.marble !== null) {
@@ -447,7 +454,9 @@ export class Controls {
       hole.position.copy(holeWorld(land.pos, m)).setY(BOARD_TOP + 0.0015);
       this.hints.add(hole);
     }
-    this.board.raised = [this.firstHalf?.marble, this.marble, ...candidates].filter((m) => m != null);
+    this.board.raised = [this.firstHalf?.marble, this.marble, this.swapTarget, ...candidates].filter(
+      (m) => m != null,
+    );
 
     const groups = this.pillGroups();
     this.pills.hidden = groups.size === 0;
@@ -706,7 +715,13 @@ export class Controls {
     if (marble !== undefined && marble === this.firstHalf?.marble) return this.undoFirstHalf();
     // The second click on a marble moves it, when it has only one place to go.
     const only = this.rings.children.length === 1 ? (this.rings.children[0]!.userData.plays as Play[]) : null;
-    if (marble !== undefined && marble === this.clicked && marble === this.marble && only?.length === 1)
+    if (
+      marble !== undefined &&
+      marble === this.clicked &&
+      marble === this.marble &&
+      only?.length === 1 &&
+      only[0]!.kind !== 'swap'
+    )
       return this.play(only[0]!);
     this.pickMarble(marble);
   }
@@ -722,11 +737,20 @@ export class Controls {
     if (!this.canPick(marble) || this.board.moving) return;
     this.sound('select');
     this.marble = this.clicked = marble!;
+    this.swapTarget = null;
     this.render();
   }
 
   /** A spot is chosen: its play, or for a 7 the first marble's spot (then the second marble). */
   private chooseSpot(options: Play[]): void {
+    // A red J: the first click on a target lifts it, the second swaps.
+    const option = options[0]!;
+    if (option.kind === 'swap') {
+      if (this.swapTarget === option.target) return this.play(option);
+      this.sound('select');
+      this.swapTarget = option.target;
+      return this.render();
+    }
     // A 7's first spot always stops for the second marble, even when only one can take the rest.
     if (options.length === 1 && (options[0]!.kind !== 'split' || this.secondHalf))
       return this.play(options[0]!);

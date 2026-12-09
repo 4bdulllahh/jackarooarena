@@ -143,8 +143,9 @@ function optionsFor(game: Game, player: Player, card: Card): Option[] {
   if (rank === 11 && isRed(card))
     for (const marble of ownMarbles)
       for (let target = 0; target < marbles.length; target++) {
-        const ok = (m: number) => isTrack(marbles[m]!) && !isInvincible(marbles, m);
-        if (ownerOf(target) === own || !ok(marble) || !ok(target)) continue;
+        // Your own marble may leave your own start; a target sitting on its owner's start is safe.
+        if (ownerOf(target) === own || !isTrack(marbles[marble]!) || !isTrack(marbles[target]!)) continue;
+        if (isInvincible(marbles, target)) continue;
         const swapped = [...marbles];
         [swapped[marble], swapped[target]] = [marbles[target]!, marbles[marble]!];
         add({ kind: 'swap', card, marble, target }, swapped);
