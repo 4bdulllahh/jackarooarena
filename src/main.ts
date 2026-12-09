@@ -6,6 +6,7 @@ import { isTrail } from './domain/lobby';
 import { CARD_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
+import { BOARD_STYLES } from './scene/boards';
 import { Controls } from './scene/controls';
 import { CUSHION_R, CUSHION_TOP, buildMajlis, setShadows } from './scene/majlis';
 import { cardTexture } from './scene/cards';
@@ -585,6 +586,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     players.middleHover = index;
   },
   onBots: (level) => startOffline(level),
+  onBoard: (id) => board.setStyle(BOARD_STYLES[id]),
   onTrails: (list) => (effects.chosen = list.map((t) => (isTrail(t) ? t : null))),
 });
 sendPlay = ui.play;

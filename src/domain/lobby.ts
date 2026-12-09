@@ -29,12 +29,17 @@ export interface Seat {
   trail?: Trail;
 }
 
+/** Board looks (scene/boards.ts paints them); the layout is the same on all. */
+export const BOARDS = ['rosewood', 'marble', 'ebony'] as const;
+export type BoardId = (typeof BOARDS)[number];
+
 /** What the host picks for the room. */
 export interface RoomSettings {
   bots: Level; // how the bots in empty seats play
+  board: BoardId;
   history: boolean; // the move log on screen (the last 8 moves); off makes card counting harder
 }
-export const DEFAULT_SETTINGS: RoomSettings = { bots: 'hard', history: true };
+export const DEFAULT_SETTINGS: RoomSettings = { bots: 'hard', board: 'rosewood', history: true };
 
 export interface Lobby {
   seats: (Seat | null)[];
@@ -53,7 +58,9 @@ export function setSetting(lobby: Lobby, id: string, key: unknown, value: unknow
   if (lobby.host !== id) return { error: 'Only the host can change the room settings.' };
   if (lobby.started) return { error: 'The game has already started.' };
   const valid =
-    (key === 'bots' && LEVELS.includes(value as Level)) || (key === 'history' && typeof value === 'boolean');
+    (key === 'bots' && LEVELS.includes(value as Level)) ||
+    (key === 'board' && BOARDS.includes(value as BoardId)) ||
+    (key === 'history' && typeof value === 'boolean');
   if (!valid) return { error: 'No such setting.' };
   return { ...lobby, settings: { ...settingsOf(lobby), [key as string]: value } };
 }

@@ -3,6 +3,7 @@
 // them in (cheap); the card well in the middle is real geometry. Marbles sit sunk into the holes.
 import * as THREE from 'three';
 import { blobTexture, wood as woodTexture } from './textures';
+import { BOARD_STYLES, type BoardStyle } from './boards';
 import {
   BASE,
   HOME,
@@ -35,42 +36,77 @@ const MARBLE = HOLE * BOARD_RADIUS * 0.85;
 export const PLAYER_COLORS = ['#c81e1e', '#1d5fd6', '#ffea2e', '#16924a'];
 
 /**
- * The board's face: dark wood veneer with light holes drilled through, engraved numbers, start
- * rings and base slots. With `height` it draws the matching bump map instead (mid grey wood,
+ * The board's face in a style (wood veneer or stone) with holes drilled through, engraved numbers,
+ * start rings and base slots. With `height` it draws the matching bump map instead (mid grey face,
  * holes and slots deep, engravings shallow).
  */
-function boardTexture(height = false): THREE.CanvasTexture {
+function boardTexture(style: BoardStyle, height = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = TEX * SHARP;
   const g = canvas.getContext('2d')!;
   g.scale(SHARP, SHARP);
   const px = (n: number) => ((n + 1) / 2) * TEX;
   const size = (n: number) => (n / 2) * TEX;
-  const engraved = height ? '#606060' : '#d8b07a';
-  let seed = 11;
+  const engraved = height ? '#606060' : style.line;
+  let seed = style.seed;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
-  // Dark rosewood veneer: long straight grain with reddish streaks, in two book-matched halves.
-  g.fillStyle = height ? '#808080' : '#2e1a10';
+  g.fillStyle = height ? '#808080' : style.face;
   g.fillRect(0, 0, TEX, TEX);
-  if (!height)
-    for (let i = 0; i < 40; i++) {
-      g.fillStyle = `rgba(${rnd() < 0.5 ? '90,40,22' : '20,10,6'},${0.15 + rnd() * 0.3})`;
-      g.fillRect(rnd() * TEX, 0, 2 + rnd() * 14, TEX);
+  if (style.kind === 'wood') {
+    // Veneer: long straight grain with broad streaks, in two book-matched halves.
+    if (!height)
+      for (let i = 0; i < 40; i++) {
+        g.fillStyle = `rgba(${style.streaks[i % style.streaks.length]},${0.15 + rnd() * 0.3})`;
+        g.fillRect(rnd() * TEX, 0, 2 + rnd() * 14, TEX);
+      }
+    for (let x = 0; x < TEX; x += 0.6 + rnd() * 2.2) {
+      g.strokeStyle = height
+        ? `rgba(0,0,0,${rnd() * 0.06})`
+        : `rgba(${rnd() < 0.3 ? style.fibre : '0,0,0'},${0.06 + rnd() * 0.18})`;
+      g.lineWidth = 0.25 + rnd() * 0.8;
+      const wave = rnd() * 1.5;
+      const phase = rnd() * 6;
+      g.beginPath();
+      for (let y = 0; y <= TEX; y += 8) g.lineTo(x + Math.sin(y / 70 + phase) * wave, y);
+      g.stroke();
     }
-  for (let x = 0; x < TEX; x += 0.6 + rnd() * 2.2) {
-    g.strokeStyle = height
-      ? `rgba(0,0,0,${rnd() * 0.06})`
-      : `rgba(${rnd() < 0.3 ? '120,60,30' : '0,0,0'},${0.06 + rnd() * 0.18})`;
-    g.lineWidth = 0.25 + rnd() * 0.8;
-    const wave = rnd() * 1.5;
-    const phase = rnd() * 6;
-    g.beginPath();
-    for (let y = 0; y <= TEX; y += 8) g.lineTo(x + Math.sin(y / 70 + phase) * wave, y);
-    g.stroke();
+    g.fillStyle = height ? '#787878' : 'rgba(0,0,0,0.35)'; // the seam between the two halves
+    g.fillRect(TEX / 2 - 0.3, 0, 0.6, TEX);
+  } else if (!height) {
+    // Polished stone: soft clouds, then veins that wander and fork.
+    for (let i = 0; i < 26; i++) {
+      const [x, y, r] = [rnd() * TEX, rnd() * TEX, 30 + rnd() * 110];
+      const cloud = g.createRadialGradient(x, y, 0, x, y, r);
+      cloud.addColorStop(0, `rgba(${style.streaks[i % style.streaks.length]},${0.12 + rnd() * 0.18})`);
+      cloud.addColorStop(1, `rgba(${style.streaks[i % style.streaks.length]},0)`);
+      g.fillStyle = cloud;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    const vein = (x: number, y: number, angle: number, width: number, steps: number) => {
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(x, y);
+      for (let i = 0; i < steps; i++) {
+        angle += (rnd() - 0.5) * 0.7;
+        x += Math.cos(angle) * 6;
+        y += Math.sin(angle) * 6;
+        g.lineTo(x, y);
+        if (width > 0.5 && rnd() < 0.04) {
+          g.stroke();
+          vein(x, y, angle + (rnd() - 0.5) * 1.6, width * 0.55, steps / 3);
+          g.lineWidth = width;
+          g.beginPath();
+          g.moveTo(x, y);
+        }
+      }
+      g.stroke();
+    };
+    for (let i = 0; i < 9; i++) {
+      g.strokeStyle = `rgba(${style.fibre},${0.25 + rnd() * 0.35})`;
+      vein(rnd() * TEX, rnd() * TEX, rnd() * Math.PI * 2, 0.6 + rnd() * 1.4, 60 + rnd() * 60);
+    }
   }
-  g.fillStyle = height ? '#787878' : 'rgba(0,0,0,0.35)'; // the seam between the two halves
-  g.fillRect(TEX / 2 - 0.3, 0, 0.6, TEX);
 
   // An engraved line just inside the rim.
   g.strokeStyle = engraved;
@@ -91,9 +127,9 @@ function boardTexture(height = false): THREE.CanvasTexture {
       g.fillStyle = dish;
     } else {
       const lit = g.createRadialGradient(cx + r * 0.25, cy + r * 0.25, r * 0.2, cx, cy, r);
-      lit.addColorStop(0, '#b98c58'); // a deeper honey than before, so the marbles stand out
-      lit.addColorStop(0.8, '#8e6238');
-      lit.addColorStop(1, '#4b2f17'); // the wall in shadow
+      lit.addColorStop(0, style.hole[0]);
+      lit.addColorStop(0.8, style.hole[1]);
+      lit.addColorStop(1, style.hole[2]); // the wall in shadow
       g.fillStyle = lit;
     }
     g.beginPath();
@@ -137,7 +173,7 @@ function boardTexture(height = false): THREE.CanvasTexture {
     const a0 = Math.atan2(az, ax);
     const a1 = a0 + Math.acos((ax * bx + az * bz) / (ax * ax + az * az)); // no wrap at ±180°
     g.lineCap = 'round';
-    g.strokeStyle = height ? '#000000' : '#8e6238';
+    g.strokeStyle = height ? '#000000' : style.hole[1];
     g.lineWidth = size(HOLE) * 1.9;
     g.beginPath();
     g.arc(TEX / 2, TEX / 2, r, a0, a1);
@@ -151,6 +187,18 @@ function boardTexture(height = false): THREE.CanvasTexture {
     g.arc(TEX / 2, TEX / 2, r - pad, a1 + spread, a0 - spread, true);
     g.closePath();
     g.stroke();
+    // A card suit engraved in the open corner past the base, toward the middle.
+    if (style.suits) {
+      const mid = (a0 + a1) / 2;
+      const d = size(0.66);
+      g.save();
+      g.translate(TEX / 2 + Math.cos(mid) * d, TEX / 2 + Math.sin(mid) * d);
+      g.rotate(mid + Math.PI / 2);
+      g.fillStyle = height ? '#6a6a6a' : style.suits;
+      g.font = `${Math.round(size(0.14))}px "Segoe UI Symbol", "Noto Sans Symbols", serif`;
+      g.fillText(['\u2660', '\u2665', '\u2663', '\u2666'][p]!, 0, 0);
+      g.restore();
+    }
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -159,8 +207,9 @@ function boardTexture(height = false): THREE.CanvasTexture {
   return tex;
 }
 
-const lightWood = () => {
-  const tex = woodTexture('#c49a68', 5);
+/** The board's edge and card well: solid wood (or stone) in the style's edge colour. */
+const edgeTexture = (style: BoardStyle) => {
+  const tex = woodTexture(style.edge, 5);
   tex.repeat.set(3, 3);
   return tex;
 };
@@ -240,13 +289,11 @@ export class Board {
   /** `blobs`: soft fake shadows under the marbles, for Low graphics where real shadows are off. */
   constructor(blobs: boolean) {
     // The light core wood shows on the edge and in the card well, like a veneered board.
-    const wood = new THREE.MeshStandardMaterial({ map: lightWood(), roughness: 0.7 });
-    const top = new THREE.MeshStandardMaterial({
-      map: boardTexture(),
-      bumpMap: boardTexture(true),
-      bumpScale: 4,
-      roughness: 0.8, // oiled, not lacquered: a glossy face glares under the table spotlight
-    });
+    const wood = (this.edge = new THREE.MeshStandardMaterial({ roughness: 0.7 }));
+    // Oiled, not lacquered (roughness from the style): a glossy face glares under the table spotlight.
+    const top = (this.top = new THREE.MeshStandardMaterial({ bumpScale: 4 }));
+    this.wellWall = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.BackSide });
+    this.setStyle(BOARD_STYLES.rosewood);
     // The board's edge: tapered sides and a rounded top lip, open in the middle for the face.
     const R = BOARD_RADIUS;
     const edge = [
@@ -264,7 +311,7 @@ export class Board {
     const wellR = WELL * BOARD_RADIUS;
     const wellWall = new THREE.Mesh(
       new THREE.CylinderGeometry(wellR, wellR, WELL_DEPTH, 96, 1, true),
-      new THREE.MeshStandardMaterial({ map: wood.map, roughness: 0.7, side: THREE.BackSide }),
+      this.wellWall,
     );
     wellWall.position.y = BOARD_TOP - WELL_DEPTH / 2;
     const wellFloor = new THREE.Mesh(new THREE.CircleGeometry(wellR, 96), wood);
@@ -375,6 +422,23 @@ export class Board {
     this.positions[m] = to;
     this.ends[m] = start;
     return start;
+  }
+
+  private top: THREE.MeshStandardMaterial;
+  private edge: THREE.MeshStandardMaterial;
+  private wellWall: THREE.MeshStandardMaterial;
+  private style: BoardStyle | null = null;
+
+  /** Paint the board in a style (the host's pick online). */
+  setStyle(style: BoardStyle): void {
+    if (style === this.style) return;
+    this.style = style;
+    for (const t of [this.top.map, this.top.bumpMap, this.edge.map]) t?.dispose();
+    this.top.map = boardTexture(style);
+    this.top.bumpMap = boardTexture(style, true);
+    this.top.roughness = style.roughness;
+    this.edge.map = this.wellWall.map = edgeTexture(style);
+    for (const m of [this.top, this.edge, this.wellWall]) m.needsUpdate = true;
   }
 
   private lit = new Set<number>();

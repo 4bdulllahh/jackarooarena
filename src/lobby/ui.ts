@@ -3,7 +3,8 @@
 import { LEVELS, type Level } from '../domain/bot';
 import { cardName } from '../domain/cards';
 import type { LogEntry, Play } from '../domain/game';
-import { MAX_NAME, TRAILS, type Trail, isTrail } from '../domain/lobby';
+import { BOARDS, type BoardId, MAX_NAME, TRAILS, type Trail, isTrail } from '../domain/lobby';
+import { BOARD_STYLES } from '../scene/boards';
 import { type Stats, leader, mvpScore } from '../domain/stats';
 import { RULES, logLine } from './rules';
 import { isRoomCode } from '../domain/roomCode';
@@ -17,7 +18,7 @@ interface LobbyView {
   /** Your seat, or -1 while you watch. */
   you: number;
   started: boolean;
-  settings: { bots: Level; history: boolean };
+  settings: { bots: Level; board: BoardId; history: boolean };
 }
 
 export interface GameView {
@@ -52,6 +53,8 @@ export interface TableHooks {
   onNames(names: string[]): void;
   /** The trail look each seat picked in Settings (null: a surprise mix every move). */
   onTrails(trails: (string | null)[]): void;
+  /** The room's board look (the host's pick). */
+  onBoard(board: BoardId): void;
   /** Someone threw a taunt. */
   onTaunt(seat: number, id: ChatId): void;
   /** You are a red Q's victim: the attacker is hovering your card at this index (null: none). */
@@ -134,6 +137,7 @@ export function startLobbyUi(
       <p class="center" id="move-hint" hidden></p>
       <div id="room-settings">
         <div class="setting"><span id="bots-label">Bots</span><div class="choice" id="bot-level" role="radiogroup" aria-labelledby="bots-label"></div></div>
+        <div class="setting"><span id="board-label">Board</span><div class="choice wrap" id="board-style" role="radiogroup" aria-labelledby="board-label"></div></div>
         <div class="setting"><span id="history-label">Move history</span><div class="choice" id="history" role="radiogroup" aria-labelledby="history-label"></div></div>
       </div>
       <button type="button" id="start" hidden>Start game</button>
@@ -336,6 +340,13 @@ export function startLobbyUi(
       'bots',
     );
     choices(
+      'board-style',
+      BOARDS.map((b) => [BOARD_STYLES[b].label, b]),
+      view.settings.board,
+      'board',
+    );
+    hooks.onBoard(view.settings.board);
+    choices(
       'history',
       [
         ['On', true],
@@ -524,7 +535,7 @@ export function startLobbyUi(
         isHost: true,
         you: 0,
         started: true,
-        settings: { bots: level ?? 'hard', history: true },
+        settings: { bots: level ?? 'hard', board: 'rosewood', history: true },
       };
       game = view;
       hooks.onNames([0, 1, 2, 3].map(nameOf));

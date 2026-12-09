@@ -1239,3 +1239,12 @@ button:disabled {
   content: 'Team: ';
   color: #9fe0b0;
 }
+
+/* Many choices (boards): they wrap onto rows of three. */
+.choice.wrap {
+  flex-wrap: wrap;
+  border-radius: 18px;
+}
+#lobby .choice.wrap button {
+  flex: 1 1 30%;
+}
