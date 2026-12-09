@@ -4,7 +4,7 @@ For the next Claude session. The user starts it with **"continue read the handov
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone (or ask what's next if no plan is open).
 
-**Feedback round 6 (F1-F21, plan below) is in progress toward 0.8.0.** Feedback round 5 (S1-S13) is released as 0.7.0: pushed, tagged `v0.7.0` and deployed (2026-12-08). Next round (user's pick): music, host room settings (turn timer, bot level), partner signals + replay last move; then Chaos mode.** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
+**Feedback round 6 (F1-F21, plan below) is released as 0.8.0: pushed, tagged `v0.8.0` and deployed (2026-12-09).** Next: card designs (the user's separate prompt, held back from round 6), then feedback round 7 from playing 0.8.0; after that music, partner signals + replay last move, Chaos mode (`docs/roadmap.md`). Before: feedback round 5 (S1-S13) is 0.7.0 (2026-12-08).** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
 next session, run `git log --oneline 603a396..HEAD` and `git diff --stat 603a396` (plus `git status` for uncommitted work), read what they changed,
 and update this file to match before building on it. Never undo their changes.
 
@@ -22,7 +22,7 @@ M2-M3 (rules) and M8-M16 (look and feel).
 | --- | --- |
 | Folder | `E:\Github Repos\jackarooarena`, branch `main` |
 | Remote | https://github.com/4bdulllahh/jackarooarena |
-| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.7.0, deployed 2026-12-08) |
+| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.8.0, deployed 2026-12-09) |
 | CI | `.github/workflows/ci.yml`: `npm run check` on every push to `main` |
 
 ## Starting a session
@@ -181,6 +181,7 @@ browser and take a screenshot.
 | Round 3 Q1-Q9 (new weekly usage) | 3 x S + 5 x M + S | 3% | 17% (about 1.5% per milestone; screenshots for the logo and play flow cost the most) |
 | Round 3 follow-ups: user's logo, sounds, highlights, Ace, 5 | 2 x M | 17% | ? |
 | Round 5 S1-S13, release 0.7.0, README screenshots | 6 x S + 7 x M | 20% | 35% (about 1.1% per milestone); README screenshots + CI fix after it: 35% to 39% |
+| Round 6 F1-F21, release 0.8.0, README screenshots | 21 milestones (S/M) | 3% | 41% before release; release, screenshots, deploy about 3% |
 | Round 4 R1-R15, release 0.6.0 (new weekly usage) | 6 x S + 9 x M | 3% | 20% (about 1.1% per milestone; browser checks and screenshots cost the most) |
 
 ## Redesign 2026-12-03 (0.4.0): the plan, finished
@@ -266,7 +267,7 @@ User answers: each player picks 1 of 20 marble colours (10 opposite pairs, "In u
 | F18 | Level `adaptive` (in `LEVELS`: host Bots row, Play with bots button): `adaptiveStrength` = the other team's humans' skill + 0.1, minus 0.3 x our lead (0.15..1); low strength adds random weak moments and noise, high adds caution; above 0.75 it counts cards (`cardOdds`: unseen cards' share per distance vs a fresh deck weighs `danger`). Server and offline pass `reads`. Tests: strength follows the read and the score, counting, beats easy bots. Measured over 30 games vs medium: hard 16, adaptive 18 (the game is luck-heavy) | M | done |
 | F19 | Bot moods: `botMoods(before, after, by, play, bots, random)` in domain/taunts.ts (tested): a marble pushed by an opponent (5, red J) 70% cross line, killed 50% sulk, red 10/Q victim 50%, a bot killer gloats 50%, a bot bringing a marble home cheers 30%; new wheel group Moods (Seriously?, Why me?, Noooo, *sobs*, Yes!, Revenge time). Server queues `moods` and sends them after the broadcast; offline `moods` in startOffline | S | done |
 | F20 | Play with bots screen: rows for Bots (with a note per level), Board, Marbles wait (`choiceRow` helper in ui.ts, saved as localStorage `bots`, `board`, `rest`; the board behind the menu repaints at once), Customise box beside it for colour and trail, Start game | S | done |
-| F21 | Release 0.8.0 (push and deploy wait for the user) | S | |
+| F21 | Release 0.8.0: version, `docs/releases/v0.8.0.md`, README (features, controls, new screenshots: table on walnut with the clock, Play with bots, room with host settings, six-board collage; menu.jpg dropped), roadmap, braindump, CLAUDE.md. Tagged `v0.8.0`, pushed and deployed (user's go) | S | done |
 
 ## Feedback round 4 (2026-12-08, toward 0.6.0): approved plan
 
@@ -308,6 +309,7 @@ User answers: sounds from more Kenney CC0 packs; kills = every simple sound mixe
 
 ## Current state
 
+- **After round 6 (0.8.0, 2026-12-09):** see the F1-F21 table above. Not checked by hand yet: the red J two-click swap and Burn all throw with a real mouse, how Adaptive bots feel over a whole game (numbers in `adaptiveStrength` in bot.ts are first guesses), mood bubbles in a real game, every one of the 20 colours on every board, the turn clock in a real online room. Known: settings can't change after the first start of a room; other players' Burn all throws one card, not the whole hand.
 - **After round 5 (0.7.0, 2026-12-08):** card backs keep every corner above the board and table (`clearance()` in seats.ts); the player to move lifts a floating fan. A red 10 moves 10 or makes the next player burn (rule change, braindump 40-41). 7 split: after A's spot, all marbles that can take the rest float with paths. Deeper honey holes, deeper marble colours (yellow `#ffc21a`), dark halo rim. The game runs on a 250 ms timer while the tab is hidden (`frame(t, draw)` in main.ts). Your cards rise and drop on hover of the cards (`overHand`). Brass choice pills with number keys and hints. Pause menu holds sound, volume, graphics, How to play, Copy room link (`#settings-controls` is moved into `#pause-panel` in a match). `#customise` box beside the menu (trail works; marbles, cards, table locked). Right-click quick chat wheel; team lines go only to that team (server `tauntAll`). README screenshots refreshed (menu, room, table with the log, wheel).
 - **Round 5 not checked by hand:** how the new throw sound feels, a real hidden tab, a real player's thinking fan near the board edge, the wheel and team chat in a real 2-browser room (routing was tested with 3 WebSocket clients on the dev server).
 - **After round 3 (2026-12-07):** the logo is the user's own art (`public/logo.jpg` from `E:\Krita Projects\Jackaroo Arena\jackarooarena logo.jpg`; `public/logo-mark.jpg` = its mouth for card backs and icons; `node tools/assets.mjs` re-renders PNGs and og.png). Marbles use the 0.5.0 recordings again (user: they were better); kills = glass clack + knock/smash/thud + a realistic tail; hover = short card brush, marble pick = glass tap. A played card (anyone's) plays `card-throw-1..3.ogg`, cut from the user's Pixabay file in `E:\Abdullah Work\jackarooarena\sounds` (noise removed with noisereduce, trimmed; Pixabay Content License, the only non-CC0 sound). Path holes are filled in your colour, landing holes filled white; a picked marble floats up (`Board.raised`); a marble with several moves (Ace 1 or 11, a 7) shows them in turn every 900 ms (`CYCLE_MS` in controls.ts). A 5 can now move your own marble off your own start (braindump 44 updated, test added).

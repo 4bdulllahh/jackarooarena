@@ -192,7 +192,7 @@ Logo references: `docs/reference/logo-meme-layout.png`, `docs/reference/logo-mem
 | 4 | Bots: legal moves, prefer kills and sabotage | S |
 | 5 | Flat 2D debug board, play a full game to check rules | S |
 | 6 | Online rooms: create/join by code or link, name, pick seat/team, host starts, bots fill seats | M |
-| 7 | Online play: hidden hands, network moves, reconnect, 15 s turn timer then bot plays, rematch | M |
+| 7 | Online play: hidden hands, network moves, reconnect, 15 s turn timer (19 s since 0.8.0) then bot plays, rematch | M |
 | 8 | 3D majlis: room, low table, warm light, chandelier, PS1/CRT look | M |
 | 9 | 3D board: wooden board, grooves, marbles, movement | M |
 | 10 | Players: floating heads, hands with cards, snack trays | M |

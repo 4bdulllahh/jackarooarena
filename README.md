@@ -8,13 +8,13 @@ A loud, chill 4-player Jackaroo party game in the browser. Make a room, send the
 sabotage your friends' marbles around the board, 2 against 2. No account and no
 download: bots fill empty seats, and the server keeps every hand hidden so nobody can cheat.
 
-**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.7.0 · **Plays in:** any modern desktop browser
+**Live:** https://jackarooarena.abdullahkamran823.workers.dev · **Version:** 0.8.0 · **Plays in:** any modern desktop browser
 
 [![Check](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml/badge.svg)](https://github.com/4bdulllahh/jackarooarena/actions/workflows/ci.yml)
-![Version 0.7.0](https://img.shields.io/badge/version-0.7.0-d9a441.svg)
+![Version 0.8.0](https://img.shields.io/badge/version-0.8.0-d9a441.svg)
 ![Platform: web](https://img.shields.io/badge/platform-web-5d8fe6.svg)
 
-<p align="center"><img src="docs/screenshots/table.jpg" alt="The + board from above in the 3D majlis, the move log open under the turn bar, gold name tag on the player to move and your cards at the bottom left" width="860" /></p>
+<p align="center"><img src="docs/screenshots/table.jpg" alt="The walnut board from above in the 3D majlis, marbles waiting in suit shapes, the turn clock beside your name tag and your cards at the bottom left" width="860" /></p>
 
 > The players in the screenshots are bots, and the names are made up.
 
@@ -22,28 +22,33 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 
 ### Play
 
-- **Rooms with a link.** Type your name, make a room and copy the link. The host moves players between seats and teams; extra friends watch.
-- **Bots fill empty seats.** Play with friends or alone. Bots play as a team and help a partner who falls behind.
+- **Rooms with a code or a link.** Type your name and create a room, then send the 4-letter code or the link. Friends join with either. Pick your own seat; the host can move anyone, and extra friends watch.
+- **Host settings.** Bot level, board, where marbles wait, and whether the move history shows.
+- **Bots fill empty seats.** Play with friends or alone, on Easy, Medium, Hard or Adaptive. Bots play as a team and help a partner who falls behind.
+- **Adaptive bots.** They learn how each player plays during the match, from what everyone can see, and keep the game close: harder when you play well or they fall behind, softer when far ahead. Against strong play they count the cards already played.
+- **Bots with feelings.** Shove their marble back with a 5 and they say "Seriously?" or "Please". A killed bot sulks, a killer gloats, and a marble reaching home gets a "Yes!".
+- **A turn clock.** 19 seconds, a small circle beside the name tag that blinks red and shakes in the last 5.
 - **Gentle autoplay.** Miss your 19 seconds and a bot plays that one turn. Miss three in a row and it stays on until you click. Or turn it on yourself.
 - **Quit any time.** Leave from the pause menu and a bot takes your seat.
 - **No cheating.** Dealing, hands and every move are handled on the server.
 - **Upgraded Levant house rules.** 7 splits, the 5 that moves any marble, the K that kills its whole path, and the red cards:
-  - **Red J** swaps any two marbles on the track, they float over each other.
+  - **Red J** swaps your marble with any other on the track (marbles on their own start are safe, except yours); they float over each other.
   - **Red 10** moves 10, or makes the next player burn a card of their choice.
   - **Red Q** lets you pick one of the next player's face-down cards to burn.
-  - **Burn all** when a fresh hand has nothing playable.
+  - **Burn all** when a fresh hand has nothing playable: the whole hand goes at once.
 
 ### At the table
 
 - **A 3D majlis.** Low table, Sadu cushions, lanterns, a brass chandelier, a dallah coffee set and incense. The menu floats over it.
 - **A view from above.** The match plays on a top view tilted toward you, with the room dimmed around the board.
+- **Six boards.** Rosewood, white marble, ebony with suits, light oak, walnut with brass lines, and green jade. Marbles wait on the rim, in a box or in their suit's shape.
 - **A board like the real one, turned into a +.** A blank start ring, then 1 to 18, turning on 5, 10 and 15, with the home entrance on 17. Your home lane points straight at you and your base sits in the corner by your start.
 - **Cards you can throw.** Grab a card and drag or flick it into the well, or just click it. Cards are dealt one player at a time, and other players' cards flip face up before they fly to the middle.
 - **Your cards in a row.** They peek from the bottom left and rise when you reach for them. Everyone else's lie face down at their seat, and the player to move picks theirs up and thinks.
-- **See where you'll land.** Hover a card to see every move it allows: the path glowing down inside the holes in your colour, where you'd land and a red X on every marble you'd kill. An Ace shows its 1 and 11 in turn. Cards you can't play turn grey.
+- **See where you'll land.** Hover a card to see every move it allows: the path glowing down inside the holes in your colour, where you'd land and a red X on every marble you'd kill. An Ace shows its 1 and 11 in turn. Marbles a card can move blink white, cards you can't play turn grey and your cards dim when it isn't your turn.
 - **7 splits you can see.** Pick the first marble and its spot and it floats; every marble that can take the rest floats too, path shown; pick one and both move together. Esc takes the first one back.
 - **Clear choices.** When a card can do two things (a red 10: move 10 or make the next player burn), brass pills with a number key and a hint let you pick.
-- **Move log.** Hover the turn bar to scroll through every play of the match, kills in red.
+- **Move log.** Hover the turn bar to see the last 8 plays, kills in red. The host can turn it off.
 - **Kills you feel.** The killing step lands slow and heavy, bursts into sparks and clacks with a sound mixed at random, so no two kills sound alike.
 - **Marbles with personality.** Trails and landings in each marble's own colour, mixed from ten looks every move (each colour has its own: red embers, blue ripples, yellow sparks, green leaves), or pick your own look in the Customise box and everyone sees it. Kills and marbles reaching home get a shockwave and a little screen shake.
 - **A real deck.** The K, Q and J are each their own person: a bearded king with a sword, a queen with a rose, a young jack with a feathered cap.
@@ -53,13 +58,18 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 - **Name tags** on every cushion, glowing gold on whoever's turn it is.
 - **Real sounds.** Cards thrown on the table, marbles on wood, a sound for every action, all recorded.
 - **Match stats.** The end screen names the MVP, most kills, most burned, longest move and how long the match took.
-- **Quick chat wheel.** Right-click the table for a walnut and brass wheel: taunts with sounds, messages, compliments, ragebait, and team lines only your partner sees.
-- **Settings and pause menu.** Sound on or off, master, game sound and taunt volume, and Low, Medium or High graphics, all in the pause menu too, with How to play and Copy room link.
-- **Customise.** Pick your marble trail next to the main menu. Marble colours, card and table styles are coming soon.
+- **Quick chat wheel.** Right-click the table for a walnut and brass wheel: taunts with sounds, messages, compliments, moods, ragebait, and team lines only your partner sees.
+- **Settings and pause menu.** Sound on or off, master, game sound and taunt volume, and Low, Medium, High or Ultra graphics (with smooth SMAA edges) that switch live, all in the pause menu too, with How to play and Copy room link.
+- **Customise.** Pick your marble colour (20 colours in 10 pairs, each with a pattern; a colour already taken shows "In use") and your trail next to the main menu. Card and table styles are coming soon.
+- **A living menu.** The view drifts after your mouse when it is outside the menu.
 
-| The menu and Customise box | Your room |
+| Play with bots and Customise | Your room and its settings |
 | --- | --- |
-| ![The menu window over the majlis, the Customise box on its left](docs/screenshots/menu.jpg) | ![The room: copy link and four seats round a table](docs/screenshots/room.jpg) |
+| ![Play with bots: rows for the bot level, board and where marbles wait, the Customise box with 20 marble colours on the left](docs/screenshots/bots.jpg) | ![The room: its code, copy link, four seats round a table and the host's settings for bots, board, marbles and history](docs/screenshots/room.jpg) |
+
+| The six boards |
+| --- |
+| ![Rosewood, white marble, ebony with suits, light oak with boxes, walnut with suit shapes, and green jade](docs/screenshots/boards.jpg) |
 
 | The quick chat wheel |
 | --- |
@@ -70,6 +80,7 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 | Key or action | What it does |
 | --- | --- |
 | Click a card, then a marble | Play it (options like Move or Burn show as pills) |
+| Red J: your marble, then a target twice | The first click floats the target, the second swaps |
 | 1 to 5 | Pick a card, then an option or a marble |
 | Enter | Move the picked marble to the spot on show |
 | Right-click or T | Quick chat wheel |
@@ -77,8 +88,8 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 
 ## What's next
 
-- **Feedback round 6:** what our friends find playing 0.7.0.
-- **Room settings for the host:** turn timer and bot level.
+- **Card designs:** new card faces and backs to pick in Customise.
+- **Feedback round 7:** what our friends find playing 0.8.0.
 - **Partner signals and replay the last move.**
 - **Music:** a calm background track to go with the room.
 - **Chaos mode:** power-up cards and jokers in a dark, stormy room.
@@ -89,7 +100,7 @@ The full list is in the [roadmap](docs/roadmap.md).
 
 ## Privacy
 
-No accounts and no tracking. Your name, sound, graphics and trail settings stay in your browser.
+No accounts and no tracking. Your name, sound, graphics, colour, trail and Play with bots picks stay in your browser.
 A game lives on the server only while its room is in use, and empty rooms are deleted after an hour.
 
 ## For developers
