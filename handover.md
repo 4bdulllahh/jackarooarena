@@ -259,7 +259,7 @@ User answers: each player picks 1 of 20 marble colours (10 opposite pairs, "In u
 | F11 | Play online screen: name, Create room, then a code box (code or pasted link) + Join room; a room link fills the code; the room shows its code (`#room-code`). `sit(lobby, id, to)` in domain/lobby.ts (tested), `{t:'sit', to}` on the server: anyone takes an empty seat or gets up to watch; the host still moves others. Tested with 2 WebSocket clients | M | done |
 | F12 | Room settings (`RoomSettings`, `settingsOf`, `setSetting` in domain/lobby.ts, tested; `{t:'setting', key, value}`, host only, before the start; `lobbyView.settings`): bot level used by the server's bots; history off sends only the newest log line and hides `#log`. `#room-settings` rows of `.choice` buttons (disabled for guests). Board and rest style rows join in F13/F15, Adaptive in F18 | M | done |
 | F13 | Board looks: `BOARD_STYLES` in scene/boards.ts (face colour, wood streaks or stone clouds and veins, hole gradient, line colour, edge wood, roughness, optional suits), `boardTexture(style)`, `Board.setStyle` (live). Ids `BOARDS` + `settings.board` in domain/lobby.ts (host's Board row; `onBoard` hook). Rosewood, White marble, Ebony with suits; screenshots checked | M | done |
-| F14 | Light oak, walnut with brass inlay, green jade (screenshots) | M | |
+| F14 | Light oak (mid-brown holes so blue and green show), Walnut (brass lines, honey holes), Green jade (stone, gold lines, pale holes, roughness 0.55 against glare); screenshots checked | M | done |
 | F15 | Rest style: rim / box / suit shape | M | |
 | F16 | 20 marble colours, patterns, In use, team edge on tags, trails take your colour | M | |
 | F17 | Adaptive bot 1: reads each human's play (public info), skill rating; tests | M | |

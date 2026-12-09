@@ -30,7 +30,7 @@ export interface Seat {
 }
 
 /** Board looks (scene/boards.ts paints them); the layout is the same on all. */
-export const BOARDS = ['rosewood', 'marble', 'ebony'] as const;
+export const BOARDS = ['rosewood', 'marble', 'ebony', 'oak', 'walnut', 'jade'] as const;
 export type BoardId = (typeof BOARDS)[number];
 
 /** What the host picks for the room. */

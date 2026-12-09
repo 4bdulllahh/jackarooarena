@@ -56,4 +56,43 @@ export const BOARD_STYLES: Record<BoardId, BoardStyle> = {
     suits: '#ece3d2',
     seed: 37,
   },
+  // Light oak with dark holes and dark engraving (user's reference 5).
+  oak: {
+    label: 'Light oak',
+    kind: 'wood',
+    face: '#c99c63',
+    streaks: ['150,105,60', '220,180,130'],
+    fibre: '120,80,40',
+    hole: ['#94673d', '#6b4626', '#2e1d0e'], // mid brown: dark marbles still show
+    line: '#4a2d16',
+    edge: '#8a5a32',
+    roughness: 0.75,
+    seed: 41,
+  },
+  // Walnut with brass inlay lines and honey holes.
+  walnut: {
+    label: 'Walnut',
+    kind: 'wood',
+    face: '#4a2f1d',
+    streaks: ['110,70,40', '30,18,10'],
+    fibre: '140,95,55',
+    hole: ['#d2a66a', '#a87b45', '#563a1e'],
+    line: '#e0b356',
+    edge: '#6b4428',
+    roughness: 0.7,
+    seed: 53,
+  },
+  // Polished green jade with gold lines and pale holes, so green marbles still stand out.
+  jade: {
+    label: 'Green jade',
+    kind: 'stone',
+    face: '#2c654d',
+    streaks: ['80,150,115', '18,62,44', '140,190,150'],
+    fibre: '170,212,182',
+    hole: ['#e4dab4', '#b9aa7e', '#4b4630'],
+    line: '#e6c466',
+    edge: '#c49a68',
+    roughness: 0.55, // polished, but no glare under the spotlight
+    seed: 67,
+  },
 };
