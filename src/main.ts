@@ -19,7 +19,7 @@ import { PRESETS, QUALITIES, getQuality, setQuality } from './scene/quality';
 import { Retro } from './scene/retro';
 import { Pile } from './scene/pile';
 import { type Channel, getVolume, isMuted, setMuted, setVolume, sounds } from './scene/sound';
-import { type ChatId, chatLabel, isTaunt, isTeamChat, killed } from './domain/taunts';
+import { type ChatId, botMoods, chatLabel, isTaunt, isTeamChat } from './domain/taunts';
 import { ChatWheel } from './lobby/wheel';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
@@ -657,6 +657,11 @@ function startOffline(level: Level, auto = false) {
   pile.clear();
   let game: Game = newGame(Math.random);
   let reads = freshReads();
+  // The bots' reactions to a play (you are seat 0, the rest are bots).
+  const moods = (before: Game, by: Player, play: Play) =>
+    botMoods(before, game, by, play, [false, true, true, true], Math.random).forEach((m) =>
+      showTaunt(m.seat, m.id),
+    );
   let mine = false; // autoplay for you
   let missed = 0; // your turns in a row that ran out
   let deadline: number | null = null; // your 19 s turn clock, started once the table settles
@@ -672,7 +677,9 @@ function startOffline(level: Level, auto = false) {
     });
   sendPlay = (play) => {
     reads[0] = observe(reads[0]!, game, 0, play); // the adaptive bots watch how you play
+    const before = game;
     game = applyPlay(game, 0, play, Math.random) ?? game;
+    if (game !== before) moods(before, 0, play);
     [deadline, missed] = [null, 0];
     show();
   };
@@ -708,11 +715,11 @@ function startOffline(level: Level, auto = false) {
     if (performance.now() < botAt) return;
     botAt = 0;
     deadline = null;
-    const before = game.marbles;
-    game = applyPlay(game, actor, botPlay(game, actor, Math.random, level, reads), Math.random)!;
+    const before = game;
+    const play = botPlay(game, actor, Math.random, level, reads);
+    game = applyPlay(game, actor, play, Math.random)!;
     show();
-    if (killed(before, game.marbles) && Math.random() < 0.5)
-      showTaunt(actor, Math.random() < 0.5 ? 'laugh' : 'fire');
+    moods(before, actor, play);
   }, 100);
 }
 if (params.has('demo')) startOffline('hard', params.get('demo') === 'auto');

@@ -1,4 +1,6 @@
 // Preset reactions players can throw at each other. Ids are what goes over the network.
+import { HOME, type Player, ownerOf, sameTeam } from './board';
+import type { Game, Play } from './game';
 export const TAUNTS = [
   { id: 'laugh', label: 'Hahaha' },
   { id: 'yalla', label: 'Yalla!' },
@@ -63,6 +65,19 @@ export const CHAT = [
     ],
   },
   {
+    id: 'moods',
+    label: 'Moods',
+    team: false,
+    lines: [
+      { id: 'mood-seriously', label: 'Seriously?' },
+      { id: 'mood-why', label: 'Why me?' },
+      { id: 'mood-no', label: 'Noooo' },
+      { id: 'mood-cry', label: '*sobs*' },
+      { id: 'mood-yes', label: 'Yes!' },
+      { id: 'mood-revenge', label: 'Revenge time' },
+    ],
+  },
+  {
     id: 'ragebait',
     label: 'Ragebait',
     team: false,
@@ -89,3 +104,47 @@ export const isTeamChat = (id: ChatId): boolean => LINES.some((l) => l.id === id
 /** True if a play knocked any marble back to base (bots like to gloat about that). */
 export const killed = (before: readonly number[], after: readonly number[]): boolean =>
   after.some((pos, m) => pos < 0 && before[m]! >= 0);
+
+const pick = <T>(list: readonly T[], random: () => number): T => list[Math.floor(random() * list.length)]!;
+
+/**
+ * Bots with feelings: who says what after a play. A bot whose marble another player pushes on (a
+ * 5 shoving it back past its home, a red J swap) gets cross; one that loses a marble or a card to
+ * someone sulks; a killer gloats; a bot that brings a marble home cheers. Not every time.
+ */
+export function botMoods(
+  before: Game,
+  after: Game,
+  by: Player,
+  play: Play,
+  bots: readonly boolean[],
+  random: () => number,
+): { seat: Player; id: ChatId }[] {
+  const out = new Map<Player, ChatId>();
+  const say = (seat: Player, chance: number, lines: readonly ChatId[]) => {
+    if (bots[seat] && seat !== by && !out.has(seat) && random() < chance) out.set(seat, pick(lines, random));
+  };
+  const cross: ChatId[] = ['mood-seriously', 'mood-why', 'msg-please', 'msg-alright', 'mood-no'];
+  // Someone else moved this bot's marble: a 5 push or a swap.
+  const pushed =
+    play.kind === 'move' || play.kind === 'swap' ? (play.kind === 'swap' ? play.target : play.marble) : -1;
+  if (pushed >= 0 && !sameTeam(ownerOf(pushed), by)) say(ownerOf(pushed), 0.7, cross);
+  // Lost a marble.
+  after.marbles.forEach((pos, m) => {
+    if (pos < 0 && before.marbles[m]! >= 0)
+      say(ownerOf(m), 0.5, ['mood-cry', 'mood-no', 'mood-revenge', 'mood-why']);
+  });
+  // Lost a card to a red 10 or red Q.
+  if (play.kind === 'burnNext' || play.kind === 'pickNext') {
+    const victim = after.pending?.kind === 'pick' ? after.pending.victim : after.turn;
+    if (!sameTeam(victim, by)) say(victim as Player, 0.5, ['mood-seriously', 'msg-please', 'mood-cry']);
+  }
+  // The player who moved: a bot killer gloats, a bot bringing a marble home cheers.
+  if (bots[by]) {
+    if (killed(before.marbles, after.marbles) && random() < 0.5)
+      out.set(by, random() < 0.5 ? 'laugh' : 'fire');
+    else if (after.marbles.filter((p) => p >= HOME).length > before.marbles.filter((p) => p >= HOME).length)
+      if (random() < 0.3) out.set(by, 'mood-yes');
+  }
+  return [...out].map(([seat, id]) => ({ seat, id }));
+}

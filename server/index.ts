@@ -17,7 +17,7 @@ import {
   start,
 } from '../src/domain/lobby';
 import { isRoomCode, newRoomCode } from '../src/domain/roomCode';
-import { type ChatId, isChat, isTeamChat, killed } from '../src/domain/taunts';
+import { type ChatId, botMoods, isChat, isTeamChat } from '../src/domain/taunts';
 
 interface Env {
   ROOMS: DurableObjectNamespace<Room>;
@@ -181,6 +181,7 @@ export class Room extends DurableObject<Env> {
       (this.match.missed ??= [0, 0, 0, 0])[seat] = 0;
       const reads = (this.match.reads ??= freshReads());
       reads[seat] = observe(reads[seat]!, this.match.game, seat as Player, msg.play as Play);
+      this.moods = botMoods(this.match.game, next, seat as Player, msg.play as Play, this.match.bots, random);
       this.advance(next);
     } else {
       return;
@@ -223,19 +224,12 @@ export class Room extends DurableObject<Env> {
         missed[actor] = miss.auto ? 0 : miss.missed;
         if (miss.auto) (match.auto ??= [false, false, false, false])[actor] = true;
       }
-      const before = match.game.marbles;
-      this.advance(
-        applyPlay(
-          match.game,
-          actor,
-          botPlay(match.game, actor, random, settingsOf(this.lobby!).bots, match.reads),
-          random,
-        )!,
-      );
+      const before = match.game;
+      const play = botPlay(match.game, actor, random, settingsOf(this.lobby!).bots, match.reads);
+      this.advance(applyPlay(match.game, actor, play, random)!);
+      this.moods = botMoods(before, match.game, actor, play, match.bots, random);
       await this.save();
       this.broadcast();
-      if (match.bots[actor] && killed(before, match.game.marbles) && random() < 0.5)
-        this.tauntAll(actor, random() < 0.5 ? 'laugh' : 'fire');
     }
     await this.schedule();
   }
@@ -293,9 +287,15 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.put({ lobby: this.lobby, match: this.match });
   }
 
+  /** What the bots say about the last play, sent after the table update. */
+  private moods: { seat: Player; id: ChatId }[] = [];
+
   private broadcast(): void {
     const lobby = this.lobby;
     if (!lobby) return;
+    const moods = this.moods;
+    this.moods = [];
+    queueMicrotask(() => moods.forEach((m) => this.tauntAll(m.seat, m.id)));
     const match = this.match;
     for (const ws of this.ctx.getWebSockets()) {
       const id = (ws.deserializeAttachment() as Attachment | null)?.id;
