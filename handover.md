@@ -91,7 +91,7 @@ Server to client: `{t:'welcome', id}`, `{t:'lobby', seats, hostSeat, you, starte
 `{t:'game', ...viewFor(game, seat), bots, deadline, plays, auto}` (`auto`: seats on autoplay) (only your own hand; `plays` = your legal plays now).
 
 Storage keys in the Room: `lobby` and `match` (`{game, bots, deadline, auto, missed}`). `{t:'quit'}` mid-match hands your seat to a bot. One alarm runs bots
-and autoplay seats, the 15 s human timeout (`TURN_MS` in `domain/timing.ts`: autoplay plays that one turn; `missTurn`
+and autoplay seats, the 19 s human timeout (`TURN_MS` in `domain/timing.ts`: autoplay plays that one turn; `missTurn`
 turns autoplay on after 3 missed turns in a row, counted in `match.missed`; a click anywhere turns it off) and the 1-hour empty-room delete.
 
 ## Rules that must not break
@@ -251,7 +251,7 @@ User answers: each player picks 1 of 20 marble colours (10 opposite pairs, "In u
 | F3 | Yellow marble: lemon `#ffea2e`, bold dark bands (`marbleTexture(..., bold)`), its own soft glow (`userData.glow`, kept by highlight and kill flash), 1.3x halo; CSS `--yellow` to match. Screenshot checked | M | done |
 | F4 | White blinking hints on every marble a hovered or played card can move (done by F2's `Board.highlight` blink: hover preview and thrown card) | S | done |
 | F5 | Your cards rest at half brightness off-turn and ease bright on your turn (`Seats.myTurn`, set in `burnView`) | S | done |
-| F6 | Turn timer 19 s: circle clock beside the moving player's tag, red blink + shake last 5 s; old timer removed | M | |
+| F6 | Turn timer 19 s (`TURN_MS`): `.clock` dial inside each name pill (main.ts `turnClock`, `showClocks` per frame), red blink + shake last 5 s (reduced motion: blink only); seconds gone from the turn bar. Bots have no clock (no deadline) | M | done |
 | F7 | Move history last 8 (server sends only 8) | S | |
 | F8 | Chat wheel: softer zen look, custom hand cursor, labels fit | S | |
 | F9 | Graphics dropdown applied live, Ultra preset + SMAA | M | |
@@ -323,7 +323,7 @@ User answers: sounds from more Kenney CC0 packs; kills = every simple sound mixe
 - **Known issues:** watchers always see the table from seat 0; client bundle about 640 kB (three.js imported whole); npm blocked esbuild's postinstall script (`npm approve-scripts`), builds work without it; card easing is per frame, so on a slow PC transitions take longer; sounds are Ogg only (old Safari falls back to the code-made sounds); views grow with the move log (about 48 KB late in a game; send only new log lines if rooms feel slow); the Customise box sits under the window below 1100 px wide; a stale drag start could be used if a dragged card opened choice pills and a different card was played next (minor).
 - **To do whenever:** create the GitHub releases for `v0.1.0` to `v0.5.0` by hand (no `gh` on this PC): paste the notes from `docs/releases/`.
 - **Rules confirmed after M2 still hold:** a K kills a marble on its home entrance and enters; a 5 sends own or partner marbles into home and opponents' past it (no choice); a 5's jump limits use the moved marble's colour. **Never write the word UNO anywhere** (legal).
-- **Timing:** `domain/timing.ts`: the board animates with `HOP_MS` and `JUMP_MS`, the pile with `CARD_MS` (760 ms since 0.5.0). Autoplay: `TURN_MS` 15 s plays one turn, `MISSES_FOR_AUTO` 3 in a row keeps it on. The server's `advance` adds `animationMs` before bots play (plus `thinkMs`) and before the 15 s human clock starts.
+- **Timing:** `domain/timing.ts`: the board animates with `HOP_MS` and `JUMP_MS`, the pile with `CARD_MS` (760 ms since 0.5.0). Autoplay: `TURN_MS` 19 s plays one turn, `MISSES_FOR_AUTO` 3 in a row keeps it on. The server's `advance` adds `animationMs` before bots play (plus `thinkMs`) and before the 15 s human clock starts.
 - **Look:** full resolution, calm and zen. Low/Medium/High change pixel ratio cap, shadows, bloom and MSAA (`quality.ts`). Bloom threshold 2.5. HUD styles in `src/style.css` (walnut and brass tokens at the top, Rubik self-hosted). Logo and icons: `public/logo.svg` (ink comic teeth crushing a marble), `public/favicon.svg` (same art cropped); PNGs and `og.png` from `node tools/assets.mjs`. Yellow marbles are lemon `#ffea2e` with bold dark bands and a soft glow of their own (round 6); every marble has a dark halo.
 - **Checking visuals cheaply:** headless Edge runs at about 1 fps. Set up states with `eval:` steps in `tools/shot.mjs` (`window.dev` exposes board, controls, players (the `Seats`), pile, ui, cardTexture, effects) or `?demo`. Keep screenshots few: they cost the most usage.
 - **History:** the 0.1.0 to 0.3.0 rework and feedback round 1 are in [docs/rework.md](docs/rework.md) and `docs/releases/`.

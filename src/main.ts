@@ -143,6 +143,7 @@ function showTurn(view: GameView) {
   ui.render(view);
   const actor = view.winner !== null ? null : view.pending?.kind === 'pick' ? view.pending.by! : view.turn;
   pills.forEach((el, s) => el.toggleAttribute('data-turn', actor === s));
+  turnClock = actor !== null && view.deadline ? { seat: actor, deadline: view.deadline } : null;
   players.thinking = actor;
   burnView(view);
   turnEffects(view);
@@ -178,7 +179,7 @@ function throwPlayed(view: GameView): boolean {
   const last = log.length > loggedBefore ? log.at(-1) : undefined;
   loggedBefore = log.length;
   const card = discard ?? (last && 'card' in last.play ? last.play.card : null);
-  // Your 15 s ran out after you threw a card: autoplay played another one, so yours comes back.
+  // Your 19 s ran out after you threw a card: autoplay played another one, so yours comes back.
   if (ownThrown !== null && card !== ownThrown) {
     pile.take(ownThrown);
     shownDiscard = null;
@@ -351,6 +352,7 @@ function frame(t: number, draw: boolean) {
   players.update();
   peeks(t);
   placePills();
+  showClocks();
   placeBubbles(t);
   if (!draw) return;
   retro.render();
@@ -375,12 +377,26 @@ const pills = PLAYER_COLORS.map((color) => {
   el.className = 'seat';
   el.hidden = true;
   el.style.setProperty('--dot', color);
+  // The turn clock: a little dial left of the name that empties; red and shaking near the end.
+  el.innerHTML = '<span class="clock" hidden></span><span class="name"></span>';
   document.body.append(el);
   return el;
 });
 const pillAt = pills.map(() => ({ x: 50, y: 50 }));
 function showNames() {
-  pills.forEach((el, s) => (el.textContent = names[s] ?? ''));
+  pills.forEach((el, s) => (el.querySelector('.name')!.textContent = names[s] ?? ''));
+}
+/** Whose clock runs and when it runs out (null: nobody's, e.g. a bot moving or your card already thrown). */
+let turnClock: { seat: number; deadline: number } | null = null;
+function showClocks() {
+  pills.forEach((el, s) => {
+    const clock = el.querySelector<HTMLElement>('.clock')!;
+    clock.hidden = turnClock?.seat !== s;
+    if (clock.hidden) return;
+    const left = Math.max(0, turnClock!.deadline - Date.now());
+    clock.style.setProperty('--left', String(left / TURN_MS));
+    clock.toggleAttribute('data-hurry', left <= 5000);
+  });
 }
 const seatPos = new THREE.Vector3();
 function placePills() {
@@ -488,7 +504,7 @@ function turnEffects(view: GameView) {
   glow.toggleAttribute('data-on', view.plays.length > 0 && !autoOn);
 }
 let sendPlay: (play: Play) => void = () => {};
-// Autoplay: a bot plays your turns. A missed turn (15 s) is played for you once; it stays on by
+// Autoplay: a bot plays your turns. A missed turn (19 s) is played for you once; it stays on by
 // hand or after 3 missed turns in a row, and then a click anywhere turns it off.
 let sendAuto: (on: boolean) => void = () => {};
 let autoOn = false;
@@ -520,6 +536,7 @@ const controls = new Controls(
     pile.throw(card, from);
     burnNote.hidden = true;
     players.playable = null;
+    turnClock = null; // your card is on its way: your clock stops
     shownDiscard = card; // the server's update then shows it as already thrown
     ownThrown = card;
     effects.newMove();
@@ -602,7 +619,7 @@ function startOffline(level: Level, auto = false) {
   let game: Game = newGame(Math.random);
   let mine = false; // autoplay for you
   let missed = 0; // your turns in a row that ran out
-  let deadline: number | null = null; // your 15 s turn clock, started once the table settles
+  let deadline: number | null = null; // your 19 s turn clock, started once the table settles
   let startedAt = Date.now();
   let endedAt: number | null = null;
   const show = () =>

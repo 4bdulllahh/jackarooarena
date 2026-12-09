@@ -10,7 +10,7 @@ export const SWAP_MS = 980; // a red J: two marbles float over each other
 export const DEAL_MS = 520; // one dealt card's flight from the deck into a hand
 export const DEAL_GAP_MS = 110; // between one player's cards
 export const DEAL_SEAT_MS = 260; // a pause before the next player's cards
-export const TURN_MS = 15_000; // a human's turn, then autoplay plays it for them
+export const TURN_MS = 19_000; // a human's turn, then autoplay plays it for them
 export const MISSES_FOR_AUTO = 3; // missed turns in a row before autoplay stays on
 
 /** A human ran out of time: autoplay plays this turn, and the third miss in a row keeps it on. */

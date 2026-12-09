@@ -786,6 +786,44 @@ button:disabled {
   background: var(--dot);
   box-shadow: 0 0 0 2px rgb(0 0 0 / 0.35);
 }
+/* The turn clock: a dial left of the pill that empties clockwise; the last 5 s it blinks red and shakes. */
+.seat .clock {
+  position: absolute;
+  right: calc(100% + 0.5rem);
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--clock, #f3dfae) calc(var(--left) * 1turn), rgb(30 18 8 / 0.75) 0);
+  border: 2px solid var(--edge);
+  box-shadow: var(--shadow);
+}
+.seat .clock[data-hurry] {
+  --clock: #e2402e;
+  border-color: #ff8a70;
+  animation:
+    clock-blink 0.5s steps(2, jump-none) infinite,
+    clock-shake 0.25s linear infinite;
+}
+@keyframes clock-blink {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes clock-shake {
+  25% {
+    translate: -2px 0;
+    rotate: -8deg;
+  }
+  75% {
+    translate: 2px 0;
+    rotate: 8deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seat .clock[data-hurry] {
+    animation: clock-blink 1s steps(2, jump-none) infinite;
+  }
+}
 /* The player to move: a polished gold pill that glows and breathes. */
 .seat[data-turn] {
   background: linear-gradient(#ffe79a, #e9b54e 55%, #b98425);

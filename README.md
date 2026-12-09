@@ -24,7 +24,7 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 
 - **Rooms with a link.** Type your name, make a room and copy the link. The host moves players between seats and teams; extra friends watch.
 - **Bots fill empty seats.** Play with friends or alone. Bots play as a team and help a partner who falls behind.
-- **Gentle autoplay.** Miss your 15 seconds and a bot plays that one turn. Miss three in a row and it stays on until you click. Or turn it on yourself.
+- **Gentle autoplay.** Miss your 19 seconds and a bot plays that one turn. Miss three in a row and it stays on until you click. Or turn it on yourself.
 - **Quit any time.** Leave from the pause menu and a bot takes your seat.
 - **No cheating.** Dealing, hands and every move are handled on the server.
 - **Upgraded Levant house rules.** 7 splits, the 5 that moves any marble, the K that kills its whole path, and the red cards:

@@ -387,9 +387,7 @@ export function startLobbyUi(
     const actor = shown.pending?.kind === 'pick' ? shown.pending.by! : shown.turn;
     bar.dataset.state = actor === lobby?.you ? 'mine' : 'other';
     bar.style.setProperty('--seat', `var(--${COLOR[actor]})`);
-    const left = shown.deadline ? Math.max(0, Math.ceil((shown.deadline - Date.now()) / 1000)) : null;
-    $('turn').textContent =
-      `${actor === lobby?.you ? 'Your turn' : `${nameOf(actor)} is playing`}${left === null ? '' : ` · ${left}s`}${last}`;
+    $('turn').textContent = `${actor === lobby?.you ? 'Your turn' : `${nameOf(actor)} is playing`}${last}`;
   }
   setInterval(renderTurn, 500);
 
