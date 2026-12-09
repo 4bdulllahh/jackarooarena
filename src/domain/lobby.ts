@@ -1,7 +1,8 @@
 // The pre-game room: 4 seats (0 and 2 are a team, 1 and 3 the other), spectators, a host, and a
 // start. Joining fills the next free seat; once they are full (or the game has started) newcomers
-// watch. Only the host moves people between seats and the spectators.
+// watch. Anyone takes an empty seat; only the host moves other people. The host picks the room settings.
 // Pure functions so the Durable Object and tests share them.
+import { LEVELS, type Level } from './bot';
 
 export const MAX_NAME = 14;
 
@@ -28,12 +29,33 @@ export interface Seat {
   trail?: Trail;
 }
 
+/** What the host picks for the room. */
+export interface RoomSettings {
+  bots: Level; // how the bots in empty seats play
+  history: boolean; // the move log on screen (the last 8 moves); off makes card counting harder
+}
+export const DEFAULT_SETTINGS: RoomSettings = { bots: 'hard', history: true };
+
 export interface Lobby {
   seats: (Seat | null)[];
   /** People watching. Missing in rooms saved before spectators existed. */
   spectators?: Seat[];
   host: string | null;
   started: boolean;
+  /** Missing in rooms saved before room settings existed: the defaults. */
+  settings?: Partial<RoomSettings>;
+}
+
+export const settingsOf = (lobby: Lobby): RoomSettings => ({ ...DEFAULT_SETTINGS, ...lobby.settings });
+
+/** The host changes a room setting, before the game starts. */
+export function setSetting(lobby: Lobby, id: string, key: unknown, value: unknown): LobbyResult {
+  if (lobby.host !== id) return { error: 'Only the host can change the room settings.' };
+  if (lobby.started) return { error: 'The game has already started.' };
+  const valid =
+    (key === 'bots' && LEVELS.includes(value as Level)) || (key === 'history' && typeof value === 'boolean');
+  if (!valid) return { error: 'No such setting.' };
+  return { ...lobby, settings: { ...settingsOf(lobby), [key as string]: value } };
 }
 
 export const newLobby = (): Lobby => ({
@@ -148,5 +170,6 @@ export function lobbyView(lobby: Lobby, id: string) {
     isHost: lobby.host === id,
     you: seatOf(lobby, id),
     started: lobby.started,
+    settings: settingsOf(lobby),
   };
 }

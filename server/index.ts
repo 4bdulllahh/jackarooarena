@@ -3,7 +3,18 @@ import type { Player } from '../src/domain/board';
 import { botPlay } from '../src/domain/bot';
 import { TURN_MS, missTurn, tableMs, thinkMs } from '../src/domain/timing';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from '../src/domain/game';
-import { type Lobby, join, leave, lobbyView, move, newLobby, sit, start } from '../src/domain/lobby';
+import {
+  type Lobby,
+  join,
+  leave,
+  lobbyView,
+  move,
+  newLobby,
+  setSetting,
+  settingsOf,
+  sit,
+  start,
+} from '../src/domain/lobby';
 import { isRoomCode, newRoomCode } from '../src/domain/roomCode';
 import { type ChatId, isChat, isTeamChat, killed } from '../src/domain/taunts';
 
@@ -101,13 +112,15 @@ export class Room extends DurableObject<Env> {
       this.lobby = result;
     } else if (!known) {
       return fail('Join the room first.');
-    } else if (msg.t === 'move' || msg.t === 'sit' || msg.t === 'start') {
+    } else if (msg.t === 'move' || msg.t === 'sit' || msg.t === 'setting' || msg.t === 'start') {
       const result =
         msg.t === 'move'
           ? move(this.lobby, known, msg.from, msg.to)
           : msg.t === 'sit'
             ? sit(this.lobby, known, msg.to)
-            : start(this.lobby, known);
+            : msg.t === 'setting'
+              ? setSetting(this.lobby, known, msg.key, msg.value)
+              : start(this.lobby, known);
       if ('error' in result) return fail(result.error);
       this.lobby = result;
       if (msg.t === 'start') this.newMatch();
@@ -206,7 +219,14 @@ export class Room extends DurableObject<Env> {
         if (miss.auto) (match.auto ??= [false, false, false, false])[actor] = true;
       }
       const before = match.game.marbles;
-      this.advance(applyPlay(match.game, actor, botPlay(match.game, actor, random), random)!);
+      this.advance(
+        applyPlay(
+          match.game,
+          actor,
+          botPlay(match.game, actor, random, settingsOf(this.lobby!).bots),
+          random,
+        )!,
+      );
       await this.save();
       this.broadcast();
       if (match.bots[actor] && killed(before, match.game.marbles) && random() < 0.5)
@@ -280,10 +300,13 @@ export class Room extends DurableObject<Env> {
         // Spectators see the table from seat 0 with no cards in hand and nothing to play.
         const seat = Math.max(0, view.you) as Player;
         const watching = view.you < 0;
+        const game = viewFor(match.game, seat);
+        // Move history off: only the newest line goes out (the table needs it to show the throw).
+        if (!view.settings.history) game.log = game.log.slice(-1);
         ws.send(
           JSON.stringify({
             t: 'game',
-            ...viewFor(match.game, seat),
+            ...game,
             ...(watching && { hand: [] }),
             bots: match.bots,
             deadline: botFor(match, actorOf(match.game)) ? null : match.deadline,

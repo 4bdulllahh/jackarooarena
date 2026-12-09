@@ -1,6 +1,6 @@
 // The menu and lobby: a window in the middle of the screen over the majlis (main.ts shows and
 // hides it). Also the turn bar, the match end stats and the networking.
-import type { Level } from '../domain/bot';
+import { LEVELS, type Level } from '../domain/bot';
 import { cardName } from '../domain/cards';
 import type { LogEntry, Play } from '../domain/game';
 import { MAX_NAME, TRAILS, type Trail, isTrail } from '../domain/lobby';
@@ -17,6 +17,7 @@ interface LobbyView {
   /** Your seat, or -1 while you watch. */
   you: number;
   started: boolean;
+  settings: { bots: Level; history: boolean };
 }
 
 export interface GameView {
@@ -120,7 +121,7 @@ export function startLobbyUi(
       <label>Master <input type="range" id="volume-master" min="0" max="100" step="5" /></label>
       <label>Effects <input type="range" id="volume-effects" min="0" max="100" step="5" /></label>
       <label>Taunts <input type="range" id="volume-taunts" min="0" max="100" step="5" /></label>
-      <div class="graphics"><span id="graphics-label">Graphics</span><div id="graphics" role="radiogroup" aria-labelledby="graphics-label"></div></div>
+      <div class="setting"><span id="graphics-label">Graphics</span><div class="choice" id="graphics" role="radiogroup" aria-labelledby="graphics-label"></div></div>
       </div>
       <button type="button" data-go="home">Back</button>
     </section>
@@ -131,6 +132,10 @@ export function startLobbyUi(
       <div id="seats" aria-label="Seats round the table"></div>
       <div id="watchers"></div>
       <p class="center" id="move-hint" hidden></p>
+      <div id="room-settings">
+        <div class="setting"><span id="bots-label">Bots</span><div class="choice" id="bot-level" role="radiogroup" aria-labelledby="bots-label"></div></div>
+        <div class="setting"><span id="history-label">Move history</span><div class="choice" id="history" role="radiogroup" aria-labelledby="history-label"></div></div>
+      </div>
       <button type="button" id="start" hidden>Start game</button>
       <p id="wait" hidden>Waiting for the host</p>
     </section>
@@ -310,6 +315,37 @@ export function startLobbyUi(
       : picked === null
         ? 'Tap a player to move them.'
         : 'Now tap a seat, or Watch instead.';
+    // Room settings: the host picks, everyone else sees what was picked.
+    const choices = <T>(id: string, options: [string, T][], current: T, key: string) =>
+      $(id).replaceChildren(
+        ...options.map(([label, value]) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.setAttribute('role', 'radio');
+          button.setAttribute('aria-checked', String(value === current));
+          button.textContent = label;
+          button.disabled = !canMove;
+          button.onclick = () => send({ t: 'setting', key, value });
+          return button;
+        }),
+      );
+    choices(
+      'bot-level',
+      LEVELS.map((l) => [l[0]!.toUpperCase() + l.slice(1), l]),
+      view.settings.bots,
+      'bots',
+    );
+    choices(
+      'history',
+      [
+        ['On', true],
+        ['Off', false],
+      ],
+      view.settings.history,
+      'history',
+    );
+    $('room-settings').hidden = view.started;
+    $('log').hidden = !view.settings.history;
     $('start').hidden = view.started || !view.isHost;
     $('wait').hidden = view.started || view.isHost;
   }
@@ -488,6 +524,7 @@ export function startLobbyUi(
         isHost: true,
         you: 0,
         started: true,
+        settings: { bots: level ?? 'hard', history: true },
       };
       game = view;
       hooks.onNames([0, 1, 2, 3].map(nameOf));

@@ -1017,6 +1017,21 @@ button:disabled {
   display: none;
 }
 
+/* Room settings under the seats: the host's picks, shown to everyone. */
+#room-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0.4rem 0;
+}
+#room-settings[hidden],
+#log[hidden] {
+  display: none;
+}
+#lobby #room-settings .setting {
+  grid-template-columns: 7.5rem 1fr;
+}
+
 /* Play online: Create room, then a code box with Join room beside it. */
 #entry .or {
   margin: 0.2rem 0 -0.2rem;
@@ -1044,12 +1059,12 @@ button:disabled {
 }
 
 /* Graphics: four levels side by side; the chosen one is brass. Switches live, no reload. */
-#lobby .graphics {
+#lobby .setting {
   display: grid;
   grid-template-columns: 4.5rem 1fr;
   align-items: center;
 }
-#graphics {
+.choice {
   display: flex;
   gap: 0.2rem;
   padding: 0.2rem;
@@ -1057,7 +1072,7 @@ button:disabled {
   border: 1px solid var(--edge);
   border-radius: 999px;
 }
-#lobby #graphics button {
+#lobby .choice button {
   flex: 1;
   padding: 0.4rem 0.3rem;
   font-size: 0.9rem;
@@ -1065,7 +1080,11 @@ button:disabled {
   border-color: transparent;
   box-shadow: none;
 }
-#lobby #graphics button[aria-checked='true'] {
+#lobby .choice button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+#lobby .choice button[aria-checked='true'] {
   background: linear-gradient(#ebbd62, #c8922f);
   border-color: var(--brass);
   color: var(--ink);

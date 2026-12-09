@@ -8,6 +8,8 @@ import {
   lobbyView,
   move,
   newLobby,
+  setSetting,
+  settingsOf,
   sit,
   start,
 } from './lobby';
@@ -90,6 +92,23 @@ describe('lobby', () => {
     expect(ids(l)).toEqual([[null, 'b', 'e', 'a'], ['c', 'd'], 'a']);
     expect(sit(l, 'x', 0)).toEqual({ error: 'Join the room first.' });
     expect(sit({ ...l, started: true }, 'c', 0)).toEqual({ error: 'The game has already started.' });
+  });
+
+  test('the host picks bot level and move history before the start; bad values are refused', () => {
+    let l = ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'));
+    expect(settingsOf(l)).toEqual({ bots: 'hard', history: true });
+    l = ok(setSetting(l, 'a', 'bots', 'easy'));
+    l = ok(setSetting(l, 'a', 'history', false));
+    expect(lobbyView(l, 'b').settings).toEqual({ bots: 'easy', history: false });
+    expect(setSetting(l, 'b', 'bots', 'hard')).toEqual({
+      error: 'Only the host can change the room settings.',
+    });
+    expect(setSetting(l, 'a', 'bots', 'godlike')).toEqual({ error: 'No such setting.' });
+    expect(setSetting(l, 'a', 'history', 'no')).toEqual({ error: 'No such setting.' });
+    expect(setSetting(l, 'a', '__proto__', true)).toEqual({ error: 'No such setting.' });
+    expect(setSetting({ ...l, started: true }, 'a', 'bots', 'hard')).toEqual({
+      error: 'The game has already started.',
+    });
   });
 
   test('a host who watches is still the host', () => {
