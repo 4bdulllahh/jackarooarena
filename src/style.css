@@ -290,7 +290,8 @@ button:disabled {
 /* The one thing to do next on each screen is brass. */
 #go-play,
 #create,
-#start {
+#start,
+#bots-start {
   background: linear-gradient(#ebbd62, #c8922f);
   border-color: var(--brass);
   color: var(--ink);
@@ -1249,11 +1250,13 @@ button:disabled {
 
 /* Many choices (boards): they wrap onto rows of three. */
 .choice.wrap {
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   border-radius: 18px;
 }
 #lobby .choice.wrap button {
-  flex: 1 1 30%;
+  font-size: 0.8rem;
+  white-space: nowrap;
 }
 
 /* Marble colour: 20 glassy swatches, each pair of opposites stacked; the picked one ringed in brass,
@@ -1287,10 +1290,13 @@ button:disabled {
   font-style: normal;
 }
 
-/* Play with bots: a line under Adaptive saying what it does. */
-#bots button small {
-  display: block;
-  font-weight: 400;
-  font-size: 0.8rem;
+/* Play with bots: level, board and where marbles wait, each a row of choices, then Start. */
+#lobby #bots .setting {
+  grid-template-columns: 7.5rem 1fr;
+}
+#level-note,
+#look-note {
+  margin: -0.2rem 0 0.2rem;
   color: var(--muted);
+  font-size: 0.85rem;
 }

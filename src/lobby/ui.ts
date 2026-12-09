@@ -4,7 +4,16 @@ import { LEVELS, type Level } from '../domain/bot';
 import { type ColorId, MARBLE_COLORS, colorHex, colorLabel, isColor, resolveColors } from '../domain/colors';
 import { cardName } from '../domain/cards';
 import type { LogEntry, Play } from '../domain/game';
-import { BOARDS, type BoardId, MAX_NAME, type Rest, TRAILS, type Trail, isTrail } from '../domain/lobby';
+import {
+  BOARDS,
+  type BoardId,
+  MAX_NAME,
+  RESTS,
+  type Rest,
+  TRAILS,
+  type Trail,
+  isTrail,
+} from '../domain/lobby';
 import { BOARD_STYLES } from '../scene/boards';
 import { type Stats, leader, mvpScore } from '../domain/stats';
 import { RULES, logLine } from './rules';
@@ -66,6 +75,36 @@ export interface TableHooks {
   onBots(level: Level): void;
 }
 
+const LEVEL_CHOICES: [string, Level][] = LEVELS.map((l) => [l[0]!.toUpperCase() + l.slice(1), l]);
+const BOARD_CHOICES: [string, BoardId][] = BOARDS.map((b) => [BOARD_STYLES[b].label, b]);
+const REST_CHOICES: [string, Rest][] = [
+  ['Rim', 'rim'],
+  ['Box', 'box'],
+  ['Suit', 'suit'],
+];
+
+/** A row of side-by-side choices (radio buttons); the picked one is brass. */
+function choiceRow<T>(
+  id: string,
+  options: [string, T][],
+  current: T,
+  pick: (value: T) => void,
+  enabled: boolean,
+) {
+  document.getElementById(id)!.replaceChildren(
+    ...options.map(([label, value]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'radio');
+      button.setAttribute('aria-checked', String(value === current));
+      button.textContent = label;
+      button.disabled = !enabled;
+      button.onclick = () => pick(value);
+      return button;
+    }),
+  );
+}
+
 export function startLobbyUi(
   root: HTMLElement,
   hooks: TableHooks,
@@ -100,10 +139,12 @@ export function startLobbyUi(
     </section>
     <section id="bots" hidden>
       <h2>Play with bots</h2>
-      <button type="button" data-level="easy">Easy</button>
-      <button type="button" data-level="medium">Medium</button>
-      <button type="button" data-level="hard">Hard</button>
-      <button type="button" data-level="adaptive">Adaptive<small>Learns how you play and keeps it close</small></button>
+      <div class="setting"><span id="pick-level-label">Bots</span><div class="choice" id="pick-level" role="radiogroup" aria-labelledby="pick-level-label"></div></div>
+      <p class="center" id="level-note"></p>
+      <div class="setting"><span id="pick-board-label">Board</span><div class="choice wrap" id="pick-board" role="radiogroup" aria-labelledby="pick-board-label"></div></div>
+      <div class="setting"><span id="pick-rest-label">Marbles wait</span><div class="choice" id="pick-rest" role="radiogroup" aria-labelledby="pick-rest-label"></div></div>
+      <p class="center" id="look-note">Your marble colour and trail are in Customise.</p>
+      <button type="button" id="bots-start">Start game</button>
       <button type="button" data-go="home">Back</button>
     </section>
     <section id="rules" hidden>
@@ -170,7 +211,7 @@ export function startLobbyUi(
   const SCREENS = ['home', 'entry', 'bots', 'settings', 'rules', 'room'];
   let screen = 'home';
   const showCustomise = () =>
-    (customise.hidden = !$('game').hidden || (screen !== 'home' && screen !== 'room'));
+    (customise.hidden = !$('game').hidden || !['home', 'room', 'bots'].includes(screen));
   function show(next: string) {
     screen = next;
     for (const s of SCREENS) $(s).hidden = s !== next;
@@ -374,40 +415,10 @@ export function startLobbyUi(
         : 'Now tap a seat, or Watch instead.';
     // Room settings: the host picks, everyone else sees what was picked.
     const choices = <T>(id: string, options: [string, T][], current: T, key: string) =>
-      $(id).replaceChildren(
-        ...options.map(([label, value]) => {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.setAttribute('role', 'radio');
-          button.setAttribute('aria-checked', String(value === current));
-          button.textContent = label;
-          button.disabled = !canMove;
-          button.onclick = () => send({ t: 'setting', key, value });
-          return button;
-        }),
-      );
-    choices(
-      'bot-level',
-      LEVELS.map((l) => [l[0]!.toUpperCase() + l.slice(1), l]),
-      view.settings.bots,
-      'bots',
-    );
-    choices(
-      'board-style',
-      BOARDS.map((b) => [BOARD_STYLES[b].label, b]),
-      view.settings.board,
-      'board',
-    );
-    choices(
-      'rest-style',
-      [
-        ['Rim', 'rim'],
-        ['Box', 'box'],
-        ['Suit', 'suit'],
-      ],
-      view.settings.rest,
-      'rest',
-    );
+      choiceRow(id, options, current, (value) => send({ t: 'setting', key, value }), canMove);
+    choices('bot-level', LEVEL_CHOICES, view.settings.bots, 'bots');
+    choices('board-style', BOARD_CHOICES, view.settings.board, 'board');
+    choices('rest-style', REST_CHOICES, view.settings.rest, 'rest');
     hooks.onLook(view.settings.board, view.settings.rest);
     choices(
       'history',
@@ -557,8 +568,35 @@ export function startLobbyUi(
   $('start').onclick = () => send({ t: 'start' });
   // Offline there is no server: the levels and Rematch start a new local game.
   let level: Level | null = null;
-  for (const button of root.querySelectorAll<HTMLElement>('[data-level]'))
-    button.onclick = () => hooks.onBots((level = button.dataset.level as Level));
+  // Play with bots: pick the level, board and where marbles wait (kept on this device), then start.
+  const saved = <T>(key: string, list: readonly T[], fallback: T): T => {
+    const v = localStorage.getItem(key) as T | null;
+    return v !== null && list.includes(v) ? v : fallback;
+  };
+  const LEVEL_NOTES: Record<Level, string> = {
+    easy: 'Relaxed bots that make plenty of mistakes.',
+    medium: 'Decent bots with a few slips.',
+    hard: 'Sharp bots that keep their marbles safe.',
+    adaptive: 'Learns how you play as the match goes, and keeps it close.',
+  };
+  const renderBots = () => {
+    const pick = saved<Level>('bots', LEVELS, 'medium');
+    const look = {
+      board: saved<BoardId>('board', BOARDS, 'rosewood'),
+      rest: saved<Rest>('rest', RESTS, 'rim'),
+    };
+    const set = (key: string) => (value: string) => {
+      localStorage.setItem(key, value);
+      renderBots();
+    };
+    choiceRow('pick-level', LEVEL_CHOICES, pick, set('bots'), true);
+    choiceRow('pick-board', BOARD_CHOICES, look.board, set('board'), true);
+    choiceRow('pick-rest', REST_CHOICES, look.rest, set('rest'), true);
+    $('level-note').textContent = LEVEL_NOTES[pick];
+    hooks.onLook(look.board, look.rest); // the board behind the menu shows the pick at once
+  };
+  $<HTMLElement>('go-bots').addEventListener('click', renderBots);
+  $('bots-start').onclick = () => hooks.onBots((level = saved<Level>('bots', LEVELS, 'medium')));
   // A fresh page leaves the room and resets the table. Mid-match, a second tap confirms the quit
   // and the server hands the seat to a bot; the page waits for the socket to close so it gets there.
   $('leave').onclick = () => {

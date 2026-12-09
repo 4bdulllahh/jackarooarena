@@ -82,7 +82,7 @@ Skills live in `.claude/`, which is gitignored. On a new PC, reinstall them from
 
 No database. A room's state lives in its Durable Object storage (`lobby` key; the game from M7).
 In the browser, localStorage keeps `name` and `id:<CODE>` (the private player id for that room,
-used to rejoin), plus the settings (`volume:*`, `muted`, `graphics`, `trail`, `color`).
+used to rejoin), plus the settings (`volume:*`, `muted`, `graphics`, `trail`, `color`) and the Play with bots picks (`bots`, `board`, `rest`).
 
 WebSocket messages, client to server: `{t:'join', name, id?, trail?, color?}` (also re-sent to change your trail look or colour), `{t:'move', from, to}` (host), `{t:'sit', to}` (anyone: an empty seat 0-3 or -1 to watch, before the start), `{t:'setting', key, value}` (host, before the start: `bots`, `board`, `rest`, `history`), `{t:'start'}`. Watchers get the game from seat 0 with an empty hand and no plays.
 Also `{t:'peek', index}` (red Q attacker's hover, relayed only to the victim as `{t:'peek', index}`), `{t:'quit'}`, `{t:'auto', on}` (autoplay on or off for your seat), `{t:'play', play}` (a play copied from the server's `plays` list), `{t:'rematch'}` (host, after a win) and
@@ -265,7 +265,7 @@ User answers: each player picks 1 of 20 marble colours (10 opposite pairs, "In u
 | F17 | Adaptive read: domain/adaptive.ts `judge` (the played card's every option on the same table: quality = score rank, caution = danger rank), `observe` folds it into a per-seat `Read` (moving average), `skillOf`. Tested (kill = 1, miss = 0; hard bot rates > 0.7, random < 0.55). Server keeps `match.reads` (human plays only, fresh each match), offline `reads` in `startOffline`. Not used to play yet (F18) | M | done |
 | F18 | Level `adaptive` (in `LEVELS`: host Bots row, Play with bots button): `adaptiveStrength` = the other team's humans' skill + 0.1, minus 0.3 x our lead (0.15..1); low strength adds random weak moments and noise, high adds caution; above 0.75 it counts cards (`cardOdds`: unseen cards' share per distance vs a fresh deck weighs `danger`). Server and offline pass `reads`. Tests: strength follows the read and the score, counting, beats easy bots. Measured over 30 games vs medium: hard 16, adaptive 18 (the game is luck-heavy) | M | done |
 | F19 | Bot moods: `botMoods(before, after, by, play, bots, random)` in domain/taunts.ts (tested): a marble pushed by an opponent (5, red J) 70% cross line, killed 50% sulk, red 10/Q victim 50%, a bot killer gloats 50%, a bot bringing a marble home cheers 30%; new wheel group Moods (Seriously?, Why me?, Noooo, *sobs*, Yes!, Revenge time). Server queues `moods` and sends them after the broadcast; offline `moods` in startOffline | S | done |
-| F20 | Play with bots: difficulty, then colour, board, rest style, trail | S | |
+| F20 | Play with bots screen: rows for Bots (with a note per level), Board, Marbles wait (`choiceRow` helper in ui.ts, saved as localStorage `bots`, `board`, `rest`; the board behind the menu repaints at once), Customise box beside it for colour and trail, Start game | S | done |
 | F21 | Release 0.8.0 (push and deploy wait for the user) | S | |
 
 ## Feedback round 4 (2026-12-08, toward 0.6.0): approved plan
