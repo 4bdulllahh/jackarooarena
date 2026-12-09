@@ -30,8 +30,9 @@ const HOLE = 0.028; // groove radius, as a fraction of the board radius
 export const WELL = 0.34;
 const WELL_DEPTH = 0.006;
 const MARBLE = HOLE * BOARD_RADIUS * 0.85;
-// Deep, saturated colours that stand out from the honey holes; yellow is an amber gold (user, round 5).
-export const PLAYER_COLORS = ['#c81e1e', '#1d5fd6', '#ffc21a', '#16924a'];
+// Deep, saturated colours that stand out from the honey holes. Yellow is a bright lemon with bold
+// dark bands and a soft glow of its own: amber gold sank into the holes (user, round 6).
+export const PLAYER_COLORS = ['#c81e1e', '#1d5fd6', '#ffea2e', '#16924a'];
 
 /**
  * The board's face: dark wood veneer with light holes drilled through, engraved numbers, start
@@ -165,7 +166,7 @@ const lightWood = () => {
 };
 
 /** A glass marble's colour with two pale swirls through it. */
-function marbleTexture(color: string, swirl = '255,250,235'): THREE.CanvasTexture {
+function marbleTexture(color: string, swirl = '255,250,235', bold = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 64;
@@ -173,10 +174,16 @@ function marbleTexture(color: string, swirl = '255,250,235'): THREE.CanvasTextur
   g.fillStyle = color;
   g.fillRect(0, 0, 128, 64);
   g.lineCap = 'round';
-  for (const [alpha, shift, width] of [
-    [0.55, 0, 5],
-    [0.3, 40, 3],
-  ] as const) {
+  // Bold: wide dark bands that read at a glance on any board, whatever colours you can tell apart.
+  for (const [alpha, shift, width] of bold
+    ? ([
+        [0.9, 0, 16],
+        [0.75, 40, 10],
+      ] as const)
+    : ([
+        [0.55, 0, 5],
+        [0.3, 40, 3],
+      ] as const)) {
     g.strokeStyle = `rgba(${swirl},${alpha})`;
     g.lineWidth = width;
     g.beginPath();
@@ -266,7 +273,9 @@ export class Board {
     this.group.add(body, face, wellWall, wellFloor);
 
     const geometry = new THREE.SphereGeometry(MARBLE, 32, 20);
-    const swirls = PLAYER_COLORS.map((c, p) => marbleTexture(c, p === 2 ? '190,95,0' : undefined)); // yellow: amber swirls, not white
+    const swirls = PLAYER_COLORS.map((c, p) =>
+      p === 2 ? marbleTexture(c, '45,22,0', true) : marbleTexture(c),
+    );
     // Every marble shows its swirl turned a different way (clones share the same image).
     const swirl = (m: number) => {
       const tex = swirls[ownerOf(m)]!.clone();
@@ -278,6 +287,7 @@ export class Board {
     // A dark halo under every marble keeps it apart from the light holes (bigger on Low, where it is the shadow).
     const blobSize = MARBLE * (blobs ? 3.2 : 2.5);
     const blobGeometry = new THREE.PlaneGeometry(blobSize, blobSize).rotateX(-Math.PI / 2);
+    const yellowBlob = blobGeometry.clone().scale(1.3, 1, 1.3); // a wider dark halo: yellow sits on light holes
     for (let m = 0; m < 16; m++) {
       // Glassy, with a clear coat: the room shows in it through the environment map.
       const material = new THREE.MeshPhysicalMaterial({
@@ -287,9 +297,13 @@ export class Board {
         clearcoatRoughness: 0.05,
       });
       const mesh = new THREE.Mesh(geometry, material);
-      if (ownerOf(m) === 2) material.color.setRGB(1.25, 1.15, 0.6); // yellow: a glowing amber gold under the warm light
+      const yellow = ownerOf(m) === 2;
+      // Yellow lights itself a little, so the warm room light can't turn it the colour of the holes.
+      mesh.userData.glow = yellow ? 0.26 : 0;
+      if (yellow) material.emissiveMap = material.map;
+      material.emissive.setScalar(mesh.userData.glow as number);
       {
-        const shadow = new THREE.Mesh(blobGeometry, blob);
+        const shadow = new THREE.Mesh(yellow ? yellowBlob : blobGeometry, blob);
         shadow.position.y = -MARBLE + 0.001;
         mesh.add(shadow);
       }
@@ -370,7 +384,8 @@ export class Board {
   highlight(marbles: Iterable<number>): void {
     this.lit = new Set(marbles);
     this.marbles.forEach((mesh, m) => {
-      if (!this.lit.has(m)) (mesh.material as THREE.MeshPhysicalMaterial).emissive.setScalar(0);
+      if (!this.lit.has(m))
+        (mesh.material as THREE.MeshPhysicalMaterial).emissive.setScalar(mesh.userData.glow as number);
     });
   }
 
@@ -379,11 +394,16 @@ export class Board {
     const wave = 0.5 + 0.5 * Math.sin(now / 170);
     const glow = 0.05 + 0.75 * wave * wave;
     for (const m of this.lit)
-      (this.marbles[m]!.material as THREE.MeshPhysicalMaterial).emissive.setScalar(glow);
+      (this.marbles[m]!.material as THREE.MeshPhysicalMaterial).emissive.setScalar(
+        Math.max(this.marbles[m]!.userData.glow as number, glow),
+      );
     for (const [m, start] of this.flashes) {
       const fade = 1 - Math.min(1, (now - start) / FLASH_MS);
       // Bright enough to catch the bloom on Medium and High.
-      (this.marbles[m]!.material as THREE.MeshPhysicalMaterial).emissive.setScalar(3 * fade * fade);
+      const base = this.marbles[m]!.userData.glow as number;
+      (this.marbles[m]!.material as THREE.MeshPhysicalMaterial).emissive.setScalar(
+        Math.max(base, 3 * fade * fade),
+      );
       if (fade === 0) this.flashes.delete(m);
     }
     this.marbles.forEach((mesh, m) => {
