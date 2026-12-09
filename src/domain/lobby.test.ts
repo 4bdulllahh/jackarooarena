@@ -120,6 +120,15 @@ describe('lobby', () => {
     });
   });
 
+  test('picked colours show for every seat; a clash goes to whoever sat first', () => {
+    let l = ok(join(newLobby(), 'a', 'Ali', null, 'pink'));
+    l = ok(join(l, 'b', 'Badr', null, 'pink'));
+    l = ok(join(l, 'c', 'Cyr', null, 'nope'));
+    expect(lobbyView(l, 'a').colors).toEqual(['pink', 'blue', 'yellow', 'green']);
+    l = ok(join(l, 'b', 'Badr', null, 'navy')); // b picks again
+    expect(lobbyView(l, 'c').colors).toEqual(['pink', 'navy', 'yellow', 'green']);
+  });
+
   test('a host who watches is still the host', () => {
     const l = ok(move(ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr')), 'a', 0, -1));
     expect(lobbyView(l, 'a')).toMatchObject({ you: -1, isHost: true, spectators: ['Ali'] });

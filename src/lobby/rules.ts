@@ -57,8 +57,15 @@ export function cardHelp(card: Card): string {
 
 const COLORS = ['red', 'blue', 'yellow', 'green'];
 
-/** One line of the move log, e.g. "Sara played 7: split 3 + 4, killed blue". `name` is the player's name. */
-export function logLine({ play, killed }: LogEntry, name: string): string {
+/**
+ * One line of the move log, e.g. "Sara played 7: split 3 + 4, killed blue". `name` is the player's
+ * name; `colorOf` names a seat's marble colour (players pick their own).
+ */
+export function logLine(
+  { play, killed }: LogEntry,
+  name: string,
+  colorOf: (seat: number) => string = (seat) => COLORS[seat]!,
+): string {
   const card = 'card' in play ? cardName(play.card) : '';
   const did = (() => {
     switch (play.kind) {
@@ -73,7 +80,7 @@ export function logLine({ play, killed }: LogEntry, name: string): string {
       case 'split':
         return `played ${card}: split ${play.a.steps} + ${play.b.steps}`;
       case 'swap':
-        return `played ${card}: swapped with ${COLORS[ownerOf(play.target)]}`;
+        return `played ${card}: swapped with ${colorOf(ownerOf(play.target))}`;
       case 'burnNext':
         return `played ${card}: the next player burns a card`;
       case 'pickNext':
@@ -86,6 +93,6 @@ export function logLine({ play, killed }: LogEntry, name: string): string {
         return "burned one of the next player's cards";
     }
   })();
-  const kills = killed.length ? `, killed ${killed.map((m) => COLORS[ownerOf(m)]).join(' and ')}` : '';
+  const kills = killed.length ? `, killed ${killed.map((m) => colorOf(ownerOf(m))).join(' and ')}` : '';
   return `${name} ${did}${kills}`;
 }

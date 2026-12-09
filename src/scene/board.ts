@@ -52,7 +52,12 @@ export const PLAYER_COLORS = ['#c81e1e', '#1d5fd6', '#ffea2e', '#16924a'];
  * start rings and base slots. With `height` it draws the matching bump map instead (mid grey face,
  * holes and slots deep, engravings shallow).
  */
-function boardTexture(style: BoardStyle, rest: Rest, height = false): THREE.CanvasTexture {
+function boardTexture(
+  style: BoardStyle,
+  rest: Rest,
+  colors: readonly string[],
+  height = false,
+): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = TEX * SHARP;
   const g = canvas.getContext('2d')!;
@@ -166,7 +171,7 @@ function boardTexture(style: BoardStyle, rest: Rest, height = false): THREE.Canv
     const owner = PLAYERS.find((p) => startOf(p) === t);
     if (owner !== undefined) {
       ring([x, z], HOLE * 1.55);
-      if (!height) ring([x, z], HOLE * 1.25, PLAYER_COLORS[owner] + 'aa');
+      if (!height) ring([x, z], HOLE * 1.25, colors[owner] + 'aa');
     }
     const [dx, dz] = trackDir(t);
     g.save();
@@ -357,37 +362,20 @@ export class Board {
     this.group.add(body, face, wellWall, wellFloor);
 
     const geometry = new THREE.SphereGeometry(MARBLE, 32, 20);
-    const swirls = PLAYER_COLORS.map((c, p) =>
-      p === 2 ? marbleTexture(c, '45,22,0', true) : marbleTexture(c),
-    );
-    // Every marble shows its swirl turned a different way (clones share the same image).
-    const swirl = (m: number) => {
-      const tex = swirls[ownerOf(m)]!.clone();
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.offset.x = m * 0.27;
-      return tex;
-    };
     const blob = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
     // A dark halo under every marble keeps it apart from the light holes (bigger on Low, where it is the shadow).
     const blobSize = MARBLE * 3.2;
     const blobGeometry = new THREE.PlaneGeometry(blobSize, blobSize).rotateX(-Math.PI / 2);
-    const yellowBlob = blobGeometry.clone().scale(1.3, 1, 1.3); // a wider dark halo: yellow sits on light holes
     for (let m = 0; m < 16; m++) {
       // Glassy, with a clear coat: the room shows in it through the environment map.
       const material = new THREE.MeshPhysicalMaterial({
-        map: swirl(m),
         roughness: 0.15,
         clearcoat: 1,
         clearcoatRoughness: 0.05,
       });
       const mesh = new THREE.Mesh(geometry, material);
-      const yellow = ownerOf(m) === 2;
-      // Yellow lights itself a little, so the warm room light can't turn it the colour of the holes.
-      mesh.userData.glow = yellow ? 0.26 : 0;
-      if (yellow) material.emissiveMap = material.map;
-      material.emissive.setScalar(mesh.userData.glow as number);
       {
-        const shadow = new THREE.Mesh(yellow ? yellowBlob : blobGeometry, blob);
+        const shadow = new THREE.Mesh(blobGeometry, blob);
         this.blobs.push(shadow);
         shadow.position.y = -MARBLE + 0.001;
         mesh.add(shadow);
@@ -397,14 +385,50 @@ export class Board {
       this.marbles.push(mesh);
       this.group.add(mesh);
     }
-    this.setBlobs(blobs);
+    this.lowBlobs = blobs;
+    this.setColors(PLAYER_COLORS);
+  }
+
+  private colors: readonly string[] = PLAYER_COLORS;
+  private lowBlobs = false;
+
+  /**
+   * Each seat's marble colour. Light colours get bold dark bands, a soft glow of their own and a
+   * wider dark halo, so they never melt into light holes; dark ones get pale swirls.
+   */
+  setColors(colors: readonly string[]): void {
+    const changed = colors.join() !== this.colors.join();
+    this.colors = [...colors];
+    const light = colors.map((c) => {
+      const { r, g, b } = new THREE.Color(c).convertSRGBToLinear();
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3;
+    });
+    const swirls = colors.map((c, p) => (light[p] ? marbleTexture(c, '45,22,0', true) : marbleTexture(c)));
+    this.marbles.forEach((mesh, m) => {
+      const material = mesh.material as THREE.MeshPhysicalMaterial;
+      material.map?.dispose();
+      // Every marble shows its swirl turned a different way (clones share the same image).
+      const tex = swirls[ownerOf(m)]!.clone();
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.offset.x = m * 0.27;
+      material.map = tex;
+      const lit = light[ownerOf(m)]!;
+      mesh.userData.glow = lit ? 0.2 : 0;
+      mesh.userData.wide = lit;
+      material.emissiveMap = lit ? tex : null;
+      material.emissive.setScalar(mesh.userData.glow as number);
+      material.needsUpdate = true;
+    });
+    this.setBlobs(this.lowBlobs);
+    if (changed && this.style) this.paint();
   }
 
   private ends: number[] = Array<number>(16).fill(0);
 
   /** Low graphics: the halos grow into soft shadows, as real shadows are off. */
   setBlobs(on: boolean): void {
-    for (const b of this.blobs) b.scale.setScalar(on ? 1 : 2.5 / 3.2);
+    this.lowBlobs = on;
+    for (const b of this.blobs) b.scale.setScalar((on ? 1 : 2.5 / 3.2) * (b.parent?.userData.wide ? 1.3 : 1));
   }
 
   /** Move marbles to a new game state, animating each one along its path. Killed marbles fly home last. */
@@ -477,9 +501,14 @@ export class Board {
     this.marbles.forEach((mesh, m) => {
       if (this.positions[m] === BASE && !this.hops[m]!.length) mesh.position.copy(toWorld(holeAt(BASE, m)));
     });
+    this.paint();
+  }
+
+  private paint(): void {
+    const style = this.style!;
     for (const t of [this.top.map, this.top.bumpMap, this.edge.map]) t?.dispose();
-    this.top.map = boardTexture(style, rest);
-    this.top.bumpMap = boardTexture(style, rest, true);
+    this.top.map = boardTexture(style, this.rest, this.colors);
+    this.top.bumpMap = boardTexture(style, this.rest, this.colors, true);
     this.top.roughness = style.roughness;
     this.edge.map = this.wellWall.map = edgeTexture(style);
     for (const m of [this.top, this.edge, this.wellWall]) m.needsUpdate = true;

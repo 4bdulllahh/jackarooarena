@@ -1,6 +1,7 @@
 // The menu and lobby: a window in the middle of the screen over the majlis (main.ts shows and
 // hides it). Also the turn bar, the match end stats and the networking.
 import { LEVELS, type Level } from '../domain/bot';
+import { type ColorId, MARBLE_COLORS, colorHex, colorLabel, isColor, resolveColors } from '../domain/colors';
 import { cardName } from '../domain/cards';
 import type { LogEntry, Play } from '../domain/game';
 import { BOARDS, type BoardId, MAX_NAME, type Rest, TRAILS, type Trail, isTrail } from '../domain/lobby';
@@ -19,6 +20,7 @@ interface LobbyView {
   you: number;
   started: boolean;
   settings: { bots: Level; board: BoardId; rest: Rest; history: boolean };
+  colors: ColorId[];
 }
 
 export interface GameView {
@@ -42,7 +44,6 @@ export interface GameView {
 }
 
 const TEAM = ['A', 'B', 'A', 'B'];
-const COLOR = ['red', 'blue', 'yellow', 'green'];
 
 export interface TableHooks {
   /** Your seat once you have one (0-3), or -1 while you watch. */
@@ -55,6 +56,8 @@ export interface TableHooks {
   onTrails(trails: (string | null)[]): void;
   /** The room's board look and where waiting marbles rest (the host's picks). */
   onLook(board: BoardId, rest: Rest): void;
+  /** Every seat's marble colour. */
+  onColors(colors: ColorId[]): void;
   /** Someone threw a taunt. */
   onTaunt(seat: number, id: ChatId): void;
   /** You are a red Q's victim: the attacker is hovering your card at this index (null: none). */
@@ -146,15 +149,16 @@ export function startLobbyUi(
     </section>
     <p id="message" role="alert"></p>`;
 
-  // Customise: a box beside the window on the main screen and in the room (not in a match). The trail
-  // look works now; marble colours, card and table styles come in a later update.
+  // Customise: a box beside the window on the main screen and in the room (not in a match): your
+  // marble colour and trail look. Card and table styles come in a later update.
   const customise = document.createElement('aside');
   customise.id = 'customise';
   customise.setAttribute('aria-label', 'Customise');
   customise.innerHTML = `
     <h2>Customise</h2>
+    <div class="row"><span id="colors-label">Marble colour <em id="color-name"></em></span><div id="colors" role="radiogroup" aria-labelledby="colors-label"></div></div>
     <p class="row"><span>Marble trail</span><button type="button" id="trail" title="How your marbles look when they move. Everyone sees it.">Surprise me</button></p>
-    ${['Marble colours', 'Card style', 'Table style']
+    ${['Card style', 'Table style']
       .map(
         (name) =>
           `<p class="row locked"><span>${name}</span><em><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z"/></svg>Coming soon</em></p>`,
@@ -213,12 +217,51 @@ export function startLobbyUi(
     if (next) localStorage.setItem('trail', next);
     else localStorage.removeItem('trail');
     showTrail();
-    // Tell the room (joining again with the same id only updates your name and look).
-    if (socket?.readyState === WebSocket.OPEN)
-      socket.send(JSON.stringify({ t: 'join', name: nameInput.value.trim(), trail: myTrail() }));
-    else if (!socket) hooks.onTrails([myTrail(), null, null, null]); // a game against bots: you are seat 0
+    if (socket) rejoin();
+    else hooks.onTrails([myTrail(), null, null, null]); // a game against bots: you are seat 0
   };
-  const nameOf = (seat: number) => lobby?.seats[seat]?.name ?? `Bot (${COLOR[seat]})`;
+  // Tell the room your name and looks (joining again with the same id only updates them).
+  const rejoin = () => {
+    if (socket?.readyState === WebSocket.OPEN)
+      socket.send(
+        JSON.stringify({ t: 'join', name: nameInput.value.trim(), trail: myTrail(), color: myColor() }),
+      );
+  };
+
+  // Your marble colour: 20 swatches, each pair of opposites stacked. One someone else at the table
+  // has is In use. Against bots you are seat 0 and the bots take what is left.
+  const myColor = (): ColorId | null => {
+    const saved = localStorage.getItem('color');
+    return isColor(saved) ? saved : null;
+  };
+  const colorsNow = (): ColorId[] => lobby?.colors ?? resolveColors([myColor()]);
+  function renderColors() {
+    const mine = colorsNow()[Math.max(0, lobby?.you ?? 0)]!;
+    const taken = new Set(lobby?.seats.flatMap((s, i) => (s && !s.you ? [lobby!.colors[i]!] : [])) ?? []);
+    $('color-name').textContent = colorLabel(mine);
+    $('colors').replaceChildren(
+      ...MARBLE_COLORS.map(({ id, label, hex }) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('role', 'radio');
+        button.setAttribute('aria-checked', String(id === mine));
+        button.style.setProperty('--swatch', hex);
+        button.disabled = taken.has(id);
+        button.title = taken.has(id) ? `${label}: in use` : label;
+        button.setAttribute('aria-label', button.title);
+        button.onclick = () => {
+          localStorage.setItem('color', id);
+          if (socket) rejoin();
+          else hooks.onColors(colorsNow());
+          renderColors();
+        };
+        return button;
+      }),
+    );
+  }
+  renderColors();
+  hooks.onColors(colorsNow());
+  const nameOf = (seat: number) => lobby?.seats[seat]?.name ?? `Bot (${colorLabel(colorsNow()[seat]!)})`;
 
   function connect(code: string) {
     const name = nameInput.value.trim();
@@ -229,7 +272,13 @@ export function startLobbyUi(
     socket = new WebSocket(`${protocol}://${location.host}/api/rooms/${code}/ws`);
     socket.onopen = () =>
       socket!.send(
-        JSON.stringify({ t: 'join', name, id: localStorage.getItem(`id:${code}`), trail: myTrail() }),
+        JSON.stringify({
+          t: 'join',
+          name,
+          id: localStorage.getItem(`id:${code}`),
+          trail: myTrail(),
+          color: myColor(),
+        }),
       );
     socket.onclose = () => {
       say('Connection lost. Reconnecting...');
@@ -245,6 +294,8 @@ export function startLobbyUi(
       } else if (msg.t === 'error') say(msg.message!);
       else if (msg.t === 'lobby') {
         renderSeats((lobby = msg));
+        renderColors();
+        hooks.onColors(msg.colors);
         hooks.onNames([0, 1, 2, 3].map(nameOf));
         hooks.onTrails(msg.seats.map((s) => s?.trail ?? null));
         hooks.onSeat(msg.you);
@@ -301,7 +352,7 @@ export function startLobbyUi(
         const note = `Team ${TEAM[i]}${seat?.you ? ', you' : ''}${i === view.hostSeat ? ', host' : ''}`;
         const el = slot(i, seat?.name ?? null, note);
         el.dataset.seat = String(i);
-        el.style.setProperty('--dot', `var(--${COLOR[i]})`);
+        el.style.setProperty('--dot', colorHex(view.colors[i]!));
         return el;
       }),
     );
@@ -434,8 +485,10 @@ export function startLobbyUi(
       ...log
         .map((entry) => {
           const li = document.createElement('li');
-          li.textContent = logLine(entry, entry.by === lobby?.you ? 'You' : nameOf(entry.by));
-          li.style.setProperty('--dot', `var(--${COLOR[entry.by]})`);
+          li.textContent = logLine(entry, entry.by === lobby?.you ? 'You' : nameOf(entry.by), (seat) =>
+            colorLabel(colorsNow()[seat]!).toLowerCase(),
+          );
+          li.style.setProperty('--dot', colorHex(colorsNow()[entry.by]!));
           if (entry.killed.length) li.dataset.kill = '';
           return li;
         })
@@ -458,7 +511,7 @@ export function startLobbyUi(
     }
     const actor = shown.pending?.kind === 'pick' ? shown.pending.by! : shown.turn;
     bar.dataset.state = actor === lobby?.you ? 'mine' : 'other';
-    bar.style.setProperty('--seat', `var(--${COLOR[actor]})`);
+    bar.style.setProperty('--seat', colorHex(colorsNow()[actor]!));
     $('turn').textContent = `${actor === lobby?.you ? 'Your turn' : `${nameOf(actor)} is playing`}${last}`;
   }
   setInterval(renderTurn, 500);
@@ -547,7 +600,9 @@ export function startLobbyUi(
         you: 0,
         started: true,
         settings: { bots: level ?? 'hard', board: 'rosewood', rest: 'rim', history: true },
+        colors: resolveColors([myColor()]),
       };
+      hooks.onColors(lobby.colors);
       game = view;
       hooks.onNames([0, 1, 2, 3].map(nameOf));
       hooks.onGame(view);

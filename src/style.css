@@ -786,6 +786,13 @@ button:disabled {
   background: var(--dot);
   box-shadow: 0 0 0 2px rgb(0 0 0 / 0.35);
 }
+/* Teams: A wears a gold edge, B a pale teal one (marble colours are free picks). */
+.seat[data-team='a'] {
+  border: 2px solid #e8b45a;
+}
+.seat[data-team='b'] {
+  border: 2px solid #7fc9c9;
+}
 /* The turn clock: a dial left of the pill that empties clockwise; the last 5 s it blinks red and shakes. */
 .seat .clock {
   position: absolute;
@@ -1247,4 +1254,35 @@ button:disabled {
 }
 #lobby .choice.wrap button {
   flex: 1 1 30%;
+}
+
+/* Marble colour: 20 glassy swatches, each pair of opposites stacked; the picked one ringed in brass,
+   one someone else has dimmed and struck through (In use). */
+#colors {
+  display: grid;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  gap: 0.35rem;
+}
+#customise #colors button {
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgb(0 0 0 / 0.35);
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.7), transparent 38%), var(--swatch);
+  box-shadow: none;
+}
+#customise #colors button[aria-checked='true'] {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+#customise #colors button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  background: linear-gradient(45deg, transparent 45%, var(--cream) 45% 55%, transparent 55%), var(--swatch);
+}
+#color-name {
+  color: var(--brass);
+  font-style: normal;
 }

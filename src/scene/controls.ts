@@ -231,6 +231,15 @@ export class Controls {
   private pathMaterials = PLAYER_COLORS.map(
     (color) => new THREE.MeshBasicMaterial({ map: dishTexture(color), transparent: true, depthWrite: false }),
   );
+
+  /** Paths are painted in the marble colours players picked. */
+  setColors(colors: readonly string[]): void {
+    this.pathMaterials.forEach((m, s) => {
+      m.map?.dispose();
+      m.map = dishTexture(colors[s]!);
+      m.needsUpdate = true;
+    });
+  }
   private landMaterial = new THREE.MeshBasicMaterial({
     map: dishTexture('#fffaf0'),
     transparent: true,

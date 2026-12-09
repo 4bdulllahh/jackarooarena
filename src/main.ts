@@ -7,6 +7,7 @@ import { CARD_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
 import { BOARD_STYLES } from './scene/boards';
+import { colorHex } from './domain/colors';
 import { Controls } from './scene/controls';
 import { CUSHION_R, CUSHION_TOP, buildMajlis, setShadows } from './scene/majlis';
 import { cardTexture } from './scene/cards';
@@ -386,11 +387,12 @@ let watching = false;
 // Name pills in the middle of each player's cushion: a dot in their colour and their name; the
 // player to move gets a glowing gold pill. Hidden in the menu.
 let names: readonly string[] = [];
-const pills = PLAYER_COLORS.map((color) => {
+const pills = PLAYER_COLORS.map((color, s) => {
   const el = document.createElement('p');
   el.className = 'seat';
   el.hidden = true;
   el.style.setProperty('--dot', color);
+  el.dataset.team = s % 2 ? 'b' : 'a'; // colours are free picks, so the tag's edge shows the team
   // The turn clock: a little dial left of the name that empties; red and shaking near the end.
   el.innerHTML = '<span class="clock" hidden></span><span class="name"></span>';
   document.body.append(el);
@@ -587,6 +589,13 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
   },
   onBots: (level) => startOffline(level),
   onLook: (id, rest) => board.setLook(BOARD_STYLES[id], rest),
+  onColors: (ids) => {
+    const hexes = ids.map(colorHex);
+    board.setColors(hexes);
+    controls.setColors(hexes);
+    hexes.forEach((h, s) => marbleColors[s]!.set(h));
+    pills.forEach((el, s) => el.style.setProperty('--dot', hexes[s]!));
+  },
   onTrails: (list) => (effects.chosen = list.map((t) => (isTrail(t) ? t : null))),
 });
 sendPlay = ui.play;

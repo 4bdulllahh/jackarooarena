@@ -3,6 +3,7 @@
 // watch. Anyone takes an empty seat; only the host moves other people. The host picks the room settings.
 // Pure functions so the Durable Object and tests share them.
 import { LEVELS, type Level } from './bot';
+import { type ColorId, isColor, resolveColors } from './colors';
 
 export const MAX_NAME = 14;
 
@@ -27,6 +28,8 @@ export interface Seat {
   name: string;
   /** The trail look this player picked; missing means a new surprise mix every move. */
   trail?: Trail;
+  /** The marble colour this player picked; missing means their seat's usual colour. */
+  color?: ColorId;
 }
 
 /** Board looks (scene/boards.ts paints them); the layout is the same on all. */
@@ -55,6 +58,9 @@ export interface Lobby {
   /** Missing in rooms saved before room settings existed: the defaults. */
   settings?: Partial<RoomSettings>;
 }
+
+/** The marble colour of every seat (bots included); a match keeps the colours it started with. */
+export const seatColors = (lobby: Lobby): ColorId[] => resolveColors(lobby.seats.map((s) => s?.color));
 
 export const settingsOf = (lobby: Lobby): RoomSettings => ({ ...DEFAULT_SETTINGS, ...lobby.settings });
 
@@ -99,10 +105,21 @@ const watching = (lobby: Lobby) => lobby.spectators ?? [];
  * Join (or rejoin with a new name or trail look). Takes the first free seat, or watches if there is
  * none. An unknown trail is ignored (surprise mix).
  */
-export function join(lobby: Lobby, id: string, rawName: unknown, rawTrail?: unknown): LobbyResult {
+export function join(
+  lobby: Lobby,
+  id: string,
+  rawName: unknown,
+  rawTrail?: unknown,
+  rawColor?: unknown,
+): LobbyResult {
   const name = cleanName(rawName);
   if (!name) return { error: `Pick a name of 1 to ${MAX_NAME} letters.` };
-  const me: Seat = isTrail(rawTrail) ? { id, name, trail: rawTrail } : { id, name };
+  const me: Seat = {
+    id,
+    name,
+    ...(isTrail(rawTrail) && { trail: rawTrail }),
+    ...(isColor(rawColor) && { color: rawColor }),
+  };
   const seats = [...lobby.seats];
   let spectators = [...watching(lobby)];
   const mine = seatOf(lobby, id);
@@ -178,6 +195,7 @@ export function start(lobby: Lobby, id: string): LobbyResult {
 export function lobbyView(lobby: Lobby, id: string) {
   return {
     seats: lobby.seats.map((s) => (s ? { name: s.name, you: s.id === id, trail: s.trail ?? null } : null)),
+    colors: seatColors(lobby),
     spectators: watching(lobby).map((s) => s.name),
     hostSeat: lobby.seats.findIndex((s) => s !== null && s.id === lobby.host),
     isHost: lobby.host === id,
