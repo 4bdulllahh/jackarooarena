@@ -85,6 +85,8 @@ export class Seats {
   ownDrop = 0;
   /** Autoplay is on: your cards turn grey. */
   grey = false;
+  /** False while someone else moves: your cards rest dimmed and brighten when your turn comes. */
+  myTurn = false;
   /** On your turn: the cards that can move something (the rest turn grey), or null for all. */
   playable: Card[] | null = null;
   /** The seat whose cards are lifted for a red Q pick, or null. */
@@ -327,8 +329,11 @@ export class Seats {
         mesh.rotation.z = lerp(mesh.rotation.z, shake, mid);
       }
       const material = mesh.material as THREE.MeshBasicMaterial;
+      const off = this.grey || (this.playable && !this.playable.includes(card));
+      const bright = this.middle ? 1 : off ? 0.22 : this.myTurn ? 1 : 0.5;
+      mesh.userData.bright = THREE.MathUtils.lerp(mesh.userData.bright ?? bright, bright, 0.12); // eases in and out
       material.color
-        .setScalar((this.grey || (this.playable && !this.playable.includes(card))) && !this.middle ? 0.22 : 1)
+        .setScalar(mesh.userData.bright as number)
         .lerp(new THREE.Color(1, 0.93, 0.78), Math.max(pop * 0.6, held?.over ? 0.9 : 0, lift * mid * 0.8));
     });
     this.updatePick(halfH, halfW);

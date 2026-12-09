@@ -249,8 +249,8 @@ User answers: each player picks 1 of 20 marble colours (10 opposite pairs, "In u
 | F1 | Burn all: hand clears (online every update re-sent the lobby, `setSeat` reset the shown-hand cache), the whole hand is flung at the pile in one bunch (`Seats.leftCards`, `Pile.throw(..., bunch)`) | S | done |
 | F2 | Red J: own marble on own start can be swapped (game.ts, test, braindump 41); flow: own marble floats, targets blink (`Controls.swapTarget`), click or Enter a target (floats), again swaps. `Board.highlight` is now a white blink (part of F4) | M | done |
 | F3 | Yellow marble: lemon `#ffea2e`, bold dark bands (`marbleTexture(..., bold)`), its own soft glow (`userData.glow`, kept by highlight and kill flash), 1.3x halo; CSS `--yellow` to match. Screenshot checked | M | done |
-| F4 | White blinking hints on every marble a hovered or played card can move | S | |
-| F5 | Your cards dim when it is not your turn, brighten on your turn | S | |
+| F4 | White blinking hints on every marble a hovered or played card can move (done by F2's `Board.highlight` blink: hover preview and thrown card) | S | done |
+| F5 | Your cards rest at half brightness off-turn and ease bright on your turn (`Seats.myTurn`, set in `burnView`) | S | done |
 | F6 | Turn timer 19 s: circle clock beside the moving player's tag, red blink + shake last 5 s; old timer removed | M | |
 | F7 | Move history last 8 (server sends only 8) | S | |
 | F8 | Chat wheel: softer zen look, custom hand cursor, labels fit | S | |

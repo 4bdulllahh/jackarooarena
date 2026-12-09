@@ -457,6 +457,7 @@ function burnView(view: GameView) {
   const onlyBurn = !burning && !autoOn && view.plays.some((p) => p.kind === 'burn') && moves.length === 0;
   burnNote.hidden = !onlyBurn;
   players.playable = moves.length && !autoOn ? moves : null;
+  players.myTurn = view.plays.length > 0 && !autoOn;
 }
 const burnNote = document.querySelector<HTMLElement>('#burn-note')!;
 const centerNote = document.querySelector<HTMLElement>('#center-note')!;
