@@ -15,7 +15,6 @@ const holesWith = (rest: Rest) => [
   ...Array.from({ length: TRACK }, (_, t) => turnedHole(t)),
   ...PLAYERS.flatMap((p) => [0, 1, 2, 3].flatMap((i) => [homeHole(p, i), baseHole(p, i, rest)])),
 ];
-const holes = holesWith('rim');
 
 test('neighbouring track holes are one step apart, all the way round', () => {
   for (let t = 0; t < TRACK; t++) expect(dist(trackHole(t), trackHole((t + 1) % TRACK))).toBeCloseTo(STEP);
