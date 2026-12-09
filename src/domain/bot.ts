@@ -24,7 +24,7 @@ function progress(pos: number, owner: Player): number {
  * The board from `player`'s team's side: our progress minus theirs. A team only wins with all
  * 8 marbles home, so the player lagging behind counts extra: bots help a partner who is behind.
  */
-function score(game: Game, player: Player): number {
+export function score(game: Game, player: Player): number {
   if (game.winner !== null) return game.winner === player % 2 ? 1e6 : -1e6;
   const each = PLAYERS.map((p) => marblesOf(p).reduce((sum, m) => sum + progress(game.marbles[m]!, p), 0));
   const team = (t: number) => each[t]! + each[t + 2]! + 0.5 * Math.min(each[t]!, each[t + 2]!);
@@ -40,7 +40,7 @@ export type Level = 'easy' | 'medium' | 'hard';
 export const LEVELS: readonly Level[] = ['easy', 'medium', 'hard'];
 
 /** Our marbles an opponent could land on next turn (1 to 12 tiles behind them), not safe on a start. */
-function danger(game: Game, player: Player): number {
+export function danger(game: Game, player: Player): number {
   let risk = 0;
   game.marbles.forEach((pos, m) => {
     const owner = ownerOf(m);

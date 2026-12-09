@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { HOME, type Player, ownerOf } from './domain/board';
+import { freshReads, observe } from './domain/adaptive';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
 import { isTrail } from './domain/lobby';
@@ -655,6 +656,7 @@ function startOffline(level: Level, auto = false) {
   inGame = true;
   pile.clear();
   let game: Game = newGame(Math.random);
+  let reads = freshReads();
   let mine = false; // autoplay for you
   let missed = 0; // your turns in a row that ran out
   let deadline: number | null = null; // your 19 s turn clock, started once the table settles
@@ -669,6 +671,7 @@ function startOffline(level: Level, auto = false) {
       auto: [auto || mine, false, false, false],
     });
   sendPlay = (play) => {
+    reads[0] = observe(reads[0]!, game, 0, play); // the adaptive bots watch how you play
     game = applyPlay(game, 0, play, Math.random) ?? game;
     [deadline, missed] = [null, 0];
     show();

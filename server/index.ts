@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { Player } from '../src/domain/board';
+import { type Read, freshReads, observe } from '../src/domain/adaptive';
 import { botPlay } from '../src/domain/bot';
 import { TURN_MS, missTurn, tableMs, thinkMs } from '../src/domain/timing';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from '../src/domain/game';
@@ -30,6 +31,8 @@ interface Attachment {
 interface Match {
   game: Game;
   bots: boolean[]; // seats nobody sat in at the start
+  /** The adaptive bots' read on each seat's play (missing in matches saved before round 6). */
+  reads?: Read[];
   deadline: number; // when the current human's turn runs out (ms since epoch)
   auto?: boolean[]; // seats on autoplay (turned on by hand, or after 3 missed turns); missing in older saves
   missed?: number[]; // turns in a row each seat let run out; missing in older saves
@@ -176,6 +179,8 @@ export class Room extends DurableObject<Env> {
       const next = applyPlay(this.match.game, seat as Player, msg.play as Play, random);
       if (!next) return fail('That move is not allowed.');
       (this.match.missed ??= [0, 0, 0, 0])[seat] = 0;
+      const reads = (this.match.reads ??= freshReads());
+      reads[seat] = observe(reads[seat]!, this.match.game, seat as Player, msg.play as Play);
       this.advance(next);
     } else {
       return;
@@ -246,6 +251,7 @@ export class Room extends DurableObject<Env> {
       deadline: 0,
       auto: [false, false, false, false],
       missed: [0, 0, 0, 0],
+      reads: freshReads(), // bots learn within one match, then forget (user, round 6)
       startedAt: Date.now(),
     };
     this.advance(this.match.game);
