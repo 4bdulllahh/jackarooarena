@@ -1017,6 +1017,34 @@ button:disabled {
   display: none;
 }
 
+/* Graphics: four levels side by side; the chosen one is brass. Switches live, no reload. */
+#lobby .graphics {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  align-items: center;
+}
+#graphics {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  background: rgb(0 0 0 / 0.3);
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+}
+#lobby #graphics button {
+  flex: 1;
+  padding: 0.4rem 0.3rem;
+  font-size: 0.9rem;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+#lobby #graphics button[aria-checked='true'] {
+  background: linear-gradient(#ebbd62, #c8922f);
+  border-color: var(--brass);
+  color: var(--ink);
+}
+
 /* Customise: a smaller smoked-glass box to the left of the menu window. Locked rows wait for a later update. */
 #customise {
   position: fixed;

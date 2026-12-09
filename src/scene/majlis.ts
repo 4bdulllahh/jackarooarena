@@ -266,10 +266,12 @@ export interface Majlis {
   group: THREE.Group;
   /** `dim` 0..1 lowers the room lights during a match; the table spot stays. */
   update(time: number, dim?: number): void;
+  /** Graphics setting changed: real shadows and lantern lights on or off. */
+  setPreset(preset: Preset): void;
 }
 
-/** A brass floor lantern with glowing amber panes, in each corner. Returns their lights (none on Low). */
-function lanterns(group: THREE.Group, lit: boolean): THREE.PointLight[] {
+/** A brass floor lantern with glowing amber panes, in each corner. Returns their lights (off on Low). */
+function lanterns(group: THREE.Group): THREE.PointLight[] {
   const frame = metal();
   const pane = glowing('#ffb45a', 4);
   const lights: THREE.PointLight[] = [];
@@ -298,12 +300,10 @@ function lanterns(group: THREE.Group, lit: boolean): THREE.PointLight[] {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.008, 6, 12), frame);
     ring.position.y = 0.52;
     lantern.add(cap, ring);
-    if (lit) {
-      const light = new THREE.PointLight('#ff9a40', 1.6, 3.5, 2);
-      light.position.y = 0.25;
-      lantern.add(light);
-      lights.push(light);
-    }
+    const light = new THREE.PointLight('#ff9a40', 1.6, 3.5, 2);
+    light.position.y = 0.25;
+    lantern.add(light);
+    lights.push(light);
     group.add(lantern);
   }
   return lights;
@@ -522,7 +522,7 @@ export function buildMajlis(preset: Preset): Majlis {
   table(group);
   props(group);
   const bulbs = chandelier(group);
-  const glows = lanterns(group, preset.shadows > 0);
+  const glows = lanterns(group);
 
   // A low warm fill, the chandelier lighting the room, and a spotlight from the chandelier onto
   // the table: the brightest place in the room, and the only light that casts real shadows.
@@ -532,18 +532,25 @@ export function buildMajlis(preset: Preset): Majlis {
   const spot = new THREE.SpotLight('#ffd49a', 4, 5, 0.78, 0.8, 1.6);
   spot.position.set(0, 1.95, 0);
   spot.target.position.set(0, TABLE_HEIGHT, 0);
-  if (preset.shadows) {
-    spot.castShadow = true;
-    spot.shadow.mapSize.setScalar(preset.shadows);
-    spot.shadow.camera.near = 0.5;
-    spot.shadow.camera.far = 3;
-    spot.shadow.bias = -0.0004;
-    spot.shadow.normalBias = 0.01;
-  }
+  spot.shadow.camera.near = 0.5;
+  spot.shadow.camera.far = 3;
+  spot.shadow.bias = -0.0004;
+  spot.shadow.normalBias = 0.01;
   group.add(fill, lamp, spot, spot.target);
+  const setPreset = (p: Preset) => {
+    spot.castShadow = p.shadows > 0;
+    if (p.shadows && spot.shadow.mapSize.x !== p.shadows) {
+      spot.shadow.mapSize.setScalar(p.shadows);
+      spot.shadow.map?.dispose();
+      spot.shadow.map = null; // made again at the new size
+    }
+    glows.forEach((l) => (l.visible = p.shadows > 0)); // Low: the lanterns glow without lighting the room
+  };
+  setPreset(preset);
 
   return {
     group,
+    setPreset,
     update(time, dim = 0) {
       const flicker = 1 + Math.sin(time * 0.011) * 0.03 + Math.sin(time * 0.037) * 0.02;
       fill.intensity = 0.9 * (1 - 0.5 * dim);

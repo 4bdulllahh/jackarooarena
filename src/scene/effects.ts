@@ -110,8 +110,8 @@ export class Effects {
   private tint = new THREE.Color();
 
   /** `amount` scales how many particles each effect makes (lower on weak graphics). */
-  constructor(private amount: number) {
-    for (let i = 0; i < Math.round(180 * amount); i++) {
+  constructor(public amount: number) {
+    for (let i = 0; i < 180; i++) {
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ depthWrite: false, toneMapped: false }));
       sprite.visible = false;
       sprite.renderOrder = 4;

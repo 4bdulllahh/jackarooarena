@@ -22,7 +22,7 @@ import { ChatWheel } from './lobby/wheel';
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 // antialias off on the canvas: the post-processing target does its own MSAA on Medium and High.
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-const quality = getQuality();
+let quality = getQuality();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#1a0f08');
@@ -47,10 +47,10 @@ let frameBefore = performance.now();
 let menuShown = 1; // eased 0..1: the window pushes your cards off the screen
 const pile = new Pile();
 const spark = new TurnSpark();
-const effects = new Effects({ low: 0.35, medium: 0.7, high: 1 }[quality]);
+const effects = new Effects(preset.effects);
 scene.add(majlis.group, board.group, players.group, pile.group, spark.group, effects.group, rig);
 const retro = new Retro(renderer, scene, camera, preset);
-if (preset.shadows) setShadows(scene);
+setShadows(scene); // what casts and receives; the renderer only draws shadows on Medium and up
 // Reflections: the room itself, rendered once from above the table, shows in shiny things.
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(scene, 0.04, 0.1, 20, {
   position: new THREE.Vector3(0, 1.2, 0),
@@ -586,14 +586,28 @@ for (const channel of ['master', 'effects', 'taunts'] satisfies Channel[]) {
   slider.value = String(Math.round(getVolume(channel) * 100));
   slider.oninput = () => setVolume(channel, Number(slider.value) / 100);
 }
-const graphics = document.querySelector<HTMLButtonElement>('#graphics')!;
-graphics.textContent = `Graphics: ${quality[0]!.toUpperCase()}${quality.slice(1)}`;
-graphics.onclick = () => {
-  setQuality(QUALITIES[(QUALITIES.indexOf(quality) + 1) % QUALITIES.length]!);
-  const url = new URL(location.href);
-  url.searchParams.delete('q');
-  location.replace(url);
-};
+// Graphics: four levels side by side, applied at once (no reload).
+const graphics = document.querySelector<HTMLElement>('#graphics')!;
+const graphicsButtons = QUALITIES.map((q) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.setAttribute('role', 'radio');
+  button.textContent = q[0]!.toUpperCase() + q.slice(1);
+  button.onclick = () => applyQuality(q);
+  return button;
+});
+graphics.append(...graphicsButtons);
+function applyQuality(q: typeof quality) {
+  quality = q;
+  setQuality(q);
+  const p = PRESETS[q];
+  retro.apply(p);
+  majlis.setPreset(p);
+  board.setBlobs(!p.shadows);
+  effects.amount = p.effects;
+  graphicsButtons.forEach((b, i) => b.setAttribute('aria-checked', String(QUALITIES[i] === q)));
+}
+graphicsButtons.forEach((b, i) => b.setAttribute('aria-checked', String(QUALITIES[i] === quality)));
 
 // In a game, Esc (or Back to the game) opens and closes the menu as a pause menu.
 document.querySelector<HTMLButtonElement>('#resume')!.onclick = () => setMenu(false);

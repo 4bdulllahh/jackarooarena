@@ -116,7 +116,7 @@ export function startLobbyUi(
       <label>Master <input type="range" id="volume-master" min="0" max="100" step="5" /></label>
       <label>Effects <input type="range" id="volume-effects" min="0" max="100" step="5" /></label>
       <label>Taunts <input type="range" id="volume-taunts" min="0" max="100" step="5" /></label>
-      <button type="button" id="graphics">Graphics</button>
+      <div class="graphics"><span id="graphics-label">Graphics</span><div id="graphics" role="radiogroup" aria-labelledby="graphics-label"></div></div>
       </div>
       <button type="button" data-go="home">Back</button>
     </section>

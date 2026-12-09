@@ -285,7 +285,7 @@ export class Board {
     };
     const blob = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
     // A dark halo under every marble keeps it apart from the light holes (bigger on Low, where it is the shadow).
-    const blobSize = MARBLE * (blobs ? 3.2 : 2.5);
+    const blobSize = MARBLE * 3.2;
     const blobGeometry = new THREE.PlaneGeometry(blobSize, blobSize).rotateX(-Math.PI / 2);
     const yellowBlob = blobGeometry.clone().scale(1.3, 1, 1.3); // a wider dark halo: yellow sits on light holes
     for (let m = 0; m < 16; m++) {
@@ -304,6 +304,7 @@ export class Board {
       material.emissive.setScalar(mesh.userData.glow as number);
       {
         const shadow = new THREE.Mesh(yellow ? yellowBlob : blobGeometry, blob);
+        this.blobs.push(shadow);
         shadow.position.y = -MARBLE + 0.001;
         mesh.add(shadow);
       }
@@ -312,9 +313,15 @@ export class Board {
       this.marbles.push(mesh);
       this.group.add(mesh);
     }
+    this.setBlobs(blobs);
   }
 
   private ends: number[] = Array<number>(16).fill(0);
+
+  /** Low graphics: the halos grow into soft shadows, as real shadows are off. */
+  setBlobs(on: boolean): void {
+    for (const b of this.blobs) b.scale.setScalar(on ? 1 : 2.5 / 3.2);
+  }
 
   /** Move marbles to a new game state, animating each one along its path. Killed marbles fly home last. */
   setPositions(next: readonly number[], now = performance.now()): void {
@@ -371,6 +378,7 @@ export class Board {
   }
 
   private lit = new Set<number>();
+  private blobs: THREE.Mesh[] = [];
   /** The marbles you picked (a 7 split holds two): they float a little above their holes. */
   raised: readonly number[] = [];
   private flashes = new Map<number, number>(); // killed marble -> when the flash started
