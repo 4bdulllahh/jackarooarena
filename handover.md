@@ -255,7 +255,7 @@ User answers: each player picks 1 of 20 marble colours (10 opposite pairs, "In u
 | F7 | Move history: `viewFor` sends the last `LOG_SHOWN` (8) lines plus `logged` (total count, used by `throwPlayed` and `renderLog` to spot a new move); tested | S | done |
 | F8 | Chat wheel: rounded segments (round-joined stroke, `ROUND`), calm walnut with warm sand hover, hand cursor, wider rings, labels shrink to fit (`fit`, `data-room`) | S | done |
 | F9 | Graphics: `#graphics` row of 4 radio buttons (Low/Medium/High/Ultra), `applyQuality` in main.ts switches live: `Retro.apply` rebuilds the composer (MSAA, bloom, SMAA on High/Ultra) and recompiles shaders when shadows toggle, `Majlis.setPreset` (spot shadow, lantern lights), `Board.setBlobs`, `effects.amount`. Ultra renders at 2x or more (`minRatio`, supersampling), 8x MSAA, 4096 shadows | M | done |
-| F10 | Menu: mouse look-around outside the menu boxes; bigger Customise window | M | |
+| F10 | Menu look-around: `lookAim`/`lookNow` in main.ts bend the seat view toward the mouse (held still over `#lobby`/`#customise`, zero in a match); Customise box 18rem, brass edge and glow, bigger text (sits under the window below 1250 px) | M | done |
 | F11 | Play online: Create room / Join room (code or link); players take any empty seat | M | |
 | F12 | Host room settings: bot difficulty, board, rest style, move history on/off | M | |
 | F13 | Board look system + rosewood, white marble, ebony with suits (screenshots) | M | |

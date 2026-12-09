@@ -245,6 +245,14 @@ const POSES = {
 };
 const startPose = params.get('cam');
 let pose: keyof typeof POSES = startPose === 'overview' || startPose === 'top' ? startPose : 'seat';
+const lookAim = new THREE.Vector2(); // where the mouse asks the menu view to look, -1..1
+const lookNow = new THREE.Vector2();
+const lookOffset = new THREE.Vector3();
+addEventListener('pointermove', (e) => {
+  // Over the menu or Customise the view holds still: moving it there would distract.
+  if (pose !== 'seat' || (e.target as Element).closest('#lobby, #customise')) return;
+  lookAim.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+});
 const eye = POSES[pose].eye.clone();
 const target = POSES[pose].target.clone();
 function setPose(next: keyof typeof POSES) {
@@ -322,6 +330,9 @@ function frame(t: number, draw: boolean) {
   showViews(performance.now());
   eye.lerp(POSES[pose].eye, ease);
   target.lerp(POSES[pose].target, ease);
+  // The menu shows off the room: the view follows the mouse while it is outside the menu boxes.
+  if (pose !== 'seat') lookAim.set(0, 0);
+  lookNow.lerp(lookAim, ease * 0.3);
   const sway = pose === 'seat' ? 1 : 0;
   camera.position.set(
     eye.x + Math.sin(t / 2700) * 0.015 * sway,
@@ -337,7 +348,9 @@ function frame(t: number, draw: boolean) {
     );
   const raise = menu.hidden && (handUp || players.raised === seat || controls.picked) ? 1 : 0;
   cardsUp += (raise - cardsUp) * ease * 0.8;
-  camera.lookAt(rig.localToWorld(look.copy(target)));
+  camera.lookAt(
+    rig.localToWorld(look.copy(target).add(lookOffset.set(lookNow.x * 1.3, lookNow.y * 0.55, 0))),
+  );
   dim += ((pose === 'top' ? 1 : 0) - dim) * ease * 0.3;
   majlis.update(t, dim);
   board.update(t);
