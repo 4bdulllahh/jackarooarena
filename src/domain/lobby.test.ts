@@ -182,3 +182,11 @@ test('picked looks are kept and shown to everyone; unknown ones are dropped', ()
     undefined,
   ]);
 });
+
+test('the host can also take an empty seat for themselves and stays host', () => {
+  let lobby = ok(join(newLobby(), 'a', 'Ali'));
+  lobby = ok(join(lobby, 'b', 'Sara'));
+  lobby = ok(sit(lobby, 'a', 3));
+  expect(lobby.seats.map((s) => s?.id ?? null)).toEqual([null, 'b', null, 'a']);
+  expect(lobby.host).toBe('a');
+});

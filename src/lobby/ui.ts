@@ -487,11 +487,14 @@ export function startLobbyUi(
   // The host moves people: tap a player (a seat 0-3, or 4 + their place among the watchers), then
   // a seat to move or swap them there, or the watchers box to make them watch.
   let picked: number | null = null;
+  // Anyone (host too) taps an empty seat: it lights up and asks "Switch seats?"; a second tap sits.
+  let confirm: number | null = null;
   function renderSeats(view: LobbyView) {
     const canMove = view.isHost && !view.started;
     // Everyone else can take an empty seat, or get up to watch.
     const canSit = !view.isHost && !view.started;
     if (!canMove) picked = null;
+    if (view.started || (confirm !== null && view.seats[confirm])) confirm = null;
     const pick = (slot: number, filled: boolean) => {
       if (picked === null) picked = filled ? slot : null;
       else {
@@ -501,18 +504,50 @@ export function startLobbyUi(
       renderSeats(view);
     };
     const slot = (i: number, name: string | null, note: string) => {
-      const sitAt = canSit && i < 4 && name === null ? i : canSit && i === 99 && view.you >= 0 ? -1 : null;
-      const el = document.createElement(canMove || sitAt !== null ? 'button' : 'div');
+      const empty = i < 4 && name === null && !view.started;
+      const sitAt = canSit && i === 99 && view.you >= 0 ? -1 : null;
+      const el = document.createElement(canMove || empty || sitAt !== null ? 'button' : 'div');
       el.className = 'slot';
       if (el instanceof HTMLButtonElement) {
         el.type = 'button';
-        el.onclick = () => (canMove ? pick(i, name !== null) : send({ t: 'sit', to: sitAt }));
+        el.onclick = () => {
+          if (empty && picked === null) {
+            if (confirm === i) send({ t: 'sit', to: i });
+            confirm = confirm === i ? null : i;
+            return renderSeats(view);
+          }
+          confirm = null;
+          if (canMove) pick(i, name !== null);
+          else if (sitAt !== null) send({ t: 'sit', to: sitAt });
+        };
+      }
+      // The host drags anyone onto a seat (swapping) or onto Watching.
+      if (canMove && name !== null) {
+        el.draggable = true;
+        el.ondragstart = (e) => e.dataTransfer?.setData('text/plain', String(i));
+      }
+      if (canMove && (i < 4 || i === 99)) {
+        el.ondragover = (e) => {
+          e.preventDefault();
+          el.toggleAttribute('data-over', true);
+        };
+        el.ondragleave = () => el.toggleAttribute('data-over', false);
+        el.ondrop = (e) => {
+          e.preventDefault();
+          const from = Number(e.dataTransfer?.getData('text/plain'));
+          picked = confirm = null;
+          if (Number.isInteger(from) && from !== i) send({ t: 'move', from, to: i < 4 ? i : -1 });
+          renderSeats(view);
+        };
       }
       el.toggleAttribute('data-picked', picked === i);
+      el.toggleAttribute('data-confirm', confirm === i);
+
       const who = document.createElement('strong');
       who.textContent = name ?? (view.started ? 'Bot' : 'Empty seat');
       const small = document.createElement('small');
-      small.textContent = note;
+      small.textContent =
+        confirm !== i ? note : view.you >= 0 ? 'Switch seats? Tap again' : 'Sit here? Tap again';
       el.append(who, small);
       return el;
     };
@@ -541,7 +576,7 @@ export function startLobbyUi(
     $('move-hint').textContent = canSit
       ? 'Tap an empty seat to sit there.'
       : picked === null
-        ? 'Tap a player to move them.'
+        ? 'Drag a player to a seat, or tap a player then a seat.'
         : 'Now tap a seat, or Watch instead.';
     // Room settings: the host picks, everyone else sees what was picked.
     const choices = <T>(id: string, options: [string, T][], current: T, key: string) =>

@@ -426,6 +426,19 @@ button:disabled {
   border-color: var(--brass);
   box-shadow: 0 0 0 3px rgb(184 134 47 / 0.35);
 }
+/* An empty seat you tapped: it turns green and asks to confirm. */
+#lobby .slot[data-confirm] {
+  border-color: #6fcf8a;
+  background: rgb(60 140 80 / 0.35);
+  box-shadow: 0 0 0 3px rgb(111 207 138 / 0.3);
+}
+#lobby .slot[draggable='true'] {
+  cursor: grab;
+}
+#lobby .slot[data-over] {
+  border-color: var(--brass);
+  background: rgb(184 134 47 / 0.25);
+}
 #watchers {
   display: flex;
   flex-wrap: wrap;
