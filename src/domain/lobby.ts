@@ -26,7 +26,7 @@ export const isTrail = (v: unknown): v is Trail => TRAILS.includes(v as Trail);
 /** Personal looks everyone at the table sees; each list's first entry is the usual look. */
 export const LOOKS = {
   finish: ['swirl', 'glossy', 'matte', 'glass', 'metal', 'pearl'],
-  kill: ['surprise', 'stomp', 'slipper', 'puff', 'cannon'],
+  kill: ['surprise', 'stomp', 'pestle', 'slipper', 'puff', 'cannon', 'quicksand', 'sinkhole'],
 } as const;
 export type LookKind = keyof typeof LOOKS;
 export type Looks = { [K in LookKind]?: (typeof LOOKS)[K][number] };
