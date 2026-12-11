@@ -8,11 +8,14 @@ import {
   lobbyView,
   move,
   newLobby,
+  setReady,
   setSetting,
   settingsOf,
   sit,
   start,
 } from './lobby';
+
+const allReady = (l: Lobby): Lobby => ({ ...l, ready: l.seats.flatMap((s) => (s ? [s.id] : [])) });
 
 const ok = (r: LobbyResult): Lobby => {
   if ('error' in r) throw new Error(r.error);
@@ -142,7 +145,7 @@ describe('lobby', () => {
   });
 
   test('quitting a started game frees the seat for a bot; dropping out keeps it', () => {
-    const l = ok(start(ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr')), 'a'));
+    const l = ok(start(allReady(ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'))), 'a'));
     expect(leave(l, 'b').seats[1]?.name).toBe('Badr');
     const q = leave(l, 'a', true);
     expect(q.seats[0]).toBeNull();
@@ -152,8 +155,19 @@ describe('lobby', () => {
   test('only the host starts, and no one joins after', () => {
     const l = ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'));
     expect(start(l, 'b')).toEqual({ error: 'Only the host can start the game.' });
-    const started = ok(start(l, 'a'));
+    expect(start(l, 'a')).toEqual({ error: 'Everyone at the table has to be ready first.' });
+    const started = ok(start(allReady(l), 'a'));
     expect(ok(join(started, 'b', 'Badr')).seats[1]?.id).toBe('b'); // reconnecting is fine
+  });
+
+  test('Ready: only seated players, shown to all, cleared by the start and when you leave', () => {
+    let l = ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'));
+    l = ok(setReady(l, 'a', true));
+    expect(lobbyView(l, 'b').seats.map((s) => s?.ready)).toEqual([true, false, undefined, undefined]);
+    expect(setReady(l, 'nobody', true)).toEqual({ error: 'Take a seat first.' });
+    expect(ok(setReady(l, 'a', false)).ready).toEqual([]);
+    expect(leave(l, 'a').ready).toEqual([]);
+    expect(ok(start(ok(setReady(l, 'b', true)), 'a')).ready).toEqual([]);
   });
 
   test('the view never leaks private ids', () => {

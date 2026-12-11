@@ -33,7 +33,7 @@ import { isRoomCode } from '../domain/roomCode';
 import { type ChatId, isChat } from '../domain/taunts';
 
 interface LobbyView {
-  seats: ({ name: string; you: boolean; trail?: string | null; looks?: Looks } | null)[];
+  seats: ({ name: string; you: boolean; trail?: string | null; looks?: Looks; ready?: boolean } | null)[];
   spectators: string[];
   hostSeat: number;
   isHost: boolean;
@@ -75,6 +75,8 @@ export interface TableHooks {
   onNames(names: string[]): void;
   /** The trail look each seat picked in Settings (null: a surprise mix every move). */
   onTrails(trails: (string | null)[]): void;
+  /** A match is about to start: show 3, 2, 1 for `ms`. */
+  onCountdown(ms: number): void;
   /** Each seat's looks (finish, ...), in seat order. */
   onLooks(looks: Looks[]): void;
   /** A look was picked in Customise: show it on the big marble. */
@@ -224,6 +226,8 @@ export function startLobbyUi(
         <div class="setting"><span id="bots-label">Bots</span><div class="choice" id="bot-level" role="radiogroup" aria-labelledby="bots-label"></div></div>
         <div class="setting"><span id="history-label">Move history</span><div class="choice" id="history" role="radiogroup" aria-labelledby="history-label"></div></div>
       </div>
+      <p class="center" id="ready-count"></p>
+      <button type="button" id="ready" hidden>Ready</button>
       <button type="button" id="start" hidden>Start game</button>
       <p id="wait" hidden>Waiting for the host</p>
       <button type="button" id="leave-room">Leave room</button>
@@ -471,6 +475,8 @@ export function startLobbyUi(
         hooks.onTrails(msg.seats.map((s) => s?.trail ?? null));
         hooks.onLooks(msg.seats.map((s) => s?.looks ?? {}));
         hooks.onSeat(msg.you);
+      } else if (msg.t === 'countdown') {
+        hooks.onCountdown((msg as unknown as { ms: number }).ms);
       } else if (msg.t === 'taunt') {
         const t = msg as unknown as { seat: number; id: unknown };
         if (isChat(t.id)) hooks.onTaunt(t.seat, t.id);
@@ -556,8 +562,9 @@ export function startLobbyUi(
     $('seats').replaceChildren(
       table,
       ...view.seats.map((seat, i) => {
-        const note = `Team ${TEAM[i]}${seat?.you ? ', you' : ''}${i === view.hostSeat ? ', host' : ''}`;
+        const note = `Team ${TEAM[i]}${seat?.you ? ', you' : ''}${i === view.hostSeat ? ', host' : ''}${seat?.ready && !view.started ? ', ready' : ''}`;
         const el = slot(i, seat?.name ?? null, note);
+        el.toggleAttribute('data-ready', Boolean(seat?.ready));
         el.dataset.seat = String(i);
         el.style.setProperty('--dot', colorHex(view.colors[i]!));
         return el;
@@ -595,6 +602,17 @@ export function startLobbyUi(
     $('room-settings').hidden = view.started;
     $('log').hidden = !view.settings.history;
     $('start').hidden = view.started || !view.isHost;
+    // Ready: every seated person presses it; empty seats are bots. The host starts once all are.
+    const seated = view.seats.filter((s) => s !== null);
+    const ready = seated.filter((s) => s.ready).length;
+    const me = view.seats[view.you];
+    $('ready').hidden = view.started || !me;
+    $('ready').textContent = me?.ready ? 'Not ready' : 'Ready';
+    $('ready').toggleAttribute('data-on', Boolean(me?.ready));
+    $('ready-count').hidden = view.started;
+    $('ready-count').textContent = `${ready}/${seated.length} ready`;
+    $<HTMLButtonElement>('start').disabled = ready < seated.length;
+    $('start').title = ready < seated.length ? 'Waiting for everyone to be ready' : '';
     $('wait').hidden = view.started || view.isHost;
   }
 
@@ -729,6 +747,7 @@ export function startLobbyUi(
     else say(body.error ?? 'Could not create a room.');
   };
   $('start').onclick = () => send({ t: 'start' });
+  $('ready').onclick = () => send({ t: 'ready', on: !lobby?.seats[lobby.you]?.ready });
   // Board design and where marbles wait: yours against bots (kept on this device), the host's in a
   // room (everyone else sees it locked). The board behind the menu shows the pick at once.
   function renderLook() {

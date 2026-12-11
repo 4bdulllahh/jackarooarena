@@ -81,6 +81,8 @@ export interface Lobby {
   started: boolean;
   /** Missing in rooms saved before room settings existed: the defaults. */
   settings?: Partial<RoomSettings>;
+  /** Ids of seated players who pressed Ready (cleared for each new match). */
+  ready?: string[];
 }
 
 /** The marble colour of every seat (bots included); a match keeps the colours it started with. */
@@ -208,21 +210,40 @@ export function leave(lobby: Lobby, id: string, quit = false): Lobby {
   const stillIn = seats.some((s) => s?.id === id);
   const next = seats.find((s) => s)?.id ?? spectators[0]?.id ?? null;
   const host = lobby.host === id && !stillIn ? next : lobby.host;
-  return { ...lobby, seats, spectators, host };
+  const ready = lobby.ready?.filter((r) => seats.some((s) => s?.id === r));
+  return { ...lobby, seats, spectators, host, ...(ready && { ready }) };
 }
 
 /** Only the host can start. Empty seats are played by bots. */
 export function start(lobby: Lobby, id: string): LobbyResult {
   if (lobby.host !== id) return { error: 'Only the host can start the game.' };
   if (lobby.started) return { error: 'The game has already started.' };
-  return { ...lobby, started: true };
+  if (lobby.seats.some((s) => s && !lobby.ready?.includes(s.id)))
+    return { error: 'Everyone at the table has to be ready first.' };
+  return { ...lobby, started: true, ready: [] };
+}
+
+/** A seated player is ready (or not) for the next match. Empty seats are bots: always ready. */
+export function setReady(lobby: Lobby, id: string, on: unknown): LobbyResult {
+  if (lobby.started) return { error: 'The game has already started.' };
+  if (seatOf(lobby, id) < 0) return { error: 'Take a seat first.' };
+  const ready = (lobby.ready ?? []).filter((r) => r !== id);
+  return { ...lobby, ready: on === true ? [...ready, id] : ready };
 }
 
 /** What every client sees: names and who is a bot, never anyone's private id. */
 export function lobbyView(lobby: Lobby, id: string) {
   return {
     seats: lobby.seats.map((s) =>
-      s ? { name: s.name, you: s.id === id, trail: s.trail ?? null, looks: s.looks ?? {} } : null,
+      s
+        ? {
+            name: s.name,
+            you: s.id === id,
+            trail: s.trail ?? null,
+            looks: s.looks ?? {},
+            ready: lobby.ready?.includes(s.id) ?? false,
+          }
+        : null,
     ),
     colors: seatColors(lobby),
     spectators: watching(lobby).map((s) => s.name),

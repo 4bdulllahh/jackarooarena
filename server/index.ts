@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import type { Player } from '../src/domain/board';
 import { type Read, freshReads, observe } from '../src/domain/adaptive';
 import { botPlay } from '../src/domain/bot';
-import { TURN_MS, missTurn, tableMs, thinkMs } from '../src/domain/timing';
+import { COUNTDOWN_MS, TURN_MS, missTurn, tableMs, thinkMs } from '../src/domain/timing';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from '../src/domain/game';
 import {
   type Lobby,
@@ -11,6 +11,7 @@ import {
   lobbyView,
   move,
   newLobby,
+  setReady,
   setSetting,
   settingsOf,
   sit,
@@ -115,6 +116,10 @@ export class Room extends DurableObject<Env> {
       this.lobby = result;
     } else if (!known) {
       return fail('Join the room first.');
+    } else if (msg.t === 'ready') {
+      const result = setReady(this.lobby, known, msg.on);
+      if ('error' in result) return fail(result.error);
+      this.lobby = result;
     } else if (msg.t === 'move' || msg.t === 'sit' || msg.t === 'setting' || msg.t === 'start') {
       const result =
         msg.t === 'move'
@@ -249,6 +254,11 @@ export class Room extends DurableObject<Env> {
       startedAt: Date.now(),
     };
     this.advance(this.match.game);
+    // Everyone sees 3, 2, 1 before the deal: nobody's clock or bot starts until it is over.
+    this.botAt += COUNTDOWN_MS;
+    this.match.deadline += COUNTDOWN_MS;
+    const countdown = JSON.stringify({ t: 'countdown', ms: COUNTDOWN_MS });
+    for (const ws of this.ctx.getWebSockets()) ws.send(countdown);
   }
 
   /** Store the new game state and restart the turn clock once the table has shown the move. */

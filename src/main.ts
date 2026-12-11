@@ -4,7 +4,7 @@ import { freshReads, observe } from './domain/adaptive';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
 import { type HomeLook, type KillLook, type Looks, isTrail } from './domain/lobby';
-import { CARD_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
+import { CARD_MS, COUNTDOWN_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
 import { BOARD_STYLES } from './scene/boards';
@@ -120,7 +120,26 @@ let showing: { view: GameView; stage: 'card' | 'marbles' | 'deal'; until: number
 let heldShown = 0;
 /** True while the table is still showing an update (bots and your clock wait for it). */
 const tableBusy = () => showing !== null || views.length > 0;
+// 3, 2, 1 before a match: the first update waits until it is over.
+let holdUntil = 0;
+const countdown = Object.assign(document.createElement('div'), { id: 'countdown', hidden: true });
+document.body.append(countdown);
+function startCountdown(ms: number) {
+  holdUntil = performance.now() + ms;
+  const steps = Math.round(ms / 1000);
+  for (let i = 0; i <= steps; i++)
+    setTimeout(() => {
+      countdown.hidden = i === steps;
+      countdown.textContent = String(steps - i);
+      countdown.style.animation = 'none';
+      void countdown.offsetWidth; // restart the pop for each number
+      countdown.style.animation = '';
+      if (i < steps) sounds.click();
+      else sounds.whoosh();
+    }, i * 1000);
+}
 function showViews(now: number) {
+  if (!showing && performance.now() < holdUntil) return;
   if (!showing) {
     const view = views.shift();
     if (!view) return;
@@ -579,6 +598,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     if (kind === 'kill') preview.showKill(value as KillLook);
     if (kind === 'home') preview.showHome(value as HomeLook);
   },
+  onCountdown: startCountdown,
   onLooks: (looks) => {
     seatLooks = looks;
     board.setFinishes(looks.map((l) => l.finish ?? 'swirl'));
@@ -679,6 +699,7 @@ function startOffline(level: Level, auto = false) {
   setMenu(false);
   inGame = true;
   pile.clear();
+  if (!auto) startCountdown(COUNTDOWN_MS);
   let game: Game = newGame(Math.random);
   let reads = freshReads();
   // The bots' reactions to a play (you are seat 0, the rest are bots).

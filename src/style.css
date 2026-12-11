@@ -1378,3 +1378,50 @@ button:disabled {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* Ready in the room: your button turns green once you are ready; ready seats get a green edge. */
+#lobby #ready[data-on] {
+  border-color: #6fcf8a;
+  color: #bff0cb;
+}
+#lobby .slot[data-ready] {
+  border-color: #6fcf8a;
+}
+#ready-count {
+  color: var(--brass);
+  font-weight: 600;
+}
+
+/* 3, 2, 1 before a match: a big brass number pops in the middle of the screen. */
+#countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  color: var(--brass);
+  font-size: 9rem;
+  font-weight: 800;
+  text-shadow:
+    0 0 30px rgb(255 190 90 / 0.6),
+    0 8px 30px rgb(0 0 0 / 0.7);
+  animation: count-pop 1s var(--ease) both;
+}
+#countdown[hidden] {
+  display: none;
+}
+@keyframes count-pop {
+  from {
+    scale: 1.8;
+    opacity: 0;
+  }
+  30% {
+    scale: 1;
+    opacity: 1;
+  }
+  to {
+    scale: 0.9;
+    opacity: 0;
+  }
+}
