@@ -38,6 +38,10 @@ export const RULES: [title: string, text: string][] = [
     'Going home',
     'Reaching tile 17 means you go in. Moves inside home need the exact count. Sabotage wins games. Press T to taunt!',
   ],
+  [
+    'Partner ping',
+    'Alt + click (or middle-click) anywhere on the board: a ring pulses there for you and your partner only. Use it to say "go here" or "watch out".',
+  ],
 ];
 
 /** What a card does, in one short line (shown when you hover it in your hand). */

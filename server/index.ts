@@ -55,6 +55,7 @@ interface Match {
 const IDLE_MS = 30 * 1000; // an empty room is deleted after 30 s (user, 2026-12-11)
 const MAX_MESSAGE = 2000;
 const TAUNT_GAP_MS = 2000; // one taunt per player every 2 seconds
+const PING_GAP_MS = 500; // partner pings: two a second at most
 const ID_PATTERN = /^[0-9a-f-]{36}$/;
 
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32;
@@ -69,7 +70,8 @@ const botFor = (match: Match, seat: Player): boolean => match.bots[seat]! || Boo
 export class Room extends DurableObject<Env> {
   private lobby: Lobby | null = null;
   private match: Match | null = null;
-  private lastTaunt = new Map<string, number>(); // in memory only: losing it on hibernation is harmless
+  private lastTaunt = new Map<string, number>();
+  private lastPing = new Map<string, number>(); // in memory only, like lastTaunt // in memory only: losing it on hibernation is harmless
   private botAt = 0; // when the current bot plays; in memory only: after hibernation it just plays at once
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -166,6 +168,21 @@ export class Room extends DurableObject<Env> {
       if (known !== this.lobby.host) return fail('Only the host can start a rematch.');
       if (!this.match || this.match.game.winner === null) return fail('The game is still going.');
       this.newMatch();
+    } else if (msg.t === 'ping') {
+      // A partner ping: a spot on the board, only for the pinger's team.
+      const seat = this.lobby.seats.findIndex((s) => s?.id === known);
+      const { x, z } = msg;
+      const now = Date.now();
+      const ok = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) < 1;
+      if (seat < 0 || !ok(x) || !ok(z) || now - (this.lastPing.get(known) ?? 0) < PING_GAP_MS) return;
+      this.lastPing.set(known, now);
+      const ping = JSON.stringify({ t: 'ping', seat, x, z });
+      for (const s of this.ctx.getWebSockets()) {
+        const them = (s.deserializeAttachment() as Attachment | null)?.id;
+        const theirSeat = this.lobby.seats.findIndex((p) => p !== null && p.id === them);
+        if (theirSeat >= 0 && theirSeat % 2 === seat % 2) s.send(ping);
+      }
+      return;
     } else if (msg.t === 'taunt') {
       const seat = this.lobby.seats.findIndex((s) => s?.id === known);
       const now = Date.now();

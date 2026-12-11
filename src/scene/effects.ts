@@ -492,6 +492,21 @@ export class Effects {
     );
   }
 
+  /** A partner ping: two rings pulse out from the spot in the pinger's colour. */
+  ping(at: THREE.Vector3, color: THREE.Color): void {
+    const ring = {
+      map: this.ring,
+      glow: true,
+      speed: 0,
+      up: 0,
+      size: [0.02, 0.12] as [number, number],
+      over: true,
+    };
+    this.emit(at, color, { ...ring, life: 700, opacity: 1 });
+    setTimeout(() => this.emit(at, color, { ...ring, life: 700, opacity: 0.8 }), 350);
+    this.emit(at, WHITE, { glow: true, speed: 0, up: 0, life: 500, size: [0.04, 0.01], opacity: 1 });
+  }
+
   /** Fireworks: two rockets go up and burst into glowing sparks in your colour and gold. */
   private fireworks(at: THREE.Vector3, color: THREE.Color): void {
     const tint = color.clone();

@@ -6,7 +6,7 @@ import { type Game, type Play, applyPlay, countBlocks, legalPlays, newGame, view
 import { type HomeLook, type KillLook, type Looks, type Pose, isTrail } from './domain/lobby';
 import { CARD_MS, COUNTDOWN_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
-import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
+import { BOARD_RADIUS, BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
 import { BOARD_STYLES } from './scene/boards';
 import { colorHex } from './domain/colors';
 import { Controls } from './scene/controls';
@@ -575,6 +575,19 @@ function showAuto(on: boolean) {
 }
 const autoNote = document.querySelector<HTMLElement>('#auto-note')!;
 autoButton.onclick = () => sendAuto(!autoOn);
+// Partner ping: Alt + click or middle-click on the board marks the spot for your team.
+const pingRay = new THREE.Raycaster();
+const tableTop = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BOARD_TOP);
+canvas.addEventListener('pointerdown', (e) => {
+  if (!inGame || watching || !(e.altKey || e.button === 1)) return;
+  e.preventDefault();
+  pingRay.setFromCamera(
+    new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2),
+    camera,
+  );
+  const hit = pingRay.ray.intersectPlane(tableTop, new THREE.Vector3());
+  if (hit && Math.hypot(hit.x, hit.z) < BOARD_RADIUS) ui.ping(hit.x, hit.z);
+});
 addEventListener('pointerdown', (e) => {
   const target = e.target as Element;
   if (autoOn && !watching && inGame && !target.closest('#auto, #lobby, #wheel')) sendAuto(false);
@@ -612,6 +625,10 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     if (kind === 'pose') preview.showPose(value as Pose);
   },
   onCountdown: startCountdown,
+  onPing: (s, x, z) => {
+    effects.ping(new THREE.Vector3(x, BOARD_TOP + 0.003, z), marbleColors[s]!);
+    sounds.ping();
+  },
   onBackToSetup: () => {
     clearInterval(offline);
     inGame = false;

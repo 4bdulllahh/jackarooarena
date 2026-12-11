@@ -271,6 +271,7 @@ export class Controls {
       else if (!this.hoverTarget && this.rings.children.length > 1) this.showPath(this.cycled());
     }, CYCLE_MS);
     canvas.addEventListener('click', (e) => {
+      if (e.altKey) return; // Alt + click is a partner ping (main.ts), never a play
       if (this.dragged)
         this.dragged = false; // the end of a drag is not a click
       else this.click(e);
@@ -279,6 +280,7 @@ export class Controls {
     // The open hand closes into a fist while you press on something you can pick up, and a card
     // you press on can be dragged: let go over the card well, or flick it there, to play it.
     canvas.addEventListener('pointerdown', (e) => {
+      if (e.altKey || e.button === 1) return; // a partner ping
       if (canvas.dataset.cursor === 'hand') canvas.dataset.cursor = 'fist';
       const card = this.playableUnder(e);
       if (card === undefined || this.picking) return;
