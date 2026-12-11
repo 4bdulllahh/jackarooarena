@@ -118,8 +118,13 @@ export function botPlay(
     const after = applyPlay(game, player, play, random)!;
     let value = score(after, player);
     if (play.kind === 'burnNext' || play.kind === 'pickNext') {
-      const victim = after.pending?.kind === 'pick' ? after.pending.victim : after.turn;
-      value += sameTeam(victim, player) ? -8 : 8;
+      const victim =
+        after.pending?.kind === 'pick'
+          ? after.pending.victim
+          : after.pending?.kind === 'mustBurn'
+            ? after.turn
+            : null;
+      if (victim !== null) value += sameTeam(victim, player) ? -8 : 8;
     }
     value -= 'card' in play ? keepValue(play.card) : 0;
     // Burning the whole hand gives up the round: only when every card is worth nothing anyway.

@@ -4,7 +4,7 @@ For the next Claude session. The user starts it with **"continue read the handov
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone (or ask what's next if no plan is open).
 
-**Feedback round 6 (F1-F21, plan below) is released as 0.8.0: pushed, tagged `v0.8.0`, deployed and published as a GitHub release (2026-12-09), CI green. The user is playing it and will come back with feedback.** Next: card designs (the user's separate prompt, held back from round 6), then feedback round 7 from playing 0.8.0; after that music, partner signals + replay last move, Chaos mode (`docs/roadmap.md`). Before: feedback round 5 (S1-S13) is 0.7.0 (2026-12-08).** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
+**Feedback round 7 (H1-H27, plan below) is in progress: H1 done, next H2.** Feedback round 6 (F1-F21) is released as 0.8.0: pushed, tagged `v0.8.0`, deployed and published as a GitHub release (2026-12-09), CI green. The user is playing it and will come back with feedback.** Next: card designs (the user's separate prompt, held back from round 6), then feedback round 7 from playing 0.8.0; after that music, partner signals + replay last move, Chaos mode (`docs/roadmap.md`). Before: feedback round 5 (S1-S13) is 0.7.0 (2026-12-08).** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
 next session, run `git log --oneline 603a396..HEAD` and `git diff --stat 603a396` (plus `git status` for uncommitted work), read what they changed,
 and update this file to match before building on it. Never undo their changes.
 
@@ -182,6 +182,7 @@ browser and take a screenshot.
 | Round 3 follow-ups: user's logo, sounds, highlights, Ace, 5 | 2 x M | 17% | ? |
 | Round 5 S1-S13, release 0.7.0, README screenshots | 6 x S + 7 x M | 20% | 35% (about 1.1% per milestone); README screenshots + CI fix after it: 35% to 39% |
 | Round 6 F1-F21, release 0.8.0, README screenshots | 21 milestones (S/M) | 3% | 41% before release; release, screenshots, deploy about 3% |
+| Round 7 H1 | S | 1% | ? |
 | Round 4 R1-R15, release 0.6.0 (new weekly usage) | 6 x S + 9 x M | 3% | 20% (about 1.1% per milestone; browser checks and screenshots cost the most) |
 
 ## Redesign 2026-12-03 (0.4.0): the plan, finished
@@ -240,6 +241,40 @@ User answers: throw sound = soft paper snap + wood tap; wheel = right-click open
 | S11 | `ChatWheel` (src/lobby/wheel.ts, SVG): right-click the table or T opens it in a match you play in; inner ring = groups, hover fills the outer ring, left-click a line sends it; left-click elsewhere, right-click or Esc closes. Taunt button, `#taunts` menu and `#tools` buttons gone; the turn pill is alone top right (`#game` top 1rem) | M | done |
 | S12 | `CHAT` in domain/taunts.ts (Taunts, Team, Messages, Compliments, Ragebait; `isChat`, `chatLabel`, `isTeamChat`, tested: no card talk in Team). Same `{t:'taunt', id}` message; the server's `tauntAll` sends team lines only to the speaker's team; team bubbles have a green edge and "Team:"; non-taunt lines play `sounds.chat()` | M | done |
 | S13 | Tested: team chat routing with 3 WebSocket clients on the dev server (partner yes, opponent no), checks green. Release 0.7.0: version, `docs/releases/v0.7.0.md`, README, roadmap. Hero screenshot not refreshed | S | done |
+
+## Feedback round 7 (2026-12-11, toward 0.9.0): approved plan
+
+User answers: red 10 gets the same fix as red Q; bots = B (self-play tuning) then C (Racer/Helper/Blocker/Hunter personalities, Adaptive counters your style) then A (look-ahead, measure DO CPU first); a "block" = your marble stopped an opponent's possible move (on your start, or in the way of big cards), a bit of everything; Customise extras = marble finish, home-run celebration, victory pose; 7 card designs (Minimal, Noir, Vintage, Majlis Gold, Big & Bold, Neon Night, Desert Sand), face only, client side (each player sees their own pick), made in code; home marker = arrow in each owner's colour above the home lane, yours bigger and pulsing; kill animation = each player's pick seen by all, random each kill until picked (names: Camel Stomp, Mortar & Pestle, The Slipper, Bakhoor Puff, Iftar Cannon, Quicksand, Sinkhole); Ready = every seated human incl. host, empty seats become bots and count ready; everything unlocked (unlocks later with accounts); stats per match only. Customise = one scrollable panel on the LEFT on Play online / Join / Play with bots / lobby (sketch is a reference), settings (bot level etc.) on the right, card design panel on the right too; board is the host's pick online (greyed in Customise there), yours offline; picking a board swaps the table behind the menu; each board name has a small preview circle; "Table style" removed.
+
+| # | What | Size | Status |
+| --- | --- | --- | --- |
+| H1 | Red Q and red 10 hit only the very next seat; no cards there = played for nothing (game.ts, bot.ts, taunts.ts, test) | S | done |
+| H2 | Menu camera recentres over the menu, Leave button in the room, empty rooms close after 30 s | S | |
+| H3 | Home markers: owner-colour arrow above each home lane, yours bigger and pulsing | S | |
+| H4 | 7 split: second marble shows the remaining steps at once, second click moves | S | |
+| H5 | Customise panel rework (left, scrollable, board design with swatches, locked online, marbles wait moved in, table style gone) | M | |
+| H6 | Big live marble preview, trails as buttons with a 3 s preview | M | |
+| H7 | Marble finishes | M | |
+| H8 | Card designs 1: panel + Minimal, Big & Bold | M | |
+| H9 | Card designs 2: Noir, Vintage | M | |
+| H10 | Card designs 3: Majlis Gold, Neon Night, Desert Sand | M | |
+| H11 | Kill animations 1: synced pick + Camel Stomp, The Slipper, Bakhoor Puff, Iftar Cannon | M | |
+| H12 | Kill animations 2: Mortar & Pestle, Quicksand, Sinkhole | M | |
+| H13 | Home-run celebrations | M | |
+| H14 | Lobby seats: click empty seat, "Switch seats?", click again; host drag and drop | M | |
+| H15 | Ready button, "2/4 ready", start gate, 3-2-1 countdown and sounds | M | |
+| H16 | Host kick and room lock | S | |
+| H17 | Stats: swaps, ragebaits, blocks | M | |
+| H18 | End screen: team win moment, game + personal stat boards, badges | M | |
+| H19 | Victory pose, Play again back to the lobby | M | |
+| H20 | Last-card warning on your pill | S | |
+| H21 | Partner signals | M | |
+| H22 | Replay last move | M | |
+| H23 | Watcher emote reactions | S | |
+| H24 | Bots B: self-play tuner + attack/defence/partner/block sense | M | |
+| H25 | Bots C: personalities, Adaptive counters | M | |
+| H26 | Bots A: look-ahead for Hard and Adaptive | M | |
+| H27 | Release 0.9.0 | S | |
 
 ## Feedback round 6 (2026-12-09, toward 0.8.0): approved plan
 

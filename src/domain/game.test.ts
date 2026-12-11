@@ -210,9 +210,20 @@ describe('burning', () => {
     expect(after.turn).toBe(2);
   });
 
-  test('red 10 and Q need someone else holding cards', () => {
-    const g = game([[TEN_RED, Q_RED], [], [], []]);
-    expect(kinds(legalPlays(g, 0))).toEqual(new Set(['burn']));
+  test('red 10 and Q hit only the next seat: with no cards there they are played for nothing', () => {
+    // Seat 1 burned their hand; seat 2 (the partner) must not be hit instead.
+    const g = game([[TEN_RED, Q_RED, TWO], [], [FOUR, NINE], [THREE]]);
+    expect(kinds(legalPlays(g, 0))).toEqual(new Set(['burnNext', 'pickNext']));
+    for (const p of [
+      { kind: 'pickNext', card: Q_RED },
+      { kind: 'burnNext', card: TEN_RED },
+    ] as const) {
+      const after = play(g, 0, p)!;
+      expect(after.pending).toBeNull();
+      expect(after.turn).toBe(2);
+      expect(after.hands[2]).toEqual([FOUR, NINE]);
+      expect(after.hands[0]).toHaveLength(2);
+    }
   });
 });
 

@@ -150,11 +150,9 @@ function optionsFor(game: Game, player: Player, card: Card): Option[] {
         [swapped[marble], swapped[target]] = [marbles[target]!, marbles[marble]!];
         add({ kind: 'swap', card, marble, target }, swapped);
       }
-  if ((rank === 10 || rank === 12) && isRed(card)) {
-    const victim = nextWithCards(game, player);
-    if (victim !== null && victim !== player)
-      add({ kind: rank === 10 ? 'burnNext' : 'pickNext', card }, [...marbles]);
-  }
+  // Red 10 / red Q hit only the very next seat; with no cards there the card is played for nothing.
+  if ((rank === 10 || rank === 12) && isRed(card))
+    add({ kind: rank === 10 ? 'burnNext' : 'pickNext', card }, [...marbles]);
   return out;
 }
 
@@ -219,14 +217,15 @@ export function applyPlay(game: Game, player: Player, play: Play, random: () => 
     if (isFinished(g.marbles, team) && isFinished(g.marbles, partnerOf(team))) g.winner = team;
   if (g.winner !== null) return g;
 
-  if (play.kind === 'pickNext') {
-    const victim = nextWithCards(g, player)!;
+  const hit = g.hands[next(player)]!.length > 0;
+  if (play.kind === 'pickNext' && hit) {
+    const victim = next(player);
     shuffle(g.hands[victim]!, random); // face down: the pick must be blind
     g.pending = { kind: 'pick', by: player, victim };
     return g;
   }
   endTurn(g, player, random);
-  if (play.kind === 'burnNext') g.pending = { kind: 'mustBurn', by: player };
+  if (play.kind === 'burnNext' && hit) g.pending = { kind: 'mustBurn', by: player };
   return g;
 }
 

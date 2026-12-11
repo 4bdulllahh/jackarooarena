@@ -177,7 +177,9 @@ Status: kickoff done, plan approved. Work continues from handover.md.
     enters home. A 5 sends your own or partner's marble into home and an opponent's past it,
     no choice. A 5's jump limits use the moved marble's colour.
 51. **Red 10 / red Q burns are the victim's whole turn:** they lose the card and play passes
-    to the player after them.
+    to the player after them. They only ever hit the very next seat: if that player has no
+    cards, the card can still be played but does nothing, and the turn passes on (user,
+    2026-12-11: it used to skip to the next player with cards, often your partner).
 52. **7 split:** if the first part brings your 4th marble home, the rest moves a partner marble.
 
 Logo references: `docs/reference/logo-meme-layout.png`, `docs/reference/logo-meme-expressions.png`.

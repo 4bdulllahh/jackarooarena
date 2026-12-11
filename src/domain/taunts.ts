@@ -136,8 +136,14 @@ export function botMoods(
   });
   // Lost a card to a red 10 or red Q.
   if (play.kind === 'burnNext' || play.kind === 'pickNext') {
-    const victim = after.pending?.kind === 'pick' ? after.pending.victim : after.turn;
-    if (!sameTeam(victim, by)) say(victim as Player, 0.5, ['mood-seriously', 'msg-please', 'mood-cry']);
+    const victim =
+      after.pending?.kind === 'pick'
+        ? after.pending.victim
+        : after.pending?.kind === 'mustBurn'
+          ? after.turn
+          : null;
+    if (victim !== null && !sameTeam(victim, by))
+      say(victim as Player, 0.5, ['mood-seriously', 'msg-please', 'mood-cry']);
   }
   // The player who moved: a bot killer gloats, a bot bringing a marble home cheers.
   if (bots[by]) {
