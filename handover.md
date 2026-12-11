@@ -185,7 +185,7 @@ browser and take a screenshot.
 | Round 7 H1 | S | 1% | 2% |
 | Round 7 H2-H10 | 4 x S + 5 x M | 2% | 14% (about 1.3% per milestone) |
 | Round 7 H11-H20 | 2 x S + 8 x M | 14% | 32% (about 1.8% per milestone) |
-| Round 7 H21-H27 and release | 2 x S + 5 x M | 32% | ? |
+| Round 7 H21-H27 and release | 2 x S + 5 x M | 32% | 44% (about 1.7% per milestone) |
 | Round 4 R1-R15, release 0.6.0 (new weekly usage) | 6 x S + 9 x M | 3% | 20% (about 1.1% per milestone; browser checks and screenshots cost the most) |
 
 ## Redesign 2026-12-03 (0.4.0): the plan, finished
