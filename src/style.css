@@ -574,38 +574,6 @@ button:disabled {
   white-space: nowrap;
 }
 
-#stats {
-  position: relative;
-  padding-top: 1.1rem;
-  border-top: 1px solid var(--edge);
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 0.55rem 1.4rem;
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-#stats::before {
-  content: '';
-  position: absolute;
-  top: -0.25rem;
-  left: 50%;
-  width: 0.5rem;
-  height: 0.5rem;
-  translate: -50% 0;
-  rotate: 45deg;
-  background: var(--brass);
-}
-#stats dt {
-  color: var(--muted);
-  white-space: nowrap;
-}
-#stats dd {
-  margin: 0;
-  white-space: nowrap;
-  color: var(--cream);
-  font-weight: 500;
-}
-
 /* A card's options, bottom centre: walnut pills with a brass edge whose ends taper into a thin
    brass line with a dot, like an Arabic ornament. */
 #choices {
@@ -1423,5 +1391,128 @@ button:disabled {
   to {
     scale: 0.9;
     opacity: 0;
+  }
+}
+
+/* The end screen: the winning team big in its colour, the match board and yours, badges, buttons. */
+#end {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: radial-gradient(ellipse at 50% 40%, rgb(20 12 6 / 0.55), rgb(10 6 3 / 0.85));
+  animation: rise 0.5s var(--ease);
+}
+#end[hidden] {
+  display: none;
+}
+#end-title {
+  margin: 0;
+  font-size: clamp(2.6rem, 6vw, 4.5rem);
+  font-weight: 800;
+  color: var(--team, var(--brass));
+  text-shadow:
+    0 0 40px color-mix(in srgb, var(--team, #e8be6e) 70%, transparent),
+    0 6px 20px rgb(0 0 0 / 0.8);
+  animation: win-pop 0.9s var(--ease) both;
+}
+#end-sub {
+  margin: 0;
+  color: var(--cream);
+  font-size: 1.15rem;
+}
+#end .boards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+}
+#end .board {
+  min-width: 17rem;
+  padding: 1.1rem 1.4rem;
+  background: rgb(40 24 13 / 0.85);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgb(232 190 110 / 0.55);
+  border-radius: 20px;
+  box-shadow:
+    var(--sheen),
+    0 30px 80px -20px rgb(0 0 0 / 0.75);
+}
+#end .board[hidden] {
+  display: none;
+}
+#end h3 {
+  margin: 0 0 0.7rem;
+  color: var(--brass);
+  font-size: 1.1rem;
+}
+#end dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.5rem 1.4rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+#end dt {
+  color: var(--muted);
+  white-space: nowrap;
+}
+#end dd {
+  margin: 0;
+  color: var(--cream);
+  font-weight: 500;
+  white-space: nowrap;
+}
+#end dd em,
+#end-badges .badge {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(#ebbd62, #c8922f);
+  color: var(--ink);
+  font-style: normal;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+#end-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.9rem;
+}
+#end-badges .badge {
+  margin: 0;
+  animation: win-pop 0.6s var(--ease) both;
+}
+#end-badges .none {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+#end .end-buttons {
+  display: flex;
+  gap: 0.8rem;
+}
+#end .end-buttons button {
+  min-width: 12rem;
+}
+#end-again:not(:disabled) {
+  background: linear-gradient(#ebbd62, #c8922f);
+  color: var(--ink);
+}
+@keyframes win-pop {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+  60% {
+    scale: 1.08;
+    opacity: 1;
+  }
+  to {
+    scale: 1;
   }
 }

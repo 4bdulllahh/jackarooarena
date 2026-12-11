@@ -161,6 +161,8 @@ export function startLobbyUi(
   render(view: GameView): void;
   autoplay(on: boolean): void;
   peek(index: number): void;
+  /** The match is over: the end screen. */
+  showEnd(): void;
 } {
   const codeFromUrl = location.pathname.slice(1).toUpperCase();
   root.innerHTML = `
@@ -664,42 +666,109 @@ export function startLobbyUi(
     $('leave').hidden = false;
     if ($('leave').dataset.sure === undefined)
       $('leave').textContent = over ? 'Back to start menu' : 'Quit game';
-    $('stats').hidden = !over;
-    if (over) renderStats(view.stats, view.winner, view.matchMs);
+    if (!over) end.hidden = true;
     renderTurn();
   }
 
-  /** The end screen's lines: who did best at what, and how long it took. */
-  function renderStats(stats: Stats, winner: 0 | 1 | null, ms: number | null) {
-    const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-    const mvp = [0, 1, 2, 3].map((p) => mvpScore(stats, p));
-    const lines: [string, number[], (n: number) => string][] = [
-      ['MVP', mvp, (n) => count(n, 'point', 'points')],
-      ['Most kills', stats.kills, (n) => count(n, 'kill', 'kills')],
-      ['Most burned', stats.burned, (n) => count(n, 'card', 'cards')],
-      ['Longest move', stats.longest, (n) => count(n, 'hole', 'holes')],
-      ['Most blocks', stats.blocks ?? [], (n) => count(n, 'block', 'blocks')],
-      ['Most swaps', stats.swaps ?? [], (n) => count(n, 'swap', 'swaps')],
-      ['Most ragebaits', stats.ragebaits ?? [], (n) => count(n, 'ragebait', 'ragebaits')],
-    ];
-    const rows = lines.map(([label, values, text]) => {
-      const p = leader(values, winner);
-      return [label, p === null ? 'Nobody' : `${nameOf(p)} · ${text(values[p]!)}`];
+  // The end screen: who won, big; the match board (who did best at what, with badges) in the middle
+  // and your own numbers beside it; then Play again or back to the start.
+  const end = document.createElement('section');
+  end.id = 'end';
+  end.hidden = true;
+  end.innerHTML = `
+    <h2 id="end-title"></h2>
+    <p id="end-sub"></p>
+    <div class="boards">
+      <div class="board"><h3>Match</h3><dl id="end-game"></dl></div>
+      <div class="board" id="end-you-board"><h3>You</h3><dl id="end-you"></dl><div id="end-badges"></div></div>
+    </div>
+    <div class="end-buttons">
+      <button type="button" id="end-again">Play again</button>
+      <button type="button" id="end-leave">Back to start menu</button>
+    </div>`;
+  document.body.append(end);
+  const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  /** Each badge goes to whoever did most of one thing (the winning team first on a tie). */
+  const BADGES: [badge: string, line: string, pick: (s: Stats) => number[], unit: [string, string]][] = [
+    ['MVP', 'MVP', (s) => [0, 1, 2, 3].map((p) => mvpScore(s, p)), ['point', 'points']],
+    ['Butcher', 'Most kills', (s) => s.kills, ['kill', 'kills']],
+    ['The Wall', 'Most blocks', (s) => s.blocks ?? [], ['block', 'blocks']],
+    ['Menace', 'Most ragebaits', (s) => s.ragebaits ?? [], ['ragebait', 'ragebaits']],
+    ['Trickster', 'Most swaps', (s) => s.swaps ?? [], ['swap', 'swaps']],
+    ['Arsonist', 'Most burned', (s) => s.burned, ['card', 'cards']],
+    ['Marathon', 'Longest move', (s) => s.longest, ['hole', 'holes']],
+  ];
+  const pairs = (rows: [string, string, string?][]) =>
+    rows.flatMap(([label, value, badge]) => {
+      const dt = document.createElement('dt');
+      const dd = document.createElement('dd');
+      dt.textContent = label;
+      dd.textContent = value;
+      if (badge) dd.append(Object.assign(document.createElement('em'), { textContent: badge }));
+      return [dt, dd];
     });
-    if (ms !== null) {
-      const s = Math.round(ms / 1000);
+  function showEnd(view: GameView) {
+    if (view.winner === null) return;
+    const you = lobby?.you ?? 0;
+    const stats = view.stats;
+    const winners = [view.winner, view.winner + 2];
+    $('end-title').textContent = `Team ${TEAM[view.winner]} wins!`;
+    end.style.setProperty('--team', colorHex(colorsNow()[view.winner]!));
+    end.dataset.won = String(you >= 0 && view.winner === you % 2);
+    $('end-sub').textContent =
+      you < 0
+        ? `${winners.map(nameOf).join(' and ')} take it.`
+        : view.winner === you % 2
+          ? `You and ${nameOf((you + 2) % 4)} take it. Well played!`
+          : `${winners.map(nameOf).join(' and ')} take it. Next time.`;
+    const rows: [string, string, string?][] = BADGES.map(([badge, line, pick, [one, many]]) => {
+      const values = pick(stats);
+      const p = leader(values, view.winner);
+      return [
+        line,
+        p === null ? 'Nobody' : `${nameOf(p)} · ${count(values[p]!, one, many)}`,
+        p === null ? undefined : badge,
+      ];
+    });
+    if (view.matchMs !== null) {
+      const s = Math.round(view.matchMs / 1000);
       rows.push(['Match time', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`]);
     }
-    $('stats').replaceChildren(
-      ...rows.flatMap(([label, value]) => {
-        const dt = document.createElement('dt');
-        const dd = document.createElement('dd');
-        dt.textContent = label!;
-        dd.textContent = value!;
-        return [dt, dd];
-      }),
-    );
+    $('end-game').replaceChildren(...pairs(rows));
+    $('end-you-board').hidden = you < 0;
+    if (you >= 0) {
+      const mine = (values: number[] | undefined) => values?.[you] ?? 0;
+      $('end-you').replaceChildren(
+        ...pairs([
+          ['Kills', String(mine(stats.kills))],
+          ['Marbles home', String(mine(stats.home))],
+          ['Blocks', String(mine(stats.blocks))],
+          ['Swaps', String(mine(stats.swaps))],
+          ['Ragebaits', String(mine(stats.ragebaits))],
+          ['Cards burned', String(mine(stats.burned))],
+          ['Longest move', count(mine(stats.longest), 'hole', 'holes')],
+        ]),
+      );
+      const earned = BADGES.filter(([, , pick]) => leader(pick(stats), view.winner) === you).map(([b]) => b);
+      $('end-badges').replaceChildren(
+        ...(earned.length ? earned : ['No badge this time']).map((b) =>
+          Object.assign(document.createElement('span'), {
+            textContent: b,
+            className: earned.length ? 'badge' : 'none',
+          }),
+        ),
+      );
+    }
+    const host = !socket || lobby?.isHost;
+    $<HTMLButtonElement>('end-again').disabled = !host;
+    $('end-again').textContent = host ? 'Play again' : 'Waiting for the host';
+    end.hidden = false;
   }
+  $('end-again').onclick = () => {
+    end.hidden = true;
+    $('rematch').click();
+  };
+  $('end-leave').onclick = () => location.assign('/');
 
   let shown: GameView | null = null; // what the table shows now (behind `game` while it plays out)
   let logged = -1;
@@ -857,6 +926,7 @@ export function startLobbyUi(
     taunt: (id) => send({ t: 'taunt', id }),
     autoplay: (on) => send({ t: 'auto', on }),
     peek: (index) => send({ t: 'peek', index }),
+    showEnd: () => shown && showEnd(shown),
     menu: () => {
       delete $('leave').dataset.sure;
       if (game) renderGame(game);

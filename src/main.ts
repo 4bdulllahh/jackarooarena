@@ -183,10 +183,15 @@ function showTurn(view: GameView) {
   if (view.winner !== null && wonBefore === null) {
     setTimeout(() => {
       if (wonBefore === null) return; // a rematch already started
-      setMenu(true); // Rematch and Back to start menu
-      ui.menu();
+      ui.showEnd(); // who won, the stats boards, Play again
     }, 2500);
     (view.winner === seat % 2 ? sounds.win : sounds.lose)();
+    // Fireworks over the board in the winners' colours.
+    for (let i = 0; i < 6; i++)
+      setTimeout(() => {
+        const at = new THREE.Vector3((Math.random() - 0.5) * 0.5, BOARD_TOP, (Math.random() - 0.5) * 0.5);
+        effects.home(at, marbleColors[view.winner! + (i % 2) * 2]!, 'fireworks');
+      }, i * 350);
   }
   wonBefore = view.winner;
 }
