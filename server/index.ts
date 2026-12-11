@@ -29,7 +29,7 @@ import {
   start,
 } from '../src/domain/lobby';
 import { isRoomCode, newRoomCode } from '../src/domain/roomCode';
-import { type ChatId, botMoods, isChat, isTeamChat } from '../src/domain/taunts';
+import { type ChatId, botMoods, isChat, isTeamChat, reactionLabel } from '../src/domain/taunts';
 
 interface Env {
   ROOMS: DurableObjectNamespace<Room>;
@@ -168,6 +168,15 @@ export class Room extends DurableObject<Env> {
       if (known !== this.lobby.host) return fail('Only the host can start a rematch.');
       if (!this.match || this.match.game.winner === null) return fail('The game is still going.');
       this.newMatch();
+    } else if (msg.t === 'react') {
+      // A watcher's reaction: everyone in the room sees it, with their name.
+      const watcher = (this.lobby.spectators ?? []).find((s) => s.id === known);
+      const now = Date.now();
+      if (!watcher || !reactionLabel(msg.id) || now - (this.lastTaunt.get(known) ?? 0) < TAUNT_GAP_MS) return;
+      this.lastTaunt.set(known, now);
+      const react = JSON.stringify({ t: 'react', name: watcher.name, id: msg.id });
+      for (const s of this.ctx.getWebSockets()) s.send(react);
+      return;
     } else if (msg.t === 'ping') {
       // A partner ping: a spot on the board, only for the pinger's team.
       const seat = this.lobby.seats.findIndex((s) => s?.id === known);

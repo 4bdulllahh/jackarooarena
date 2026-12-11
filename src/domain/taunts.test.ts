@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { cardOf } from './cards';
 import { type Game, type Play, applyPlay } from './game';
 import { newMarbles } from './move';
-import { CHAT, botMoods, chatLabel, isChat, isTaunt, isTeamChat, killed } from './taunts';
+import { CHAT, botMoods, chatLabel, isChat, isTaunt, isTeamChat, killed, reactionLabel } from './taunts';
 
 test('only preset taunts are accepted', () => {
   expect(isTaunt('yalla')).toBe(true);
@@ -78,4 +78,9 @@ describe('bot moods', () => {
     const play: Play = { kind: 'move', card: cardOf(5, 'clubs'), marble: 4, steps: 5 };
     expect(botMoods(before, applyPlay(before, 0, play, always)!, 0, play, bots, () => 0.99)).toEqual([]);
   });
+});
+
+test('watcher reactions: known ids have labels, anything else is refused', () => {
+  expect(reactionLabel('react-gg')).toBe('GG');
+  expect(reactionLabel('rage-easy')).toBeNull();
 });

@@ -30,7 +30,7 @@ import {
 import { type Stats, leader, mvpScore } from '../domain/stats';
 import { RULES, logLine } from './rules';
 import { isRoomCode } from '../domain/roomCode';
-import { type ChatId, isChat } from '../domain/taunts';
+import { type ChatId, type ReactionId, isChat, reactionLabel } from '../domain/taunts';
 
 interface LobbyView {
   seats: ({ name: string; you: boolean; trail?: string | null; looks?: Looks; ready?: boolean } | null)[];
@@ -75,6 +75,8 @@ export interface TableHooks {
   onNames(names: string[]): void;
   /** The trail look each seat picked in Settings (null: a surprise mix every move). */
   onTrails(trails: (string | null)[]): void;
+  /** Someone watching reacted (their name and the reaction's words). */
+  onReact(name: string, label: string): void;
   /** Your partner (or you) pinged a spot on the board. */
   onPing(seat: number, x: number, z: number): void;
   /** Play again: the table goes back behind the menu for the next match's setup. */
@@ -160,6 +162,8 @@ export function startLobbyUi(
 ): {
   play(play: Play): void;
   taunt(id: ChatId): void;
+  /** A watcher's reaction, seen by everyone. */
+  react(id: ReactionId): void;
   /** Ping a spot on the board for your partner (offline: just for you). */
   ping(x: number, z: number): void;
   menu(): void;
@@ -486,6 +490,10 @@ export function startLobbyUi(
         hooks.onTrails(msg.seats.map((s) => s?.trail ?? null));
         hooks.onLooks(msg.seats.map((s) => s?.looks ?? {}));
         hooks.onSeat(msg.you);
+      } else if (msg.t === 'react') {
+        const r = msg as unknown as { name: string; id: unknown };
+        const label = reactionLabel(r.id);
+        if (label) hooks.onReact(r.name, label);
       } else if (msg.t === 'ping') {
         const p = msg as unknown as { seat: number; x: number; z: number };
         hooks.onPing(p.seat, p.x, p.z);
@@ -941,6 +949,7 @@ export function startLobbyUi(
   return {
     play: (play) => send({ t: 'play', play }),
     taunt: (id) => send({ t: 'taunt', id }),
+    react: (id) => send({ t: 'react', id }),
     ping: (x, z) => (socket ? send({ t: 'ping', x, z }) : hooks.onPing(0, x, z)),
     autoplay: (on) => send({ t: 'auto', on }),
     peek: (index) => send({ t: 'peek', index }),

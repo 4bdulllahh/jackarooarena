@@ -154,3 +154,16 @@ export function botMoods(
   }
   return [...out].map(([seat, id]) => ({ seat, id }));
 }
+
+/** Reactions for people watching a match: everyone at the table sees them float up. */
+export const REACTIONS = [
+  { id: 'react-wow', label: 'Wow!' },
+  { id: 'react-ouch', label: 'Ouch' },
+  { id: 'react-haha', label: 'Haha' },
+  { id: 'react-clap', label: 'Clap clap' },
+  { id: 'react-gg', label: 'GG' },
+  { id: 'react-fire', label: 'On fire' },
+] as const;
+export type ReactionId = (typeof REACTIONS)[number]['id'];
+export const reactionLabel = (id: unknown): string | null =>
+  REACTIONS.find((r) => r.id === id)?.label ?? null;

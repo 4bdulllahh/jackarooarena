@@ -21,7 +21,7 @@ import { PRESETS, QUALITIES, getQuality, setQuality } from './scene/quality';
 import { Retro } from './scene/retro';
 import { Pile } from './scene/pile';
 import { type Channel, getVolume, isMuted, setMuted, setVolume, sounds } from './scene/sound';
-import { type ChatId, botMoods, chatLabel, isTaunt, isTeamChat } from './domain/taunts';
+import { type ChatId, botMoods, chatLabel, isTaunt, isTeamChat, REACTIONS } from './domain/taunts';
 import { ChatWheel } from './lobby/wheel';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
@@ -191,9 +191,22 @@ function showViews(now: number) {
   }
 }
 
+// Watchers get a row of reactions at the bottom of the screen.
+const reactions = Object.assign(document.createElement('div'), { id: 'reactions', hidden: true });
+reactions.setAttribute('aria-label', 'React');
+reactions.append(
+  ...REACTIONS.map(({ id, label }) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+    b.onclick = () => ui.react(id);
+    return b;
+  }),
+);
+document.body.append(reactions);
+
 /** The table has settled: whoever is up now gets the turn. */
 function showTurn(view: GameView) {
   ui.render(view);
+  reactions.hidden = !watching || view.winner !== null;
   const actor = view.winner !== null ? null : view.pending?.kind === 'pick' ? view.pending.by! : view.turn;
   pills.forEach((el, s) => el.toggleAttribute('data-turn', actor === s));
   // One card left: that player's pill pulses red (a red 10 or Q on them now really hurts).
@@ -649,6 +662,17 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     if (kind === 'pose') preview.showPose(value as Pose);
   },
   onCountdown: startCountdown,
+  onReact: (name, label) => {
+    // Floats up from the bottom at a random spot, then fades.
+    const bubble = Object.assign(document.createElement('p'), {
+      className: 'reaction',
+      textContent: `${name}: ${label}`,
+    });
+    bubble.style.left = `${20 + Math.random() * 60}%`;
+    document.body.append(bubble);
+    setTimeout(() => bubble.remove(), 2600);
+    sounds.chat();
+  },
   onPing: (s, x, z) => {
     effects.ping(new THREE.Vector3(x, BOARD_TOP + 0.003, z), marbleColors[s]!);
     sounds.ping();
