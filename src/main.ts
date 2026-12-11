@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HOME, type Player, ownerOf } from './domain/board';
 import { freshReads, observe } from './domain/adaptive';
 import { type Level, botPlay } from './domain/bot';
-import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
+import { type Game, type Play, applyPlay, countBlocks, legalPlays, newGame, viewFor } from './domain/game';
 import { type HomeLook, type KillLook, type Looks, isTrail } from './domain/lobby';
 import { CARD_MS, COUNTDOWN_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
@@ -723,7 +723,9 @@ function startOffline(level: Level, auto = false) {
   sendPlay = (play) => {
     reads[0] = observe(reads[0]!, game, 0, play); // the adaptive bots watch how you play
     const before = game;
-    game = applyPlay(game, 0, play, Math.random) ?? game;
+    const next = applyPlay(game, 0, play, Math.random);
+    if (next) countBlocks(game, 0, next);
+    game = next ?? game;
     if (game !== before) moods(before, 0, play);
     [deadline, missed] = [null, 0];
     show();
@@ -762,7 +764,9 @@ function startOffline(level: Level, auto = false) {
     deadline = null;
     const before = game;
     const play = botPlay(game, actor, Math.random, level, reads);
-    game = applyPlay(game, actor, play, Math.random)!;
+    const next = applyPlay(game, actor, play, Math.random)!;
+    countBlocks(game, actor, next);
+    game = next;
     show();
     moods(before, actor, play);
   }, 100);

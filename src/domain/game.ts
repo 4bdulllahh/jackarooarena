@@ -191,7 +191,8 @@ export function applyPlay(game: Game, player: Player, play: Play, random: () => 
   const { log = [], ...rest } = game; // the log only grows: copy the list, not every entry in it
   const g: Game = structuredClone(rest);
   g.marbles = [...chosen.marbles];
-  recordPlay((g.stats ??= emptyStats()), game, player, play, g.marbles);
+  // Games saved before newer stats existed get the missing counts at 0.
+  recordPlay((g.stats = { ...emptyStats(), ...g.stats }), game, player, play, g.marbles);
   const killed = game.marbles.flatMap((pos, m) => (pos !== BASE && g.marbles[m] === BASE ? [m] : []));
   g.log = [...log, { by: player, play, killed }];
 
@@ -227,6 +228,24 @@ export function applyPlay(game: Game, player: Player, play: Play, random: () => 
   endTurn(g, player, random);
   if (play.kind === 'burnNext' && hit) g.pending = { kind: 'mustBurn', by: player };
   return g;
+}
+
+/**
+ * Blocks: each opponent marble on the track that stopped a move `player` could otherwise have made
+ * with their hand (on its own start, or in the way) counts one for its owner, into `after.stats`.
+ * Called for real plays only (server, offline game), not inside applyPlay: bots try every play.
+ */
+export function countBlocks(before: Game, player: Player, after: Game): void {
+  if (before.pending || before.turn !== player || before.winner !== null) return;
+  const real = (p: Play) => p.kind !== 'burn' && p.kind !== 'burnAll';
+  const can = new Set(legalPlays(before, player).filter(real).map(playKey));
+  const stats = (after.stats = { ...emptyStats(), ...after.stats });
+  before.marbles.forEach((pos, m) => {
+    if (!isTrack(pos) || ownerOf(m) % 2 === player % 2) return;
+    const freed = { ...before, marbles: before.marbles.map((p, i) => (i === m ? BASE : p)) };
+    if (legalPlays(freed, player).some((p) => real(p) && !can.has(playKey(p))))
+      stats.blocks[ownerOf(m)]! += 1;
+  });
 }
 
 /** Pass the turn to the next player with cards, dealing (and reshuffling) when everyone is out. */

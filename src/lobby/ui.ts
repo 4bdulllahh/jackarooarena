@@ -678,6 +678,9 @@ export function startLobbyUi(
       ['Most kills', stats.kills, (n) => count(n, 'kill', 'kills')],
       ['Most burned', stats.burned, (n) => count(n, 'card', 'cards')],
       ['Longest move', stats.longest, (n) => count(n, 'hole', 'holes')],
+      ['Most blocks', stats.blocks ?? [], (n) => count(n, 'block', 'blocks')],
+      ['Most swaps', stats.swaps ?? [], (n) => count(n, 'swap', 'swaps')],
+      ['Most ragebaits', stats.ragebaits ?? [], (n) => count(n, 'ragebait', 'ragebaits')],
     ];
     const rows = lines.map(([label, values, text]) => {
       const p = leader(values, winner);

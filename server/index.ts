@@ -3,7 +3,16 @@ import type { Player } from '../src/domain/board';
 import { type Read, freshReads, observe } from '../src/domain/adaptive';
 import { botPlay } from '../src/domain/bot';
 import { COUNTDOWN_MS, TURN_MS, missTurn, tableMs, thinkMs } from '../src/domain/timing';
-import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from '../src/domain/game';
+import {
+  type Game,
+  type Play,
+  applyPlay,
+  countBlocks,
+  legalPlays,
+  newGame,
+  viewFor,
+} from '../src/domain/game';
+import { emptyStats } from '../src/domain/stats';
 import {
   type Lobby,
   join,
@@ -158,6 +167,12 @@ export class Room extends DurableObject<Env> {
       if (seat < 0 || !isChat(msg.id) || now - (this.lastTaunt.get(known) ?? 0) < TAUNT_GAP_MS) return;
       this.lastTaunt.set(known, now);
       this.tauntAll(seat, msg.id);
+      // Ragebait lines count for the end screen (only during a match).
+      if (String(msg.id).startsWith('rage-') && this.match && this.match.game.winner === null) {
+        const game = this.match.game;
+        (game.stats = { ...emptyStats(), ...game.stats }).ragebaits[seat]! += 1;
+        await this.save();
+      }
       return;
     } else if (msg.t === 'peek') {
       // A red Q attacker's hover, shown live to the victim only. It says which of the victim's own
@@ -198,6 +213,7 @@ export class Room extends DurableObject<Env> {
       if (typeof msg.play !== 'object' || msg.play === null) return fail('That move is not allowed.');
       // applyPlay only accepts plays that match a legal play exactly, so the shape is checked there.
       const next = applyPlay(this.match.game, seat as Player, msg.play as Play, random);
+      if (next) countBlocks(this.match.game, seat as Player, next);
       if (!next) return fail('That move is not allowed.');
       (this.match.missed ??= [0, 0, 0, 0])[seat] = 0;
       const reads = (this.match.reads ??= freshReads());
@@ -247,7 +263,9 @@ export class Room extends DurableObject<Env> {
       }
       const before = match.game;
       const play = botPlay(match.game, actor, random, settingsOf(this.lobby!).bots, match.reads);
-      this.advance(applyPlay(match.game, actor, play, random)!);
+      const next = applyPlay(match.game, actor, play, random)!;
+      countBlocks(match.game, actor, next);
+      this.advance(next);
       this.moods = botMoods(before, match.game, actor, play, match.bots, random);
       await this.save();
       this.broadcast();

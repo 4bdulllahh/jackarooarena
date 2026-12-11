@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { BASE, HOME, TRACK, type Player } from './board';
 import { type Card, cardOf } from './cards';
-import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './game';
+import { type Game, type Play, applyPlay, countBlocks, legalPlays, newGame, viewFor } from './game';
 import { newMarbles } from './move';
 
 // Small seeded random so games are repeatable.
@@ -289,5 +289,21 @@ describe('random full games keep every invariant', () => {
         expect(view.logged).toBe((g.log ?? []).length);
       }
     }
+  });
+});
+
+describe('stats', () => {
+  test("a marble on its owner's start that stops your move counts as a block for its owner", () => {
+    // Seat 1's start is hole 57; seat 0's marble at 55 can't pass it with a 3.
+    const g = game([[THREE, TWO], [NINE], [FOUR], [A]], { 0: 55, 1: 10, 4: 57 });
+    const after = play(g, 0, { kind: 'move', card: TWO, marble: 1, steps: 2 })!;
+    countBlocks(g, 0, after);
+    expect(after.stats!.blocks).toEqual([0, 1, 0, 0]);
+  });
+
+  test('a red J swap counts as a swap', () => {
+    const g = game([[J_RED], [], [], []], { 0: 10, 4: 30 });
+    const after = play(g, 0, { kind: 'swap', card: J_RED, marble: 0, target: 4 })!;
+    expect(after.stats!.swaps).toEqual([1, 0, 0, 0]);
   });
 });
