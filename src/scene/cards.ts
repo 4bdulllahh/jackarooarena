@@ -371,12 +371,14 @@ function courtHalf(
 }
 
 /** Card face designs (the back never changes). Each player picks one on their own device. */
-export const CARD_STYLES = ['classic', 'minimal', 'bold'] as const;
+export const CARD_STYLES = ['classic', 'minimal', 'bold', 'noir', 'vintage'] as const;
 export type CardStyle = (typeof CARD_STYLES)[number];
 export const CARD_STYLE_NAMES: Record<CardStyle, string> = {
   classic: 'Classic',
   minimal: 'Minimal',
   bold: 'Big & Bold',
+  noir: 'Noir',
+  vintage: 'Vintage',
 };
 export const isCardStyle = (v: unknown): v is CardStyle => CARD_STYLES.includes(v as CardStyle);
 let faceStyle: CardStyle = 'classic';
@@ -416,7 +418,7 @@ function blank(g: CanvasRenderingContext2D, paper: string): void {
 
 function paintFace(g: CanvasRenderingContext2D, card: Card, style: CardStyle): void {
   g.save();
-  ({ classic, minimal, bold })[style](g, card);
+  ({ classic, minimal, bold, noir, vintage })[style](g, card);
   g.restore();
 }
 
@@ -450,20 +452,166 @@ function classic(g: CanvasRenderingContext2D, card: Card): void {
   g.fillStyle = ink;
   if (rank === 'A') suit(g, mark, bx + bw / 2, by + bh / 2, 7);
   else if ('JQK'.includes(rank)) {
-    for (const flip of [false, true]) {
-      g.save();
-      g.beginPath();
-      g.rect(bx, by + (flip ? bh / 2 : 0), bw, bh / 2);
-      g.clip();
-      g.translate(flip ? bx + bw : bx, flip ? by + bh : by);
-      if (flip) g.rotate(Math.PI);
-      courtHalf(g, rank, mark, isRed(card) ? ink : '#2f4f86', bw, bh / 2, ink); // black courts wear blue
-      g.restore();
-    }
+    court(g, card, [bx, by, bw, bh], isRed(card) ? ink : '#2f4f86', ink); // black courts wear blue
     g.lineWidth = 0.55;
     g.strokeRect(bx, by, bw, bh);
   } else
     for (const [px, py] of PIPS[Number(rank)] ?? []) suit(g, mark, bx + px * bw, by + py * bh, 8.5, py > 0.5);
+}
+
+/** A king, queen or jack filling the box: the top half drawn, the bottom the same turned round. */
+function court(
+  g: CanvasRenderingContext2D,
+  card: Card,
+  [bx, by, bw, bh]: number[],
+  robe: string,
+  ink: string,
+): void {
+  const name = cardName(card);
+  for (const flip of [false, true]) {
+    g.save();
+    g.beginPath();
+    g.rect(bx!, by! + (flip ? bh! / 2 : 0), bw!, bh! / 2);
+    g.clip();
+    g.translate(flip ? bx! + bw! : bx!, flip ? by! + bh! : by!);
+    if (flip) g.rotate(Math.PI);
+    courtHalf(g, name.slice(0, -1), name.slice(-1), robe, bw!, bh! / 2, ink);
+    g.restore();
+  }
+}
+
+/**
+ * A court drawn in one ink only, like a print: the colour court turned grey, then tinted (multiply)
+ * so white stays paper-light and dark stays dark. Browsers without canvas filters keep the colours.
+ */
+function monoCourt(g: CanvasRenderingContext2D, card: Card, box: number[], tint: string): void {
+  const [, , bw, bh] = box;
+  const k = g.getTransform().a; // canvas pixels per card unit
+  const make = () => {
+    const c = document.createElement('canvas');
+    c.width = Math.ceil(bw! * k);
+    c.height = Math.ceil(bh! * k);
+    return [c, c.getContext('2d')!] as const;
+  };
+  const [art, a] = make();
+  a.scale(k, k);
+  court(a, card, [0, 0, bw!, bh!], '#555555', '#222222');
+  const [mono, m] = make();
+  m.filter = 'grayscale(1) brightness(1.3) contrast(1.25)';
+  m.drawImage(art, 0, 0);
+  m.filter = 'none';
+  m.globalCompositeOperation = 'multiply';
+  m.fillStyle = tint;
+  m.fillRect(0, 0, mono.width, mono.height);
+  m.globalCompositeOperation = 'destination-in'; // keep only where the court was drawn
+  m.drawImage(art, 0, 0);
+  g.drawImage(mono, box[0]!, box[1]!, bw!, bh!);
+}
+
+/** A repeatable random series for one card (the same specks every time it is drawn). */
+const seeded = (seed: number) => () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
+
+/** Noir: a light card in a dark frame, deep crimson and black, courts printed in one ink. */
+function noir(g: CanvasRenderingContext2D, card: Card): void {
+  blank(g, '#1c1a1a');
+  g.beginPath();
+  g.roundRect(2.2, 2.2, W - 4.4, H - 4.4, 2);
+  g.fillStyle = '#ecebe7';
+  g.fill();
+  const name = cardName(card);
+  const [rank, mark] = [name.slice(0, -1), name.slice(-1)];
+  const ink = isRed(card) ? '#a3192b' : '#151515';
+  corners(g, card, ink, '600 12px Bahnschrift, "Arial Narrow", sans-serif', [8, 14, 20.5, 6.5]);
+  g.fillStyle = ink;
+  if (rank === 'A') {
+    suit(g, mark, W / 2, H / 2, 24);
+    g.strokeStyle = ink;
+    for (const [r, w] of [
+      [19, 0.5],
+      [21, 0.25],
+    ]) {
+      g.lineWidth = w!;
+      g.beginPath();
+      g.arc(W / 2, H / 2, r!, 0, Math.PI * 2);
+      g.stroke();
+    }
+    return;
+  }
+  if ('JQK'.includes(rank))
+    return monoCourt(g, card, [13, 12, W - 26, H - 24], isRed(card) ? '#c42a3c' : '#6b6b6b');
+  const [bx, by, bw, bh] = [16, 15, W - 32, H - 30];
+  for (const [px, py] of PIPS[Number(rank)] ?? []) suit(g, mark, bx + px * bw, by + py * bh, 8, py > 0.5);
+}
+
+/** Vintage: aged cream paper with specks, a brown double border, serif index, bright old courts. */
+function vintage(g: CanvasRenderingContext2D, card: Card): void {
+  blank(g, '#ecdfbd');
+  const age = g.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, H * 0.62);
+  age.addColorStop(0, 'rgba(255,248,225,0.5)');
+  age.addColorStop(1, 'rgba(150,110,50,0.35)');
+  g.fillStyle = age;
+  g.fillRect(0, 0, W, H);
+  const random = seeded(card * 97 + 13);
+  for (let i = 0; i < 40; i++) {
+    g.fillStyle = `rgba(110,80,40,${0.08 + random() * 0.15})`;
+    g.beginPath();
+    g.arc(random() * W, random() * H, 0.15 + random() * 0.4, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.strokeStyle = 'rgba(90,60,30,0.7)';
+  for (const [inset, w] of [
+    [2.4, 0.5],
+    [3.4, 0.25],
+  ]) {
+    g.lineWidth = w!;
+    g.beginPath();
+    g.roundRect(inset!, inset!, W - inset! * 2, H - inset! * 2, 2.5);
+    g.stroke();
+  }
+  const name = cardName(card);
+  const [rank, mark] = [name.slice(0, -1), name.slice(-1)];
+  const ink = isRed(card) ? '#b0281f' : '#231d18';
+  corners(
+    g,
+    card,
+    ink,
+    `700 ${rank.length > 1 ? 12 : 14}px Georgia, "Times New Roman", serif`,
+    [8.5, 16, 23, 7.5],
+  );
+  g.fillStyle = ink;
+  if (rank === 'A') {
+    suit(g, mark, W / 2, H / 2, 28);
+    g.strokeStyle = ink;
+    g.lineWidth = 0.4;
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(W / 2 + side * 6, H / 2 + 17);
+      g.bezierCurveTo(
+        W / 2 + side * 20,
+        H / 2 + 16,
+        W / 2 + side * 20,
+        H / 2 - 16,
+        W / 2 + side * 6,
+        H / 2 - 19,
+      );
+      g.stroke();
+    }
+    return;
+  }
+  const box = [15, 13, W - 30, H - 26];
+  if ('JQK'.includes(rank)) {
+    g.fillStyle = 'rgba(232,186,72,0.45)';
+    g.fillRect(box[0]!, box[1]!, box[2]!, box[3]!);
+    court(g, card, box, isRed(card) ? '#c2412d' : '#2b4f9e', ink);
+    g.strokeStyle = ink;
+    g.lineWidth = 0.5;
+    return g.strokeRect(box[0]!, box[1]!, box[2]!, box[3]!);
+  }
+  for (const [px, py] of PIPS[Number(rank)] ?? [])
+    suit(g, mark, box[0]! + px * box[2]!, box[1]! + py * box[3]!, 9, py > 0.5);
 }
 
 /** The rank and suit in two opposite corners (the second turned round). */
