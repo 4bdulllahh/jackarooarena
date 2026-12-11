@@ -30,7 +30,7 @@ import {
   trackDir,
   trackHole,
 } from './layout';
-import type { Finish, Rest } from '../domain/lobby';
+import type { Finish, Pose, Rest } from '../domain/lobby';
 import { TABLE_HEIGHT } from './majlis';
 
 export const BOARD_RADIUS = 0.7;
@@ -313,6 +313,23 @@ export function dressMarble(
   return glow;
 }
 
+/**
+ * A winning marble's victory pose at time `t` (seconds): an offset in marble sizes and a spin.
+ * `i` staggers the marbles of one player (0-3). Shared by the board and the Customise preview.
+ */
+export function poseOffset(pose: Pose, t: number, i: number): { x: number; y: number; spin: number } {
+  switch (pose) {
+    case 'spin':
+      return { x: 0, y: Math.abs(Math.sin(t * 3 + i)) * 0.6, spin: t * 9 };
+    case 'dance':
+      return { x: Math.sin(t * 5 + (i * Math.PI) / 2) * 0.6, y: Math.abs(Math.sin(t * 10)) * 0.35, spin: 0 };
+    case 'wave':
+      return { x: 0, y: Math.max(0, Math.sin(t * 5 - i * 0.9)) * 1.6, spin: 0 };
+    default:
+      return { x: 0, y: Math.abs(Math.sin(t * 6 + i * 0.4)) * 1.3, spin: 0 };
+  }
+}
+
 /** A glass marble's colour with two pale swirls through it. */
 export function marbleTexture(color: string, swirl = '255,250,235', bold = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -463,6 +480,8 @@ export class Board {
   }
 
   private arrows: THREE.Mesh[] = [];
+  /** Winners' marbles doing their victory pose (empty: nobody celebrating). */
+  party: { seat: Player; pose: Pose }[] = [];
   private finishes: Finish[] = ['swirl', 'swirl', 'swirl', 'swirl'];
   /** Each seat's marble finish. */
   setFinishes(finishes: Finish[]): void {
@@ -643,6 +662,15 @@ export class Board {
         this.onLand(m, queue.length === 0);
       }
     });
+    for (const { seat, pose } of this.party)
+      this.marbles.forEach((mesh, m) => {
+        if (ownerOf(m) !== seat || this.hops[m]!.length) return;
+        const o = poseOffset(pose, now / 1000, m % 4);
+        mesh.position.copy(holeWorld(this.positions[m]!, m));
+        mesh.position.x += o.x * MARBLE;
+        mesh.position.y += o.y * MARBLE;
+        mesh.rotation.y = o.spin;
+      });
   }
 
   /** True while any marble is still on its way. */

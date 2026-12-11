@@ -2,10 +2,10 @@
 // Picking a trail plays it for 3 s: the marble runs a loop and leaves the trail behind it.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { MARBLE, dressMarble } from './board';
+import { MARBLE, dressMarble, poseOffset } from './board';
 import { Effects } from './effects';
 import { KillShow } from './kills';
-import type { Finish, HomeLook, KillLook, Trail } from '../domain/lobby';
+import type { Finish, HomeLook, KillLook, Pose, Trail } from '../domain/lobby';
 
 const SHOW_MS = 3000;
 
@@ -92,6 +92,13 @@ export class MarblePreview {
   }
 
   private zoomAt = -Infinity;
+  private pose: Pose = 'bounce';
+  private poseAt = -Infinity;
+
+  /** Show a victory pose on the marble for 3 s. */
+  showPose(pose: Pose): void {
+    [this.pose, this.poseAt] = [pose, performance.now()];
+  }
 
   private draw(t: number): void {
     const since = (t - this.killAt) / 1000;
@@ -113,6 +120,11 @@ export class MarblePreview {
     this.marble.position.set(Math.sin(a) * MARBLE * 2.2 * ease, 0, (Math.cos(a) - 1) * MARBLE * 1.2 * ease);
     if (k < 1) this.effects.trail(this.marble.position, this.color, 0);
     this.marble.rotation.y = t / 2500;
+    if (t - this.poseAt < SHOW_MS) {
+      const o = poseOffset(this.pose, t / 1000, 0);
+      this.marble.position.set(o.x * MARBLE, o.y * MARBLE, 0);
+      this.marble.rotation.y += o.spin;
+    }
     this.effects.update(t, Math.min(50, t - this.before));
     this.kills.update(t);
     this.before = t;

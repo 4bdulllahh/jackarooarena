@@ -3,7 +3,7 @@ import { HOME, type Player, ownerOf } from './domain/board';
 import { freshReads, observe } from './domain/adaptive';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, countBlocks, legalPlays, newGame, viewFor } from './domain/game';
-import { type HomeLook, type KillLook, type Looks, isTrail } from './domain/lobby';
+import { type HomeLook, type KillLook, type Looks, type Pose, isTrail } from './domain/lobby';
 import { CARD_MS, COUNTDOWN_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
@@ -180,13 +180,18 @@ function showTurn(view: GameView) {
   cardSounds(view.plays.length > 0);
   // A new game after a win: the menu closes.
   if (view.winner === null && wonBefore !== null) setMenu(false);
+  if (view.winner === null) board.party = [];
   if (view.winner !== null && wonBefore === null) {
     setTimeout(() => {
       if (wonBefore === null) return; // a rematch already started
       ui.showEnd(); // who won, the stats boards, Play again
     }, 2500);
     (view.winner === seat % 2 ? sounds.win : sounds.lose)();
-    // Fireworks over the board in the winners' colours.
+    // The winners' marbles do their owners' victory poses; fireworks in their colours.
+    board.party = [view.winner, view.winner + 2].map((s) => ({
+      seat: s as Player,
+      pose: seatLooks[s]?.pose ?? 'bounce',
+    }));
     for (let i = 0; i < 6; i++)
       setTimeout(() => {
         const at = new THREE.Vector3((Math.random() - 0.5) * 0.5, BOARD_TOP, (Math.random() - 0.5) * 0.5);
@@ -602,8 +607,15 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
   previewLook: (kind, value) => {
     if (kind === 'kill') preview.showKill(value as KillLook);
     if (kind === 'home') preview.showHome(value as HomeLook);
+    if (kind === 'pose') preview.showPose(value as Pose);
   },
   onCountdown: startCountdown,
+  onBackToSetup: () => {
+    clearInterval(offline);
+    inGame = false;
+    setMenu(true);
+    setPose('seat');
+  },
   onLooks: (looks) => {
     seatLooks = looks;
     board.setFinishes(looks.map((l) => l.finish ?? 'swirl'));

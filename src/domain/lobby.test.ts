@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   type Lobby,
   type LobbyResult,
+  backToRoom,
   cleanName,
   join,
   kick,
@@ -223,4 +224,14 @@ test('the host removes someone for good, and a locked room only lets people alre
   l = ok(setSetting(l, 'a', 'locked', true));
   expect(join(l, 'c', 'Coco')).toEqual({ error: 'This room is locked. Ask the host to open it.' });
   expect(ok(join(l, 'a', 'Ali 2')).seats[0]?.name).toBe('Ali 2');
+});
+
+test('Play again: the room is a lobby again, seats kept, everyone readies up anew', () => {
+  let l = ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'));
+  l = ok(start(allReady(l), 'a'));
+  const back = backToRoom(l);
+  expect(back.started).toBe(false);
+  expect(back.ready).toEqual([]);
+  expect(back.seats.map((s) => s?.id ?? null)).toEqual(['a', 'b', null, null]);
+  expect(start(back, 'a')).toEqual({ error: 'Everyone at the table has to be ready first.' });
 });

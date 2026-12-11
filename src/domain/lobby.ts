@@ -26,6 +26,7 @@ export const isTrail = (v: unknown): v is Trail => TRAILS.includes(v as Trail);
 /** Personal looks everyone at the table sees; each list's first entry is the usual look. */
 export const LOOKS = {
   finish: ['swirl', 'glossy', 'matte', 'glass', 'metal', 'pearl'],
+  pose: ['bounce', 'spin', 'dance', 'wave'],
   home: ['stars', 'fireworks', 'confetti', 'steam', 'lanterns', 'petals'],
   kill: ['surprise', 'stomp', 'pestle', 'slipper', 'puff', 'cannon', 'quicksand', 'sinkhole'],
 } as const;
@@ -34,6 +35,7 @@ export type Looks = { [K in LookKind]?: (typeof LOOKS)[K][number] };
 export type Finish = (typeof LOOKS)['finish'][number];
 export type KillLook = (typeof LOOKS)['kill'][number];
 export type HomeLook = (typeof LOOKS)['home'][number];
+export type Pose = (typeof LOOKS)['pose'][number];
 
 /** Only the looks that exist; anything else is dropped (the usual look). */
 export function cleanLooks(raw: unknown): Looks {
@@ -245,6 +247,11 @@ export function kick(lobby: Lobby, id: string, slot: unknown): LobbyResult {
   if (!who) return { error: 'Nobody is there.' };
   if (who.id === id) return { error: "You can't remove yourself." };
   return { ...leave(lobby, who.id, true), banned: [...(lobby.banned ?? []), who.id] };
+}
+
+/** After a match, back to the room: seats stay, everyone readies up again for the next one. */
+export function backToRoom(lobby: Lobby): Lobby {
+  return { ...lobby, started: false, ready: [] };
 }
 
 /** A seated player is ready (or not) for the next match. Empty seats are bots: always ready. */

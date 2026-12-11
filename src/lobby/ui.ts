@@ -75,6 +75,8 @@ export interface TableHooks {
   onNames(names: string[]): void;
   /** The trail look each seat picked in Settings (null: a surprise mix every move). */
   onTrails(trails: (string | null)[]): void;
+  /** Play again: the table goes back behind the menu for the next match's setup. */
+  onBackToSetup(): void;
   /** A match is about to start: show 3, 2, 1 for `ms`. */
   onCountdown(ms: number): void;
   /** Each seat's looks (finish, ...), in seat order. */
@@ -100,6 +102,7 @@ const BOARD_CHOICES: [string, BoardId][] = BOARDS.map((b) => [BOARD_STYLES[b].la
 const LOOK_TITLES: Record<LookKind, string> = {
   finish: 'Marble finish',
   home: 'Home celebration',
+  pose: 'Victory pose',
   kill: 'Kill animation',
 };
 /** Display names where a look's id isn't the name. */
@@ -759,14 +762,21 @@ export function startLobbyUi(
         ),
       );
     }
-    const host = !socket || lobby?.isHost;
-    $<HTMLButtonElement>('end-again').disabled = !host;
-    $('end-again').textContent = host ? 'Play again' : 'Waiting for the host';
     end.hidden = false;
   }
+  // Play again: back to the room (online: seats, looks, Ready, then the host starts) or to the
+  // Play with bots setup. The first one to press it turns the room back into a lobby for everyone.
   $('end-again').onclick = () => {
     end.hidden = true;
-    $('rematch').click();
+    $('game').hidden = true;
+    hooks.onBackToSetup();
+    if (socket) {
+      send({ t: 'again' });
+      show('room');
+    } else {
+      renderBots();
+      show('bots');
+    }
   };
   $('end-leave').onclick = () => location.assign('/');
 

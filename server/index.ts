@@ -20,6 +20,7 @@ import {
   lobbyView,
   move,
   newLobby,
+  backToRoom,
   kick,
   setReady,
   setSetting,
@@ -141,6 +142,10 @@ export class Room extends DurableObject<Env> {
           s.send(JSON.stringify({ t: 'kicked' }));
           s.close(4000, 'removed by the host');
         }
+    } else if (msg.t === 'again') {
+      // Play again: the room goes back to its lobby (seats, looks, Ready) once the match is over.
+      if (!this.match || this.match.game.winner === null || !this.lobby.started) return;
+      this.lobby = backToRoom(this.lobby);
     } else if (msg.t === 'ready') {
       const result = setReady(this.lobby, known, msg.on);
       if ('error' in result) return fail(result.error);
@@ -346,7 +351,7 @@ export class Room extends DurableObject<Env> {
       if (!id) continue;
       const view = lobbyView(lobby, id);
       ws.send(JSON.stringify({ t: 'lobby', ...view }));
-      if (match) {
+      if (match && lobby.started) {
         // Spectators see the table from seat 0 with no cards in hand and nothing to play.
         const seat = Math.max(0, view.you) as Player;
         const watching = view.you < 0;
