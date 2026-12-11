@@ -252,8 +252,9 @@ const lookAim = new THREE.Vector2(); // where the mouse asks the menu view to lo
 const lookNow = new THREE.Vector2();
 const lookOffset = new THREE.Vector3();
 addEventListener('pointermove', (e) => {
-  // Over the menu or Customise the view holds still: moving it there would distract.
-  if (pose !== 'seat' || (e.target as Element).closest('#lobby, #customise')) return;
+  if (pose !== 'seat') return;
+  // Over the menu or Customise the view drifts back to centre: moving it there would distract.
+  if ((e.target as Element).closest('#lobby, #customise')) return void lookAim.set(0, 0);
   lookAim.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
 });
 const eye = POSES[pose].eye.clone();

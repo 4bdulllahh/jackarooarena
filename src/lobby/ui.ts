@@ -188,6 +188,7 @@ export function startLobbyUi(
       </div>
       <button type="button" id="start" hidden>Start game</button>
       <p id="wait" hidden>Waiting for the host</p>
+      <button type="button" id="leave-room">Leave room</button>
     </section>
     <p id="message" role="alert"></p>`;
 
@@ -612,6 +613,8 @@ export function startLobbyUi(
     socket.close();
     setTimeout(() => location.assign('/'), 1500);
   };
+  // Leaving before the start: a fresh page closes the socket and the server frees the seat.
+  $('leave-room').onclick = () => location.assign('/');
   $('rematch').onclick = () => (level ? hooks.onBots(level) : send({ t: 'rematch' }));
   // Coming back to a room link you were already in: rejoin your seat straight away.
   if (isRoomCode(codeFromUrl) && nameInput.value && localStorage.getItem(`id:${codeFromUrl}`))

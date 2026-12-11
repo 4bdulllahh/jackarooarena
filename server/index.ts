@@ -40,7 +40,7 @@ interface Match {
   endedAt?: number; // when a team won
 }
 
-const IDLE_MS = 60 * 60 * 1000; // an empty room is deleted after an hour
+const IDLE_MS = 30 * 1000; // an empty room is deleted after 30 s (user, 2026-12-11)
 const MAX_MESSAGE = 2000;
 const TAUNT_GAP_MS = 2000; // one taunt per player every 2 seconds
 const ID_PATTERN = /^[0-9a-f-]{36}$/;
