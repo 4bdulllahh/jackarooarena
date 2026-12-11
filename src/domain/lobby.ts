@@ -70,8 +70,15 @@ export interface RoomSettings {
   board: BoardId;
   rest: Rest;
   history: boolean; // the move log on screen (the last 8 moves); off makes card counting harder
+  locked: boolean; // nobody new can join (people already in can always come back)
 }
-export const DEFAULT_SETTINGS: RoomSettings = { bots: 'hard', board: 'rosewood', rest: 'rim', history: true };
+export const DEFAULT_SETTINGS: RoomSettings = {
+  bots: 'hard',
+  board: 'rosewood',
+  rest: 'rim',
+  history: true,
+  locked: false,
+};
 
 export interface Lobby {
   seats: (Seat | null)[];
@@ -83,6 +90,8 @@ export interface Lobby {
   settings?: Partial<RoomSettings>;
   /** Ids of seated players who pressed Ready (cleared for each new match). */
   ready?: string[];
+  /** Ids the host removed: they can't come back. */
+  banned?: string[];
 }
 
 /** The marble colour of every seat (bots included); a match keeps the colours it started with. */
@@ -98,7 +107,7 @@ export function setSetting(lobby: Lobby, id: string, key: unknown, value: unknow
     (key === 'bots' && LEVELS.includes(value as Level)) ||
     (key === 'board' && BOARDS.includes(value as BoardId)) ||
     (key === 'rest' && RESTS.includes(value as Rest)) ||
-    (key === 'history' && typeof value === 'boolean');
+    ((key === 'history' || key === 'locked') && typeof value === 'boolean');
   if (!valid) return { error: 'No such setting.' };
   return { ...lobby, settings: { ...settingsOf(lobby), [key as string]: value } };
 }
@@ -141,6 +150,9 @@ export function join(
 ): LobbyResult {
   const name = cleanName(rawName);
   if (!name) return { error: `Pick a name of 1 to ${MAX_NAME} letters.` };
+  if (lobby.banned?.includes(id)) return { error: 'The host removed you from this room.' };
+  const known = seatOf(lobby, id) >= 0 || watching(lobby).some((s) => s.id === id);
+  if (!known && settingsOf(lobby).locked) return { error: 'This room is locked. Ask the host to open it.' };
   const me: Seat = {
     id,
     name,
@@ -221,6 +233,18 @@ export function start(lobby: Lobby, id: string): LobbyResult {
   if (lobby.seats.some((s) => s && !lobby.ready?.includes(s.id)))
     return { error: 'Everyone at the table has to be ready first.' };
   return { ...lobby, started: true, ready: [] };
+}
+
+/** The host removes someone (a seat 0-3, or 4 + their place among the watchers) for good. */
+export function kick(lobby: Lobby, id: string, slot: unknown): LobbyResult {
+  if (lobby.host !== id) return { error: 'Only the host can remove players.' };
+  const spectators = watching(lobby);
+  if (typeof slot !== 'number' || !Number.isInteger(slot) || slot < 0 || slot >= 4 + spectators.length)
+    return { error: 'No such seat.' };
+  const who = slot < 4 ? lobby.seats[slot] : spectators[slot - 4];
+  if (!who) return { error: 'Nobody is there.' };
+  if (who.id === id) return { error: "You can't remove yourself." };
+  return { ...leave(lobby, who.id, true), banned: [...(lobby.banned ?? []), who.id] };
 }
 
 /** A seated player is ready (or not) for the next match. Empty seats are bots: always ready. */

@@ -4,6 +4,7 @@ import {
   type LobbyResult,
   cleanName,
   join,
+  kick,
   leave,
   lobbyView,
   move,
@@ -99,7 +100,13 @@ describe('lobby', () => {
 
   test('the host picks bot level and move history before the start; bad values are refused', () => {
     let l = ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'));
-    expect(settingsOf(l)).toEqual({ bots: 'hard', board: 'rosewood', rest: 'rim', history: true });
+    expect(settingsOf(l)).toEqual({
+      bots: 'hard',
+      board: 'rosewood',
+      rest: 'rim',
+      history: true,
+      locked: false,
+    });
     l = ok(setSetting(l, 'a', 'rest', 'suit'));
     l = ok(setSetting(l, 'a', 'bots', 'easy'));
     l = ok(setSetting(l, 'a', 'history', false));
@@ -109,6 +116,7 @@ describe('lobby', () => {
       board: 'ebony',
       rest: 'suit',
       history: false,
+      locked: false,
     });
     expect(setSetting(l, 'a', 'rest', 'pocket')).toEqual({ error: 'No such setting.' });
     expect(setSetting(l, 'a', 'board', 'plastic')).toEqual({ error: 'No such setting.' });
@@ -203,4 +211,16 @@ test('the host can also take an empty seat for themselves and stays host', () =>
   lobby = ok(sit(lobby, 'a', 3));
   expect(lobby.seats.map((s) => s?.id ?? null)).toEqual([null, 'b', null, 'a']);
   expect(lobby.host).toBe('a');
+});
+
+test('the host removes someone for good, and a locked room only lets people already in back', () => {
+  let l = ok(join(ok(join(newLobby(), 'a', 'Ali')), 'b', 'Badr'));
+  expect(kick(l, 'b', 0)).toEqual({ error: 'Only the host can remove players.' });
+  expect(kick(l, 'a', 0)).toEqual({ error: "You can't remove yourself." });
+  l = ok(kick(l, 'a', 1));
+  expect(l.seats[1]).toBeNull();
+  expect(join(l, 'b', 'Badr')).toEqual({ error: 'The host removed you from this room.' });
+  l = ok(setSetting(l, 'a', 'locked', true));
+  expect(join(l, 'c', 'Coco')).toEqual({ error: 'This room is locked. Ask the host to open it.' });
+  expect(ok(join(l, 'a', 'Ali 2')).seats[0]?.name).toBe('Ali 2');
 });

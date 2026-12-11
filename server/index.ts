@@ -11,6 +11,7 @@ import {
   lobbyView,
   move,
   newLobby,
+  kick,
   setReady,
   setSetting,
   settingsOf,
@@ -116,6 +117,21 @@ export class Room extends DurableObject<Env> {
       this.lobby = result;
     } else if (!known) {
       return fail('Join the room first.');
+    } else if (msg.t === 'kick') {
+      const seat = typeof msg.slot === 'number' ? msg.slot : -1;
+      const result = kick(this.lobby, known, msg.slot);
+      if ('error' in result) return fail(result.error);
+      this.lobby = result;
+      if (this.match && seat < 4 && this.lobby.started) {
+        this.match.bots[seat] = true; // a bot finishes their game
+        if (actorOf(this.match.game) === seat) this.botAt = Date.now() + thinkMs(random);
+      }
+      const gone = result.banned!.at(-1);
+      for (const s of this.ctx.getWebSockets())
+        if ((s.deserializeAttachment() as Attachment | null)?.id === gone) {
+          s.send(JSON.stringify({ t: 'kicked' }));
+          s.close(4000, 'removed by the host');
+        }
     } else if (msg.t === 'ready') {
       const result = setReady(this.lobby, known, msg.on);
       if ('error' in result) return fail(result.error);

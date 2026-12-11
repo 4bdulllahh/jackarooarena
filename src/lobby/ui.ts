@@ -40,7 +40,7 @@ interface LobbyView {
   /** Your seat, or -1 while you watch. */
   you: number;
   started: boolean;
-  settings: { bots: Level; board: BoardId; rest: Rest; history: boolean };
+  settings: { bots: Level; board: BoardId; rest: Rest; history: boolean; locked?: boolean };
   colors: ColorId[];
 }
 
@@ -222,8 +222,10 @@ export function startLobbyUi(
       <div id="seats" aria-label="Seats round the table"></div>
       <div id="watchers"></div>
       <p class="center" id="move-hint" hidden></p>
+      <button type="button" id="kick" hidden></button>
       <div id="room-settings">
         <div class="setting"><span id="bots-label">Bots</span><div class="choice" id="bot-level" role="radiogroup" aria-labelledby="bots-label"></div></div>
+        <div class="setting"><span id="locked-label">Room</span><div class="choice" id="locked" role="radiogroup" aria-labelledby="locked-label"></div></div>
         <div class="setting"><span id="history-label">Move history</span><div class="choice" id="history" role="radiogroup" aria-labelledby="history-label"></div></div>
       </div>
       <p class="center" id="ready-count"></p>
@@ -475,6 +477,14 @@ export function startLobbyUi(
         hooks.onTrails(msg.seats.map((s) => s?.trail ?? null));
         hooks.onLooks(msg.seats.map((s) => s?.looks ?? {}));
         hooks.onSeat(msg.you);
+      } else if (msg.t === 'kicked') {
+        // Removed by the host: stop reconnecting and go back to the start.
+        socket!.onclose = null;
+        socket = null;
+        lobby = null;
+        history.replaceState(null, '', '/');
+        show('home');
+        say('The host removed you from the room.');
       } else if (msg.t === 'countdown') {
         hooks.onCountdown((msg as unknown as { ms: number }).ms);
       } else if (msg.t === 'taunt') {
@@ -599,6 +609,28 @@ export function startLobbyUi(
       view.settings.history,
       'history',
     );
+    choices(
+      'locked',
+      [
+        ['Open', false],
+        ['Locked', true],
+      ],
+      view.settings.locked ?? false,
+      'locked',
+    );
+    // The host taps someone, then can remove them from the room for good.
+    const target =
+      picked === null
+        ? null
+        : picked < 4
+          ? view.seats[picked]
+          : { you: false, name: view.spectators[picked - 4] };
+    $('kick').hidden = !view.isHost || !target || target.you;
+    $('kick').textContent = `Remove ${target?.name ?? ''} from the room`;
+    $('kick').onclick = () => {
+      send({ t: 'kick', slot: picked });
+      picked = null;
+    };
     $('room-settings').hidden = view.started;
     $('log').hidden = !view.settings.history;
     $('start').hidden = view.started || !view.isHost;
