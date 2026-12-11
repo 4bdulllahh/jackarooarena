@@ -103,8 +103,8 @@ The full list is in the [roadmap](docs/roadmap.md).
 
 ## Privacy
 
-No accounts and no tracking. Your name, sound, graphics, colour, trail and Play with bots picks stay in your browser.
-A game lives on the server only while its room is in use, and empty rooms are deleted after an hour.
+No accounts and no tracking. Your name, sound, graphics, card design, Customise looks and Play with bots picks stay in your browser.
+A game lives on the server only while its room is in use, and empty rooms are deleted after 30 seconds.
 
 ## For developers
 
@@ -113,6 +113,8 @@ npm install
 npm run dev        # game + Worker + rooms on http://localhost:5173
 npm run check      # lint, format check, typecheck, tests, build
 npm run deploy     # build and deploy to Cloudflare
+npx tsx tools/tune-bots.ts   # tune the bots' weights by self-play
+npx tsx tools/bench-bots.ts  # time a bot move (keep it light for the free Durable Object)
 ```
 
 Vite + three.js + TypeScript, with a Cloudflare Worker and one Durable Object per room.

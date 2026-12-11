@@ -4,7 +4,7 @@ For the next Claude session. The user starts it with **"continue read the handov
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone (or ask what's next if no plan is open).
 
-**Feedback round 7 (H1-H27, plan below) is built: H1-H26 done, H27 (release 0.9.0) prepared, waiting for the user's go to push, tag and deploy.** Feedback round 6 (F1-F21) is released as 0.8.0: pushed, tagged `v0.8.0`, deployed and published as a GitHub release (2026-12-09), CI green. The user is playing it and will come back with feedback.** Next: card designs (the user's separate prompt, held back from round 6), then feedback round 7 from playing 0.8.0; after that music, partner signals + replay last move, Chaos mode (`docs/roadmap.md`). Before: feedback round 5 (S1-S13) is 0.7.0 (2026-12-08).** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
+**Feedback round 7 (H1-H27, plan below) is released as 0.9.0: pushed, tagged `v0.9.0`, deployed and published as a GitHub release (2026-12-11). The user will play it and come back with feedback round 8.** Feedback round 6 (F1-F21) is released as 0.8.0: pushed, tagged `v0.8.0`, deployed and published as a GitHub release (2026-12-09), CI green. The user is playing it and will come back with feedback.** Next: card designs (the user's separate prompt, held back from round 6), then feedback round 7 from playing 0.8.0; after that music, partner signals + replay last move, Chaos mode (`docs/roadmap.md`). Before: feedback round 5 (S1-S13) is 0.7.0 (2026-12-08).** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
 next session, run `git log --oneline 603a396..HEAD` and `git diff --stat 603a396` (plus `git status` for uncommitted work), read what they changed,
 and update this file to match before building on it. Never undo their changes.
 
@@ -22,7 +22,7 @@ M2-M3 (rules) and M8-M16 (look and feel).
 | --- | --- |
 | Folder | `E:\Github Repos\jackarooarena`, branch `main` |
 | Remote | https://github.com/4bdulllahh/jackarooarena |
-| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.8.0, deployed 2026-12-09) |
+| Live site | https://jackarooarena.abdullahkamran823.workers.dev (0.9.0, deployed 2026-12-11) |
 | CI | `.github/workflows/ci.yml`: `npm run check` on every push to `main` |
 
 ## Starting a session
@@ -185,6 +185,7 @@ browser and take a screenshot.
 | Round 7 H1 | S | 1% | 2% |
 | Round 7 H2-H10 | 4 x S + 5 x M | 2% | 14% (about 1.3% per milestone) |
 | Round 7 H11-H20 | 2 x S + 8 x M | 14% | 32% (about 1.8% per milestone) |
+| Round 7 H21-H27 and release | 2 x S + 5 x M | 32% | ? |
 | Round 4 R1-R15, release 0.6.0 (new weekly usage) | 6 x S + 9 x M | 3% | 20% (about 1.1% per milestone; browser checks and screenshots cost the most) |
 
 ## Redesign 2026-12-03 (0.4.0): the plan, finished
@@ -276,7 +277,7 @@ User answers: red 10 gets the same fix as red Q; bots = B (self-play tuning) the
 | H24 | Bots B: self-play tuner + attack/defence/partner/block sense | M | done |
 | H25 | Bots C: personalities, Adaptive counters | M | done |
 | H26 | Bots A: look-ahead for Hard and Adaptive | M | done |
-| H27 | Release 0.9.0 | S | prepared, not pushed |
+| H27 | Release 0.9.0 | S | done |
 
 ## Feedback round 6 (2026-12-09, toward 0.8.0): approved plan
 
