@@ -24,7 +24,7 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 
 - **Rooms with a code or a link.** Type your name and create a room, then send the 4-letter code or the link. Friends join with either. Pick your own seat; the host can move anyone, and extra friends watch.
 - **Host settings.** Bot level, board, where marbles wait, and whether the move history shows.
-- **Bots fill empty seats.** Play with friends or alone, on Easy, Medium, Hard or Adaptive. Bots play as a team and help a partner who falls behind.
+- **Bots fill empty seats.** Play with friends or alone, on Easy, Medium, Hard or Adaptive. Bots play as a team: they attack, defend, block and help a partner who falls behind, each with a personality (Racer, Helper, Blocker or Hunter). Hard looks one move ahead.
 - **Adaptive bots.** They learn how each player plays during the match, from what everyone can see, and keep the game close: harder when you play well or they fall behind, softer when far ahead. Against strong play they count the cards already played.
 - **Bots with feelings.** Shove their marble back with a 5 and they say "Seriously?" or "Please". A killed bot sulks, a killer gloats, and a marble reaching home gets a "Yes!".
 - **A turn clock.** 19 seconds, a small circle beside the name tag that blinks red and shakes in the last 5.
@@ -57,10 +57,13 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 - **Red cards up close.** A red Q's victim watches the attacker's hand hover their cards; a red 10 brings your cards to the middle to burn one.
 - **Name tags** on every cushion, glowing gold on whoever's turn it is.
 - **Real sounds.** Cards thrown on the table, marbles on wood, a sound for every action, all recorded.
-- **Match stats.** The end screen names the MVP, most kills, most burned, longest move and how long the match took.
+- **End screen.** The winners big in their colour with fireworks, a match board with badges (MVP, Butcher, The Wall, Menace, Trickster, Arsonist, Marathon) and your own numbers: kills, swaps, blocks, ragebaits and more. Play again takes everyone back to ready up.
+- **Partner pings, replay and reactions.** Alt + click the board to ping a spot for your partner, press R to replay the last move, and watchers send reactions that float up for everyone.
+- **Last card warning.** A name tag pulses red when that player is down to one card.
 - **Quick chat wheel.** Right-click the table for a walnut and brass wheel: taunts with sounds, messages, compliments, moods, ragebait, and team lines only your partner sees.
 - **Settings and pause menu.** Sound on or off, master, game sound and taunt volume, and Low, Medium, High or Ultra graphics (with smooth SMAA edges) that switch live, all in the pause menu too, with How to play and Copy room link.
-- **Customise.** Pick your marble colour (20 colours in 10 pairs, each with a pattern; a colour already taken shows "In use") and your trail next to the main menu. Card and table styles are coming soon.
+- **Customise.** A panel with a live view of your marble: colour (20 colours in 10 pairs, each with a pattern; a colour already taken shows "In use"), finish, trail, kill animation, home celebration, victory pose and board, and everyone sees yours. Eight card designs, just for you.
+- **Ready up.** Everyone at the table presses Ready, then a 3-2-1 countdown. Tap a seat twice to switch; the host drags players around, removes them or locks the room.
 - **A living menu.** The view drifts after your mouse when it is outside the menu.
 
 | Play with bots and Customise | Your room and its settings |
@@ -85,12 +88,12 @@ download: bots fill empty seats, and the server keeps every hand hidden so nobod
 | Enter | Move the picked marble to the spot on show |
 | Right-click or T | Quick chat wheel |
 | Esc | Take back the first marble of a 7, or open the menu |
+| Alt + click or middle-click the board | Ping a spot for your partner |
+| R | Replay the last move |
 
 ## What's next
 
-- **Card designs:** new card faces and backs to pick in Customise.
-- **Feedback round 7:** what our friends find playing 0.8.0.
-- **Partner signals and replay the last move.**
+- **Feedback round 8:** what our friends find playing 0.9.0.
 - **Music:** a calm background track to go with the room.
 - **Chaos mode:** power-up cards and jokers in a dark, stormy room.
 - **More player counts and boards:** 1v1, 3v3 and 4v4, and other board shapes.
