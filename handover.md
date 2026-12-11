@@ -4,7 +4,7 @@ For the next Claude session. The user starts it with **"continue read the handov
 this file, check `git status` and `git log --oneline -5`, say in 2 or 3 lines where things
 stand, then carry on with the next milestone (or ask what's next if no plan is open).
 
-**Feedback round 7 (H1-H27, plan below) is in progress: H1 done, next H2.** Feedback round 6 (F1-F21) is released as 0.8.0: pushed, tagged `v0.8.0`, deployed and published as a GitHub release (2026-12-09), CI green. The user is playing it and will come back with feedback.** Next: card designs (the user's separate prompt, held back from round 6), then feedback round 7 from playing 0.8.0; after that music, partner signals + replay last move, Chaos mode (`docs/roadmap.md`). Before: feedback round 5 (S1-S13) is 0.7.0 (2026-12-08).** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
+**Feedback round 7 (H1-H27, plan below) is in progress: H1-H10 done, next H11 (kill animations).** Feedback round 6 (F1-F21) is released as 0.8.0: pushed, tagged `v0.8.0`, deployed and published as a GitHub release (2026-12-09), CI green. The user is playing it and will come back with feedback.** Next: card designs (the user's separate prompt, held back from round 6), then feedback round 7 from playing 0.8.0; after that music, partner signals + replay last move, Chaos mode (`docs/roadmap.md`). Before: feedback round 5 (S1-S13) is 0.7.0 (2026-12-08).** Before it: feedback round 3 (Q1-Q9) and the fixes after it (user's logo, card throw sound, filled path holes, Ace 1/11, 5 on own start) are pushed and deployed (2026-12-07, last commit 603a396) on top of 0.5.0, without a version bump (the next release, 0.6.0, will list it). The user will come back with feedback round 4, or change the game themselves** (tag `v0.5.0`). At the start of the
 next session, run `git log --oneline 603a396..HEAD` and `git diff --stat 603a396` (plus `git status` for uncommitted work), read what they changed,
 and update this file to match before building on it. Never undo their changes.
 
@@ -182,7 +182,8 @@ browser and take a screenshot.
 | Round 3 follow-ups: user's logo, sounds, highlights, Ace, 5 | 2 x M | 17% | ? |
 | Round 5 S1-S13, release 0.7.0, README screenshots | 6 x S + 7 x M | 20% | 35% (about 1.1% per milestone); README screenshots + CI fix after it: 35% to 39% |
 | Round 6 F1-F21, release 0.8.0, README screenshots | 21 milestones (S/M) | 3% | 41% before release; release, screenshots, deploy about 3% |
-| Round 7 H1 | S | 1% | ? |
+| Round 7 H1 | S | 1% | 2% |
+| Round 7 H2-H10 | 4 x S + 5 x M | 2% | ? |
 | Round 4 R1-R15, release 0.6.0 (new weekly usage) | 6 x S + 9 x M | 3% | 20% (about 1.1% per milestone; browser checks and screenshots cost the most) |
 
 ## Redesign 2026-12-03 (0.4.0): the plan, finished
@@ -249,15 +250,15 @@ User answers: red 10 gets the same fix as red Q; bots = B (self-play tuning) the
 | # | What | Size | Status |
 | --- | --- | --- | --- |
 | H1 | Red Q and red 10 hit only the very next seat; no cards there = played for nothing (game.ts, bot.ts, taunts.ts, test) | S | done |
-| H2 | Menu camera recentres over the menu, Leave button in the room, empty rooms close after 30 s | S | |
-| H3 | Home markers: owner-colour arrow above each home lane, yours bigger and pulsing | S | |
-| H4 | 7 split: second marble shows the remaining steps at once, second click moves | S | |
-| H5 | Customise panel rework (left, scrollable, board design with swatches, locked online, marbles wait moved in, table style gone) | M | |
-| H6 | Big live marble preview, trails as buttons with a 3 s preview | M | |
-| H7 | Marble finishes | M | |
-| H8 | Card designs 1: panel + Minimal, Big & Bold | M | |
-| H9 | Card designs 2: Noir, Vintage | M | |
-| H10 | Card designs 3: Majlis Gold, Neon Night, Desert Sand | M | |
+| H2 | Menu camera recentres over the menu, Leave button in the room, empty rooms close after 30 s | S | done |
+| H3 | Home markers: owner-colour arrow above each home lane, yours bigger and pulsing | S | done |
+| H4 | 7 split: second marble shows the remaining steps at once, second click moves | S | done |
+| H5 | Customise panel rework (left, scrollable, board design with swatches, locked online, marbles wait moved in, table style gone) | M | done |
+| H6 | Big live marble preview, trails as buttons with a 3 s preview | M | done |
+| H7 | Marble finishes | M | done |
+| H8 | Card designs 1: panel + Minimal, Big & Bold | M | done |
+| H9 | Card designs 2: Noir, Vintage | M | done |
+| H10 | Card designs 3: Majlis Gold, Neon Night, Desert Sand | M | done |
 | H11 | Kill animations 1: synced pick + Camel Stomp, The Slipper, Bakhoor Puff, Iftar Cannon | M | |
 | H12 | Kill animations 2: Mortar & Pestle, Quicksand, Sinkhole | M | |
 | H13 | Home-run celebrations | M | |
@@ -344,6 +345,8 @@ User answers: sounds from more Kenney CC0 packs; kills = every simple sound mixe
 
 ## Current state
 
+- **Round 7 so far (H1-H10, 2026-12-11):** red 10/Q hit only the very next seat (braindump 51). Menu view drifts back to centre over the menu; `#leave-room` in the room; `IDLE_MS` 30 s. Home arrows (`Board.arrows`, `board.you` set in `onSeat`). 7 split: second click on the second marble moves both (controls.ts). Customise (`#customise`, left, scrolls) shows on entry/bots/room only: big marble (`scene/preview.ts`, its own small WebGLRenderer, draws only while visible; `previewTrail` hook plays a trail for 3 s), colours, trails as buttons, looks rows from `LOOKS` in domain/lobby.ts (per-seat `looks` sent in `join`, checked by `cleanLooks`, `onLooks` hook; now `finish`: swirl/glossy/matte/glass/metal/pearl via `dressMarble` in board.ts), Board design with swatches + Marbles wait (`renderLook`: yours offline, host's online, locked for others; a new room takes the host's saved picks once, `sentLook`). Card design panel (`#card-design`, right): 8 face styles in cards.ts (`CARD_STYLES`: classic, minimal, bold, noir, vintage, majlis, neon, sand; `setCardStyle` redraws every cached face in place; `cardThumb` for buttons; saved in localStorage `cards`, never sent). Add new looks (kill, celebration, pose) by extending `LOOKS` + `LOOK_TITLES`/`LOOK_NAMES` in ui.ts.
+- **Round 7 not checked by hand:** Leave room in a real 2-browser room, the 30 s room delete, the 7 split second click with a real mouse, Noir courts in Safari (no canvas filter: colour courts), the preview trail animation at real fps, glass finish over light holes.
 - **After round 6 (0.8.0, 2026-12-09):** see the F1-F21 table above. Not checked by hand yet: the red J two-click swap and Burn all throw with a real mouse, how Adaptive bots feel over a whole game (numbers in `adaptiveStrength` in bot.ts are first guesses), mood bubbles in a real game, every one of the 20 colours on every board, the turn clock in a real online room. Known: settings can't change after the first start of a room; other players' Burn all throws one card, not the whole hand.
 - **After round 5 (0.7.0, 2026-12-08):** card backs keep every corner above the board and table (`clearance()` in seats.ts); the player to move lifts a floating fan. A red 10 moves 10 or makes the next player burn (rule change, braindump 40-41). 7 split: after A's spot, all marbles that can take the rest float with paths. Deeper honey holes, deeper marble colours (yellow `#ffc21a`), dark halo rim. The game runs on a 250 ms timer while the tab is hidden (`frame(t, draw)` in main.ts). Your cards rise and drop on hover of the cards (`overHand`). Brass choice pills with number keys and hints. Pause menu holds sound, volume, graphics, How to play, Copy room link (`#settings-controls` is moved into `#pause-panel` in a match). `#customise` box beside the menu (trail works; marbles, cards, table locked). Right-click quick chat wheel; team lines go only to that team (server `tauntAll`). README screenshots refreshed (menu, room, table with the log, wheel).
 - **Round 5 not checked by hand:** how the new throw sound feels, a real hidden tab, a real player's thinking fan near the board edge, the wheel and team chat in a real 2-browser room (routing was tested with 3 WebSocket clients on the dev server).
