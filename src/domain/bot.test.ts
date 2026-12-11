@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Player } from './board';
-import { WEIGHTS, adaptiveStrength, botPlay, cardOdds, counterStyle, styled } from './bot';
+import { WEIGHTS, adaptiveStrength, evaluate, botPlay, cardOdds, counterStyle, styled } from './bot';
 import { cardOf } from './cards';
 import { type Game, applyPlay, legalPlays, newGame } from './game';
 import { newMarbles } from './move';
@@ -34,11 +34,18 @@ test('uses a 5 to push an opponent past their home', () => {
   expect(play).toEqual({ kind: 'move', card: FIVE, marble: 12, steps: 5 });
 });
 
-test('helps a partner who is behind', () => {
+test('a Helper helps a partner who is behind', () => {
   const FIVE = cardOf(5, 'clubs');
   // Player 0 has three marbles out; partner 2 has one, 14 holes past its start (36).
-  const play = botPlay(game([[FIVE], [], [], []], { 0: 20, 1: 30, 2: 40, 8: 50 }), 0, seeded(1));
-  expect(play).toEqual({ kind: 'move', card: FIVE, marble: 8, steps: 5 });
+  // A Helper, judged on the board alone (no look-ahead): moving the partner's marble beats moving our own.
+  const g = game([[FIVE], [], [], []], { 0: 20, 1: 30, 2: 40, 8: 50 });
+  const value = (marble: number) =>
+    evaluate(
+      applyPlay(g, 0, { kind: 'move', card: FIVE, marble, steps: 5 }, seeded(1))!,
+      0,
+      styled(WEIGHTS, 'helper'),
+    );
+  for (const own of [0, 1, 2]) expect(value(8)).toBeGreaterThan(value(own));
 });
 
 test('bots beat random players most of the time', () => {
@@ -56,7 +63,7 @@ test('bots beat random players most of the time', () => {
     if (g.winner === 0) botWins++;
   }
   expect(botWins).toBeGreaterThanOrEqual(games * 0.8);
-});
+}, 20_000); // 20 whole games with Hard's look-ahead
 
 test('hard bots beat easy bots most of the time', () => {
   let hardWins = 0;

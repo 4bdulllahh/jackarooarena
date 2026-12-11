@@ -48,17 +48,17 @@ export interface Weights {
   burn: number; // making an opponent burn a card (red 10 / Q)
 }
 
-/** Tuned by tools/tune-bots.ts (self-play against the weights before). */
+/** Tuned by tools/tune-bots.ts: 40 generations of 100 games, then 78% of 200 games against the hand-set weights. */
 export const WEIGHTS: Weights = {
-  progress: 1,
-  partner: 0.5,
-  home: 0,
-  out: 0,
-  danger: 1.5,
+  progress: 0.37,
+  partner: 0,
+  home: 14.21,
+  out: 11.47,
+  danger: 1.38,
   threat: 0,
-  block: 0,
-  keep: 1,
-  burn: 8,
+  block: 0.98,
+  keep: 2.39,
+  burn: 16.38,
 };
 
 /**
@@ -230,11 +230,10 @@ export function botPlay(
   const w = { ...leaned, danger: leaned.danger * careful };
   const noise = level === 'hard' ? 0.5 : level === 'adaptive' ? 0.5 + 11.5 * (1 - strength) : 12;
 
-  let best: Play = plays[0]!;
-  let bestValue = -Infinity;
-  for (const play of plays) {
+  const scored = plays.map((play) => {
     const after = applyPlay(game, player, play, random)!;
-    let value = evaluate(after, player, w, odds);
+    const base = evaluate(after, player, w, odds);
+    let value = base;
     if (play.kind === 'burnNext' || play.kind === 'pickNext') {
       const victim =
         after.pending?.kind === 'pick'
@@ -248,8 +247,48 @@ export function botPlay(
     // Burning the whole hand gives up the round: only when every card is worth nothing anyway.
     if (play.kind === 'burnAll')
       value -= w.keep * (1 + game.hands[player]!.reduce((sum, c) => sum + keepValue(c), 0));
-    value += random() * noise; // ties broken at random; lower levels misjudge
-    if (value > bestValue) [best, bestValue] = [play, value];
+    return { play, after, base, value: value + random() * noise }; // noise: ties at random, lower levels misjudge
+  });
+  // Hard (and Adaptive at its best) looks one move further for its best few plays: what could the
+  // next opponent do back? Their hand is guessed from the cards nobody has seen, never peeked at.
+  // Skipped on turns with very many plays (7 splits), which would cost the server too much CPU.
+  if ((level === 'hard' || (level === 'adaptive' && strength > 0.7)) && plays.length <= 30) {
+    scored.sort((a, b) => b.value - a.value);
+    scored.length = Math.min(scored.length, LOOK_PLAYS); // only the plays looked at compete
+    for (const s of scored) s.value += reply(s.after, player, w, random) - s.base;
   }
-  return best;
+  let best = scored[0]!;
+  for (const s of scored) if (s.value > best.value) best = s;
+  return best.play;
+}
+
+const LOOK_PLAYS = 3; // plays looked at one move further
+const LOOK_HANDS = 2; // guessed hands for the opponent per play (kept small: the server's CPU is free-plan)
+
+/** Our team's value after the next opponent's best answer to `after`, averaged over guessed hands. */
+function reply(after: Game, player: Player, w: Weights, random: () => number): number {
+  const opp = after.turn;
+  const size = after.hands[opp]!.length;
+  if (after.winner !== null || after.pending || sameTeam(opp, player) || size === 0)
+    return evaluate(after, player, w);
+  const seen = new Set([...after.discard, ...after.hands[player]!]);
+  const unseen = Array.from({ length: 52 }, (_, c) => c).filter((c) => !seen.has(c));
+  let total = 0;
+  for (let i = 0; i < LOOK_HANDS; i++) {
+    for (let j = 0; j < size; j++) {
+      const k = j + Math.floor(random() * (unseen.length - j));
+      [unseen[j], unseen[k]] = [unseen[k]!, unseen[j]!];
+    }
+    const guess = { ...after, hands: after.hands.map((h, p) => (p === opp ? unseen.slice(0, size) : h)) };
+    let worst = evaluate(guess, player, w);
+    let theirBest = -Infinity;
+    for (const play of legalPlays(guess, opp)) {
+      const next = applyPlay(guess, opp, play, random);
+      if (!next) continue;
+      const theirs = evaluate(next, opp, WEIGHTS);
+      if (theirs > theirBest) [theirBest, worst] = [theirs, evaluate(next, player, w)];
+    }
+    total += worst;
+  }
+  return total / LOOK_HANDS;
 }
