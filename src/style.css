@@ -1080,7 +1080,7 @@ button:disabled {
   border: 1px solid var(--edge);
   border-radius: 999px;
 }
-#lobby .choice button {
+:is(#lobby, #customise) .choice button {
   flex: 1;
   padding: 0.4rem 0.3rem;
   font-size: 0.9rem;
@@ -1088,11 +1088,11 @@ button:disabled {
   border-color: transparent;
   box-shadow: none;
 }
-#lobby .choice button:disabled {
+:is(#lobby, #customise) .choice button:disabled {
   opacity: 1;
   cursor: default;
 }
-#lobby .choice button[aria-checked='true'] {
+:is(#lobby, #customise) .choice button[aria-checked='true'] {
   background: linear-gradient(#ebbd62, #c8922f);
   border-color: var(--brass);
   color: var(--ink);
@@ -1105,7 +1105,9 @@ button:disabled {
   top: 50%;
   right: calc(50% + min(20rem, 50vw - 1rem) + 1rem);
   translate: 0 -50%;
-  width: 18rem;
+  width: 17rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
   padding: 1.5rem 1.5rem 0.9rem;
   background: rgb(40 24 13 / 0.78);
   backdrop-filter: blur(14px) saturate(1.2);
@@ -1138,21 +1140,26 @@ button:disabled {
   padding: 0.6rem 0.9rem;
   font-size: 1rem;
 }
-#customise .locked em {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.8rem;
-  border: 1px dashed rgb(184 134 47 / 0.4);
-  border-radius: 999px;
-  color: rgb(205 183 150 / 0.6);
-  font-style: normal;
-  font-size: 0.85rem;
+#customise .choice.wrap {
+  grid-template-columns: repeat(2, 1fr);
 }
-#customise .locked svg {
-  width: 0.75rem;
+#customise .choice button:disabled:not([aria-checked='true']) {
+  opacity: 0.45;
+}
+/* A board's look in a circle: its face and its line colour. */
+#customise .swatch {
+  display: inline-block;
+  width: 0.85rem;
   height: 0.85rem;
-  fill: currentColor;
+  margin-right: 0.35rem;
+  vertical-align: -0.1rem;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.4);
+  background: var(--swatch);
+}
+#board-lock {
+  color: rgb(205 183 150 / 0.7);
+  font-size: 0.8rem;
 }
 /* Narrow screens: no room beside the window, so it sits under it. */
 @media (max-width: 1250px) {
@@ -1162,6 +1169,7 @@ button:disabled {
     right: auto;
     left: 50%;
     translate: -50% 0;
+    max-height: 38vh;
   }
 }
 
@@ -1254,7 +1262,7 @@ button:disabled {
   grid-template-columns: repeat(3, 1fr);
   border-radius: 18px;
 }
-#lobby .choice.wrap button {
+:is(#lobby, #customise) .choice.wrap button {
   font-size: 0.8rem;
   white-space: nowrap;
 }

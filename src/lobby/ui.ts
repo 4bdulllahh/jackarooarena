@@ -90,6 +90,7 @@ function choiceRow<T>(
   current: T,
   pick: (value: T) => void,
   enabled: boolean,
+  swatch?: (value: T) => string,
 ) {
   document.getElementById(id)!.replaceChildren(
     ...options.map(([label, value]) => {
@@ -98,6 +99,8 @@ function choiceRow<T>(
       button.setAttribute('role', 'radio');
       button.setAttribute('aria-checked', String(value === current));
       button.textContent = label;
+      if (swatch) button.prepend(Object.assign(document.createElement('i'), { className: 'swatch' }));
+      button.querySelector('i')?.style.setProperty('--swatch', swatch!(value));
       button.disabled = !enabled;
       button.onclick = () => pick(value);
       return button;
@@ -141,9 +144,7 @@ export function startLobbyUi(
       <h2>Play with bots</h2>
       <div class="setting"><span id="pick-level-label">Bots</span><div class="choice" id="pick-level" role="radiogroup" aria-labelledby="pick-level-label"></div></div>
       <p class="center" id="level-note"></p>
-      <div class="setting"><span id="pick-board-label">Board</span><div class="choice wrap" id="pick-board" role="radiogroup" aria-labelledby="pick-board-label"></div></div>
-      <div class="setting"><span id="pick-rest-label">Marbles wait</span><div class="choice" id="pick-rest" role="radiogroup" aria-labelledby="pick-rest-label"></div></div>
-      <p class="center" id="look-note">Your marble colour and trail are in Customise.</p>
+      <p class="center" id="look-note">Your marbles and the board are in Customise.</p>
       <button type="button" id="bots-start">Start game</button>
       <button type="button" data-go="home">Back</button>
     </section>
@@ -182,8 +183,6 @@ export function startLobbyUi(
       <p class="center" id="move-hint" hidden></p>
       <div id="room-settings">
         <div class="setting"><span id="bots-label">Bots</span><div class="choice" id="bot-level" role="radiogroup" aria-labelledby="bots-label"></div></div>
-        <div class="setting"><span id="board-label">Board</span><div class="choice wrap" id="board-style" role="radiogroup" aria-labelledby="board-label"></div></div>
-        <div class="setting"><span id="rest-label">Marbles wait</span><div class="choice" id="rest-style" role="radiogroup" aria-labelledby="rest-label"></div></div>
         <div class="setting"><span id="history-label">Move history</span><div class="choice" id="history" role="radiogroup" aria-labelledby="history-label"></div></div>
       </div>
       <button type="button" id="start" hidden>Start game</button>
@@ -192,31 +191,28 @@ export function startLobbyUi(
     </section>
     <p id="message" role="alert"></p>`;
 
-  // Customise: a box beside the window on the main screen and in the room (not in a match): your
-  // marble colour and trail look. Card and table styles come in a later update.
+  // Customise: one scrolling panel left of the window while you set up a game (Play online, Play
+  // with bots, the room): your marble colour and trail, the board and where marbles wait.
   const customise = document.createElement('aside');
   customise.id = 'customise';
   customise.setAttribute('aria-label', 'Customise');
   customise.innerHTML = `
     <h2>Customise</h2>
     <div class="row"><span id="colors-label">Marble colour <em id="color-name"></em></span><div id="colors" role="radiogroup" aria-labelledby="colors-label"></div></div>
-    <p class="row"><span>Marble trail</span><button type="button" id="trail" title="How your marbles look when they move. Everyone sees it.">Surprise me</button></p>
-    ${['Card style', 'Table style']
-      .map(
-        (name) =>
-          `<p class="row locked"><span>${name}</span><em><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M3 6V4a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z"/></svg>Coming soon</em></p>`,
-      )
-      .join('')}`;
+    <div class="row"><span id="trails-label">Marble trail</span><div class="choice wrap" id="trails" role="radiogroup" aria-labelledby="trails-label"></div></div>
+    <div class="row"><span id="board-label">Board design <em id="board-lock" hidden>the host picks</em></span><div class="choice wrap" id="board-style" role="radiogroup" aria-labelledby="board-label"></div></div>
+    <div class="row"><span id="rest-label">Marbles wait</span><div class="choice" id="rest-style" role="radiogroup" aria-labelledby="rest-label"></div></div>`;
   root.after(customise);
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const SCREENS = ['home', 'entry', 'bots', 'settings', 'rules', 'room'];
   let screen = 'home';
   const showCustomise = () =>
-    (customise.hidden = !$('game').hidden || !['home', 'room', 'bots'].includes(screen));
+    (customise.hidden = !$('game').hidden || !['entry', 'room', 'bots'].includes(screen));
   function show(next: string) {
     screen = next;
     for (const s of SCREENS) $(s).hidden = s !== next;
     showCustomise();
+    if (next !== 'home') queueMicrotask(renderLook); // after setup: it reads state declared below
     say('');
     $(next).querySelector<HTMLElement>('input, button:not(:disabled):not([hidden])')?.focus();
   }
@@ -241,6 +237,7 @@ export function startLobbyUi(
   }
 
   let socket: WebSocket | null = null;
+  let sentLook = false;
   let lobby: LobbyView | null = null;
   let game: GameView | null = null;
   const send = (msg: object) => socket?.send(JSON.stringify(msg));
@@ -249,20 +246,25 @@ export function startLobbyUi(
     const saved = localStorage.getItem('trail');
     return isTrail(saved) ? saved : null;
   };
-  const trailButton = $('trail');
-  const showTrail = () => {
-    const t = myTrail();
-    trailButton.textContent = t ? t[0]!.toUpperCase() + t.slice(1) : 'Surprise me';
-  };
-  showTrail();
-  trailButton.onclick = () => {
-    const next = TRAILS[TRAILS.indexOf(myTrail()!) + 1]; // after the last look: back to Surprise me
-    if (next) localStorage.setItem('trail', next);
-    else localStorage.removeItem('trail');
-    showTrail();
-    if (socket) rejoin();
-    else hooks.onTrails([myTrail(), null, null, null]); // a game against bots: you are seat 0
-  };
+  const TRAIL_CHOICES: [string, Trail | null][] = [
+    ['Surprise me', null],
+    ...TRAILS.map((t): [string, Trail] => [t[0]!.toUpperCase() + t.slice(1), t]),
+  ];
+  const renderTrails = () =>
+    choiceRow(
+      'trails',
+      TRAIL_CHOICES,
+      myTrail(),
+      (t) => {
+        if (t) localStorage.setItem('trail', t);
+        else localStorage.removeItem('trail');
+        renderTrails();
+        if (socket) rejoin();
+        else hooks.onTrails([myTrail(), null, null, null]); // a game against bots: you are seat 0
+      },
+      true,
+    );
+  renderTrails();
   // Tell the room your name and looks (joining again with the same id only updates them).
   const rejoin = () => {
     if (socket?.readyState === WebSocket.OPEN)
@@ -336,6 +338,15 @@ export function startLobbyUi(
         say('');
       } else if (msg.t === 'error') say(msg.message!);
       else if (msg.t === 'lobby') {
+        // A new room takes its host's board picks once.
+        if (msg.isHost && !msg.started && !sentLook) {
+          sentLook = true;
+          for (const [key, list, fallback] of [
+            ['board', BOARDS, 'rosewood'],
+            ['rest', RESTS, 'rim'],
+          ] as const)
+            send({ t: 'setting', key, value: saved<string>(key, list, fallback) });
+        }
         renderSeats((lobby = msg));
         renderColors();
         hooks.onColors(msg.colors);
@@ -418,9 +429,7 @@ export function startLobbyUi(
     const choices = <T>(id: string, options: [string, T][], current: T, key: string) =>
       choiceRow(id, options, current, (value) => send({ t: 'setting', key, value }), canMove);
     choices('bot-level', LEVEL_CHOICES, view.settings.bots, 'bots');
-    choices('board-style', BOARD_CHOICES, view.settings.board, 'board');
-    choices('rest-style', REST_CHOICES, view.settings.rest, 'rest');
-    hooks.onLook(view.settings.board, view.settings.rest);
+    renderLook();
     choices(
       'history',
       [
@@ -567,13 +576,34 @@ export function startLobbyUi(
     else say(body.error ?? 'Could not create a room.');
   };
   $('start').onclick = () => send({ t: 'start' });
+  // Board design and where marbles wait: yours against bots (kept on this device), the host's in a
+  // room (everyone else sees it locked). The board behind the menu shows the pick at once.
+  function renderLook() {
+    const room = socket && lobby?.settings ? lobby : null;
+    const can = !room || (room.isHost && !room.started);
+    const look = room?.settings ?? {
+      board: saved<BoardId>('board', BOARDS, 'rosewood'),
+      rest: saved<Rest>('rest', RESTS, 'rim'),
+    };
+    const pick = (key: string) => (value: string) => {
+      localStorage.setItem(key, value);
+      if (room) send({ t: 'setting', key, value });
+      renderLook();
+    };
+    const style = (b: BoardId) =>
+      `linear-gradient(135deg, ${BOARD_STYLES[b].face} 50%, ${BOARD_STYLES[b].line} 50%)`;
+    choiceRow('board-style', BOARD_CHOICES, look.board, pick('board'), can, style);
+    choiceRow('rest-style', REST_CHOICES, look.rest, pick('rest'), can);
+    $('board-lock').hidden = can;
+    hooks.onLook(look.board, look.rest);
+  }
   // Offline there is no server: the levels and Rematch start a new local game.
   let level: Level | null = null;
   // Play with bots: pick the level, board and where marbles wait (kept on this device), then start.
-  const saved = <T>(key: string, list: readonly T[], fallback: T): T => {
+  function saved<T>(key: string, list: readonly T[], fallback: T): T {
     const v = localStorage.getItem(key) as T | null;
     return v !== null && list.includes(v) ? v : fallback;
-  };
+  }
   const LEVEL_NOTES: Record<Level, string> = {
     easy: 'Relaxed bots that make plenty of mistakes.',
     medium: 'Decent bots with a few slips.',
@@ -582,19 +612,12 @@ export function startLobbyUi(
   };
   const renderBots = () => {
     const pick = saved<Level>('bots', LEVELS, 'medium');
-    const look = {
-      board: saved<BoardId>('board', BOARDS, 'rosewood'),
-      rest: saved<Rest>('rest', RESTS, 'rim'),
-    };
     const set = (key: string) => (value: string) => {
       localStorage.setItem(key, value);
       renderBots();
     };
     choiceRow('pick-level', LEVEL_CHOICES, pick, set('bots'), true);
-    choiceRow('pick-board', BOARD_CHOICES, look.board, set('board'), true);
-    choiceRow('pick-rest', REST_CHOICES, look.rest, set('rest'), true);
     $('level-note').textContent = LEVEL_NOTES[pick];
-    hooks.onLook(look.board, look.rest); // the board behind the menu shows the pick at once
   };
   $<HTMLElement>('go-bots').addEventListener('click', renderBots);
   $('bots-start').onclick = () => hooks.onBots((level = saved<Level>('bots', LEVELS, 'medium')));
