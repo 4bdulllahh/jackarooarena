@@ -1516,3 +1516,38 @@ button:disabled {
     scale: 1;
   }
 }
+
+/* One card left: a red ring pulses round the pill, with a small "1 card" tag under it. */
+.seat[data-last] {
+  outline: 2px solid #ff5a4a;
+  outline-offset: 3px;
+}
+.seat[data-last]:not([data-turn]) {
+  animation: last-card 0.9s ease-in-out infinite;
+}
+.seat[data-last]::after {
+  content: '1 card';
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: #c8352a;
+  color: #fff3ee;
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: none;
+}
+@keyframes last-card {
+  50% {
+    outline-color: rgb(255 90 74 / 0.25);
+    outline-offset: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seat[data-last]:not([data-turn]) {
+    animation: none;
+  }
+}

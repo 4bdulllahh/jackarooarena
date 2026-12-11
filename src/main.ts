@@ -172,6 +172,8 @@ function showTurn(view: GameView) {
   ui.render(view);
   const actor = view.winner !== null ? null : view.pending?.kind === 'pick' ? view.pending.by! : view.turn;
   pills.forEach((el, s) => el.toggleAttribute('data-turn', actor === s));
+  // One card left: that player's pill pulses red (a red 10 or Q on them now really hurts).
+  pills.forEach((el, s) => el.toggleAttribute('data-last', view.winner === null && view.handSizes[s] === 1));
   turnClock = actor !== null && view.deadline ? { seat: actor, deadline: view.deadline } : null;
   players.thinking = actor;
   burnView(view);
