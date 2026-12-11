@@ -44,6 +44,7 @@ function suit(
   y: number,
   s: number,
   flip = false,
+  stroke = 0,
 ): void {
   g.save();
   g.translate(x, y);
@@ -85,7 +86,13 @@ function suit(
     g.lineTo(-1.7, 5);
     g.lineTo(-0.7, 0);
   }
-  g.fill();
+  // Stroke: an outline `stroke` units wide (in card units, whatever the size).
+  if (stroke) {
+    g.strokeStyle = g.fillStyle;
+    g.lineWidth = (stroke * 10) / s;
+    g.lineJoin = 'round';
+    g.stroke();
+  } else g.fill();
   g.restore();
 }
 
@@ -363,6 +370,167 @@ function courtHalf(
   suit(g, mark, 4.6, 5, 5);
 }
 
+/** Card face designs (the back never changes). Each player picks one on their own device. */
+export const CARD_STYLES = ['classic', 'minimal', 'bold'] as const;
+export type CardStyle = (typeof CARD_STYLES)[number];
+export const CARD_STYLE_NAMES: Record<CardStyle, string> = {
+  classic: 'Classic',
+  minimal: 'Minimal',
+  bold: 'Big & Bold',
+};
+export const isCardStyle = (v: unknown): v is CardStyle => CARD_STYLES.includes(v as CardStyle);
+let faceStyle: CardStyle = 'classic';
+const faces = new Map<Card, [CanvasRenderingContext2D, THREE.CanvasTexture]>();
+
+/** Change every card face on the table at once: each face is drawn again into its own texture. */
+export function setCardStyle(style: CardStyle): void {
+  faceStyle = style;
+  for (const [card, [g, tex]] of faces) {
+    paintFace(g, card, style);
+    tex.needsUpdate = true;
+  }
+}
+// Web fonts load after the first cards are drawn: draw them again once they are in.
+void document.fonts?.ready.then(() => setCardStyle(faceStyle));
+
+/** A small picture of one card in a style, for the Card design buttons. */
+export function cardThumb(card: Card, style: CardStyle): string {
+  const canvas = document.createElement('canvas');
+  canvas.width = W * 2;
+  canvas.height = H * 2;
+  const g = canvas.getContext('2d')!;
+  g.scale(2, 2);
+  paintFace(g, card, style);
+  return canvas.toDataURL();
+}
+
+/** Blank card in `paper`, rounded corners cut away; drawing after it stays inside the card. */
+function blank(g: CanvasRenderingContext2D, paper: string): void {
+  g.clearRect(0, 0, W, H);
+  g.beginPath();
+  g.roundRect(0, 0, W, H, 3.5);
+  g.fillStyle = paper;
+  g.fill();
+  g.clip();
+}
+
+function paintFace(g: CanvasRenderingContext2D, card: Card, style: CardStyle): void {
+  g.save();
+  ({ classic, minimal, bold })[style](g, card);
+  g.restore();
+}
+
+/** The first design: framed centre box, filled suits, drawn kings, queens and jacks. */
+function classic(g: CanvasRenderingContext2D, card: Card): void {
+  blank(g, PAPER);
+  const name = cardName(card);
+  const rank = name.slice(0, -1);
+  const mark = name.slice(-1);
+  const ink = isRed(card) ? INK_RED : INK_BLACK;
+  // Corner index: the rank big, the suit under it; the same upside down in the opposite corner.
+  for (const flip of [false, true]) {
+    g.save();
+    if (flip) {
+      g.translate(W, H);
+      g.rotate(Math.PI);
+    }
+    g.fillStyle = ink;
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    g.font = `600 ${rank.length > 1 ? 15 : 17}px Bahnschrift, "Arial Narrow", "Roboto Condensed", sans-serif`;
+    g.fillText(rank, 8.5, 18.5, 14);
+    suit(g, mark, 8.5, 26.5, 10);
+    g.restore();
+  }
+  // The centre box: a thin black frame.
+  const [bx, by, bw, bh] = [17, 15, W - 34, H - 30];
+  g.lineWidth = 0.55;
+  g.strokeStyle = INK_BLACK;
+  g.strokeRect(bx, by, bw, bh);
+  g.fillStyle = ink;
+  if (rank === 'A') suit(g, mark, bx + bw / 2, by + bh / 2, 7);
+  else if ('JQK'.includes(rank)) {
+    for (const flip of [false, true]) {
+      g.save();
+      g.beginPath();
+      g.rect(bx, by + (flip ? bh / 2 : 0), bw, bh / 2);
+      g.clip();
+      g.translate(flip ? bx + bw : bx, flip ? by + bh : by);
+      if (flip) g.rotate(Math.PI);
+      courtHalf(g, rank, mark, isRed(card) ? ink : '#2f4f86', bw, bh / 2, ink); // black courts wear blue
+      g.restore();
+    }
+    g.lineWidth = 0.55;
+    g.strokeRect(bx, by, bw, bh);
+  } else
+    for (const [px, py] of PIPS[Number(rank)] ?? []) suit(g, mark, bx + px * bw, by + py * bh, 8.5, py > 0.5);
+}
+
+/** The rank and suit in two opposite corners (the second turned round). */
+function corners(
+  g: CanvasRenderingContext2D,
+  card: Card,
+  ink: string,
+  font: string,
+  [x, rankY, suitY, suitSize]: [number, number, number, number],
+  stroke = 0,
+): void {
+  const name = cardName(card);
+  for (const flip of [false, true]) {
+    g.save();
+    if (flip) {
+      g.translate(W, H);
+      g.rotate(Math.PI);
+    }
+    g.fillStyle = ink;
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    g.font = font;
+    g.fillText(name.slice(0, -1), x, rankY, 14);
+    suit(g, name.slice(-1), x, suitY, suitSize, false, stroke);
+    g.restore();
+  }
+}
+
+/** Minimal: white card, hairline outline suits, a big thin letter on the kings, queens and jacks. */
+function minimal(g: CanvasRenderingContext2D, card: Card): void {
+  blank(g, '#fbfaf7');
+  const name = cardName(card);
+  const [rank, mark] = [name.slice(0, -1), name.slice(-1)];
+  const ink = isRed(card) ? '#e0322a' : '#141414';
+  const thin = '300 13px "Segoe UI Light", "Helvetica Neue", Helvetica, Arial, sans-serif';
+  corners(g, card, ink, thin, [7, 14, 20.5, 5.5], 0.45);
+  g.fillStyle = ink;
+  if (rank === 'A') return suit(g, mark, W / 2, H / 2, 24, false, 0.9);
+  if ('JQK'.includes(rank)) {
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = '200 44px "Segoe UI Light", "Helvetica Neue", Helvetica, Arial, sans-serif';
+    g.fillText(rank, W / 2, H / 2 + 2);
+    suit(g, mark, W - 15, 17, 8, false, 0.55);
+    return suit(g, mark, 15, H - 17, 8, true, 0.55);
+  }
+  const [bx, by, bw, bh] = [16, 15, W - 32, H - 30];
+  for (const [px, py] of PIPS[Number(rank)] ?? [])
+    suit(g, mark, bx + px * bw, by + py * bh, 8, py > 0.5, 0.55);
+}
+
+/** Big & Bold: the rank huge in the middle with a big suit under it, readable from across the room. */
+function bold(g: CanvasRenderingContext2D, card: Card): void {
+  blank(g, '#fffdf8');
+  const name = cardName(card);
+  const [rank, mark] = [name.slice(0, -1), name.slice(-1)];
+  const ink = isRed(card) ? '#d62828' : '#111111';
+  const heavy = (px: number) => `800 ${px}px Rubik, "Arial Black", Arial, sans-serif`;
+  corners(g, card, ink, heavy(12), [7.5, 14, 21, 7]);
+  g.fillStyle = ink;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  g.font = heavy(rank.length > 1 ? 36 : 44);
+  g.fillText(rank, W / 2, H * 0.6, W - 18);
+  suit(g, mark, W / 2, H * 0.77, 17);
+}
+
 /** Card art, drawn once per card and cached. */
 export function cardTexture(card: Card | 'back'): THREE.CanvasTexture {
   const cached = cardTextures.get(card);
@@ -372,87 +540,42 @@ export function cardTexture(card: Card | 'back'): THREE.CanvasTexture {
   canvas.height = H * RES;
   const g = canvas.getContext('2d')!;
   g.scale(RES, RES);
-  // Rounded corners: outside them stays transparent (the material cuts it away).
-  g.beginPath();
-  g.roundRect(0, 0, W, H, 3.5);
-  g.fillStyle = PAPER;
-  g.fill();
-  g.clip();
-  if (card === 'back') {
-    sadu(g, 3.5, 3.5, W - 7, H - 7);
-    g.lineWidth = 0.6;
-    g.strokeStyle = GOLD;
-    g.strokeRect(3.5, 3.5, W - 7, H - 7);
-    // The game's mark (the teeth crushing a marble) in a gold-rimmed medallion, drawn once it loads.
-    const r = 15;
-    g.fillStyle = PAPER;
-    g.beginPath();
-    g.arc(W / 2, H / 2, r, 0, Math.PI * 2);
-    g.fill();
-    const mark = new Image();
-    mark.onload = () => {
-      g.save();
-      g.beginPath();
-      g.arc(W / 2, H / 2, r, 0, Math.PI * 2);
-      g.clip();
-      g.drawImage(mark, W / 2 - r, H / 2 - r, r * 2, r * 2);
-      g.restore();
-      g.lineWidth = 1.2;
-      g.strokeStyle = GOLD;
-      g.beginPath();
-      g.arc(W / 2, H / 2, r, 0, Math.PI * 2);
-      g.stroke();
-      tex.needsUpdate = true;
-    };
-    mark.src = '/logo-mark.jpg';
-  } else {
-    const name = cardName(card);
-    const rank = name.slice(0, -1);
-    const mark = name.slice(-1);
-    const ink = isRed(card) ? INK_RED : INK_BLACK;
-    // Corner index: the rank big, the suit under it; the same upside down in the opposite corner.
-    for (const flip of [false, true]) {
-      g.save();
-      if (flip) {
-        g.translate(W, H);
-        g.rotate(Math.PI);
-      }
-      g.fillStyle = ink;
-      g.textAlign = 'center';
-      g.textBaseline = 'alphabetic';
-      g.font = `600 ${rank.length > 1 ? 15 : 17}px Bahnschrift, "Arial Narrow", "Roboto Condensed", sans-serif`;
-      g.fillText(rank, 8.5, 18.5, 14);
-      suit(g, mark, 8.5, 26.5, 10);
-      g.restore();
-    }
-    // The centre box: a thin black frame.
-    const [bx, by, bw, bh] = [17, 15, W - 34, H - 30];
-    g.lineWidth = 0.55;
-    g.strokeStyle = INK_BLACK;
-    g.strokeRect(bx, by, bw, bh);
-    g.fillStyle = ink;
-    if (rank === 'A') suit(g, mark, bx + bw / 2, by + bh / 2, 7);
-    else if ('JQK'.includes(rank)) {
-      for (const flip of [false, true]) {
-        g.save();
-        g.beginPath();
-        g.rect(bx, by + (flip ? bh / 2 : 0), bw, bh / 2);
-        g.clip();
-        g.translate(flip ? bx + bw : bx, flip ? by + bh : by);
-        if (flip) g.rotate(Math.PI);
-        courtHalf(g, rank, mark, isRed(card) ? ink : '#2f4f86', bw, bh / 2, ink); // black courts wear blue
-        g.restore();
-      }
-      g.lineWidth = 0.55;
-      g.strokeRect(bx, by, bw, bh);
-    } else
-      for (const [px, py] of PIPS[Number(rank)] ?? [])
-        suit(g, mark, bx + px * bw, by + py * bh, 8.5, py > 0.5);
-  }
   const tex = new THREE.CanvasTexture(canvas);
   tex.anisotropy = 8;
   tex.colorSpace = THREE.SRGBColorSpace;
   cardTextures.set(card, tex);
+  if (card !== 'back') {
+    faces.set(card, [g, tex]);
+    paintFace(g, card, faceStyle);
+    return tex;
+  }
+  blank(g, PAPER);
+  sadu(g, 3.5, 3.5, W - 7, H - 7);
+  g.lineWidth = 0.6;
+  g.strokeStyle = GOLD;
+  g.strokeRect(3.5, 3.5, W - 7, H - 7);
+  // The game's mark (the teeth crushing a marble) in a gold-rimmed medallion, drawn once it loads.
+  const r = 15;
+  g.fillStyle = PAPER;
+  g.beginPath();
+  g.arc(W / 2, H / 2, r, 0, Math.PI * 2);
+  g.fill();
+  const mark = new Image();
+  mark.onload = () => {
+    g.save();
+    g.beginPath();
+    g.arc(W / 2, H / 2, r, 0, Math.PI * 2);
+    g.clip();
+    g.drawImage(mark, W / 2 - r, H / 2 - r, r * 2, r * 2);
+    g.restore();
+    g.lineWidth = 1.2;
+    g.strokeStyle = GOLD;
+    g.beginPath();
+    g.arc(W / 2, H / 2, r, 0, Math.PI * 2);
+    g.stroke();
+    tex.needsUpdate = true;
+  };
+  mark.src = '/logo-mark.jpg';
   return tex;
 }
 

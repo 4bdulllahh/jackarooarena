@@ -1099,7 +1099,8 @@ button:disabled {
 }
 
 /* Customise: a smaller smoked-glass box to the left of the menu window. Locked rows wait for a later update. */
-#customise {
+#customise,
+#card-design {
   position: fixed;
   z-index: 20;
   top: 50%;
@@ -1120,6 +1121,8 @@ button:disabled {
   animation: rise 0.45s var(--ease);
 }
 #lobby[hidden] ~ #customise,
+#lobby[hidden] ~ #card-design,
+#card-design[hidden],
 #customise[hidden] {
   display: none;
 }
@@ -1130,6 +1133,7 @@ button:disabled {
   height: 8.5rem;
   margin: -0.5rem 0 0.4rem;
 }
+#card-design h2,
 #customise h2 {
   margin: 0 0 1rem;
   color: var(--brass);
@@ -1168,6 +1172,40 @@ button:disabled {
   color: rgb(205 183 150 / 0.7);
   font-size: 0.8rem;
 }
+/* Card design: right of the window, each style a button with two small cards. */
+#card-design {
+  right: auto;
+  left: calc(50% + min(20rem, 50vw - 1rem) + 1rem);
+}
+#card-styles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+#card-styles button {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  padding: 0.6rem 0.3rem 0.5rem;
+  font-size: 0.8rem;
+  border-radius: 16px;
+}
+#card-styles button[aria-checked='true'] {
+  border-color: var(--brass);
+  box-shadow: 0 0 0 2px var(--brass);
+}
+#card-styles img {
+  width: 2.9rem;
+  margin: 0 -0.4rem;
+  display: inline-block;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5));
+}
+#card-styles img + img {
+  rotate: 8deg;
+}
+#card-styles .pair img:first-child {
+  rotate: -6deg;
+}
 /* Narrow screens: no room beside the window, so it sits under it. */
 @media (max-width: 1250px) {
   #customise {
@@ -1176,6 +1214,18 @@ button:disabled {
     right: auto;
     left: 50%;
     translate: -50% 0;
+    max-height: 38vh;
+  }
+  #customise {
+    left: 1rem;
+    translate: 0 0;
+  }
+  #card-design {
+    top: auto;
+    bottom: 1rem;
+    left: auto;
+    right: 1rem;
+    translate: 0 0;
     max-height: 38vh;
   }
 }

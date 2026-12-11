@@ -19,6 +19,14 @@ import {
   isTrail,
 } from '../domain/lobby';
 import { BOARD_STYLES } from '../scene/boards';
+import {
+  CARD_STYLES,
+  CARD_STYLE_NAMES,
+  type CardStyle,
+  cardThumb,
+  isCardStyle,
+  setCardStyle,
+} from '../scene/cards';
 import { type Stats, leader, mvpScore } from '../domain/stats';
 import { RULES, logLine } from './rules';
 import { isRoomCode } from '../domain/roomCode';
@@ -88,6 +96,8 @@ const BOARD_CHOICES: [string, BoardId][] = BOARDS.map((b) => [BOARD_STYLES[b].la
 const LOOK_TITLES: Record<LookKind, string> = { finish: 'Marble finish' };
 /** Display names where a look's id isn't the name. */
 const LOOK_NAMES: Record<string, string> = {};
+const QH = 24; // the queen of hearts and king of spades show off each card design (cardOf in domain/cards)
+const KS = 12;
 const REST_CHOICES: [string, Rest][] = [
   ['Rim', 'rim'],
   ['Box', 'box'],
@@ -221,11 +231,43 @@ export function startLobbyUi(
     <div class="row"><span id="board-label">Board design <em id="board-lock" hidden>the host picks</em></span><div class="choice wrap" id="board-style" role="radiogroup" aria-labelledby="board-label"></div></div>
     <div class="row"><span id="rest-label">Marbles wait</span><div class="choice" id="rest-style" role="radiogroup" aria-labelledby="rest-label"></div></div>`;
   root.after(customise);
+  // Card design: a panel right of the window. Only you see your pick (the backs never change).
+  const cardPanel = document.createElement('aside');
+  cardPanel.id = 'card-design';
+  cardPanel.setAttribute('aria-label', 'Card design');
+  cardPanel.innerHTML = `<h2 id="card-design-label">Card design</h2><div id="card-styles" role="radiogroup" aria-labelledby="card-design-label"></div>`;
+  customise.after(cardPanel);
+  const myCards = (): CardStyle => {
+    const v = localStorage.getItem('cards');
+    return isCardStyle(v) ? v : 'classic';
+  };
+  const renderCards = () =>
+    cardPanel.querySelector('#card-styles')!.replaceChildren(
+      ...CARD_STYLES.map((style) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('role', 'radio');
+        button.setAttribute('aria-checked', String(style === myCards()));
+        const label = CARD_STYLE_NAMES[style];
+        const pics = (thumbs[style] ??= [QH, KS].map((c) => cardThumb(c, style)));
+        button.innerHTML = `<span class="pair">${pics.map((src) => `<img alt="" src="${src}" />`).join('')}</span><span>${label}</span>`;
+        button.onclick = () => {
+          localStorage.setItem('cards', style);
+          setCardStyle(style);
+          renderCards();
+        };
+        return button;
+      }),
+    );
+  const thumbs: Partial<Record<CardStyle, string[]>> = {};
+  setCardStyle(myCards());
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const SCREENS = ['home', 'entry', 'bots', 'settings', 'rules', 'room'];
   let screen = 'home';
-  const showCustomise = () =>
-    (customise.hidden = !$('game').hidden || !['entry', 'room', 'bots'].includes(screen));
+  const showCustomise = () => {
+    customise.hidden = cardPanel.hidden = !$('game').hidden || !['entry', 'room', 'bots'].includes(screen);
+    if (!cardPanel.hidden && !cardPanel.querySelector('button')) renderCards(); // thumbnails on first show
+  };
   function show(next: string) {
     screen = next;
     for (const s of SCREENS) $(s).hidden = s !== next;
