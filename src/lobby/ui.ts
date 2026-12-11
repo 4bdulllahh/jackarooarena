@@ -95,7 +95,11 @@ export interface TableHooks {
 
 const LEVEL_CHOICES: [string, Level][] = LEVELS.map((l) => [l[0]!.toUpperCase() + l.slice(1), l]);
 const BOARD_CHOICES: [string, BoardId][] = BOARDS.map((b) => [BOARD_STYLES[b].label, b]);
-const LOOK_TITLES: Record<LookKind, string> = { finish: 'Marble finish', kill: 'Kill animation' };
+const LOOK_TITLES: Record<LookKind, string> = {
+  finish: 'Marble finish',
+  home: 'Home celebration',
+  kill: 'Kill animation',
+};
 /** Display names where a look's id isn't the name. */
 const LOOK_NAMES: Record<string, string> = {
   surprise: 'Surprise me',
@@ -106,6 +110,9 @@ const LOOK_NAMES: Record<string, string> = {
   pestle: 'Mortar & Pestle',
   quicksand: 'Quicksand',
   sinkhole: 'Sinkhole',
+  steam: 'Qahwa Steam',
+  lanterns: 'Sky Lanterns',
+  petals: 'Rose Petals',
 };
 const QH = 24; // the queen of hearts and king of spades show off each card design (cardOf in domain/cards)
 const KS = 12;

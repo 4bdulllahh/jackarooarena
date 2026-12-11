@@ -3,7 +3,7 @@ import { HOME, type Player, ownerOf } from './domain/board';
 import { freshReads, observe } from './domain/adaptive';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
-import { type KillLook, type Looks, isTrail } from './domain/lobby';
+import { type HomeLook, type KillLook, type Looks, isTrail } from './domain/lobby';
 import { CARD_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
@@ -68,7 +68,8 @@ const celebrated = new Set<number>(); // marbles that already got their home mom
 board.onLand = (m, final) => {
   effects.land(marbleAt(m), marbleColors[ownerOf(m)]!, ownerOf(m), final);
   const home = board.positions[m]! >= HOME;
-  if (final && home && !celebrated.has(m)) effects.home(marbleAt(m), marbleColors[ownerOf(m)]!);
+  if (final && home && !celebrated.has(m))
+    effects.home(marbleAt(m), marbleColors[ownerOf(m)]!, seatLooks[ownerOf(m)]?.home);
   if (home) celebrated.add(m);
   else celebrated.delete(m);
   if (final) sounds.drop();
@@ -574,7 +575,10 @@ controls.sound = (kind) => sounds[kind]();
 const preview = new MarblePreview();
 const ui = startLobbyUi(document.querySelector('#lobby')!, {
   previewTrail: (trail) => preview.show(trail),
-  previewLook: (kind, value) => kind === 'kill' && preview.showKill(value as KillLook),
+  previewLook: (kind, value) => {
+    if (kind === 'kill') preview.showKill(value as KillLook);
+    if (kind === 'home') preview.showHome(value as HomeLook);
+  },
   onLooks: (looks) => {
     seatLooks = looks;
     board.setFinishes(looks.map((l) => l.finish ?? 'swirl'));

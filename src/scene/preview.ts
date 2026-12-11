@@ -5,7 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { MARBLE, dressMarble } from './board';
 import { Effects } from './effects';
 import { KillShow } from './kills';
-import type { Finish, KillLook, Trail } from '../domain/lobby';
+import type { Finish, HomeLook, KillLook, Trail } from '../domain/lobby';
 
 const SHOW_MS = 3000;
 
@@ -85,9 +85,18 @@ export class MarblePreview {
     this.kills.play(look, this.marble.position.clone().setY(-MARBLE), this.color);
   }
 
+  /** Play a home celebration on the marble, the view pulled back to fit it. */
+  showHome(look: HomeLook): void {
+    this.zoomAt = performance.now();
+    this.effects.home(this.marble.position, this.color, look);
+  }
+
+  private zoomAt = -Infinity;
+
   private draw(t: number): void {
     const since = (t - this.killAt) / 1000;
-    const zoom = since < 2 ? Math.sin(Math.min(1, since / 2) * Math.PI) : 0;
+    const pulled = Math.min(since, (t - this.zoomAt) / 1000);
+    const zoom = pulled < 2 ? Math.sin(Math.min(1, pulled / 2) * Math.PI) : 0;
     this.camera.position.set(0, MARBLE * (1.2 + zoom * 3), MARBLE * (6 + zoom * 9));
     this.camera.lookAt(0, 0, 0);
     this.marble.visible = !(since > 0 && since < 1.3);

@@ -4,7 +4,7 @@
 // unless its player picked a fixed look in Settings. Kills and marbles reaching home get a bigger
 // moment: a shockwave, a burst and a small screen shake. One pool of sprites; Low graphics uses fewer.
 import * as THREE from 'three';
-import type { Trail } from '../domain/lobby';
+import type { HomeLook, Trail } from '../domain/lobby';
 
 const SHARED: Trail[] = ['whoosh', 'sparkle', 'dust', 'comet', 'stars', 'bubbles'];
 /** Each colour's own look (red, blue, yellow, green). */
@@ -460,8 +460,10 @@ export class Effects {
   }
 
   /** A marble reaches its home lane: a ring opens and a fountain of stars in its colour. */
-  home(at: THREE.Vector3, color: THREE.Color): void {
+  /** A marble reached home: the owner's picked celebration (stars unless they picked another). */
+  home(at: THREE.Vector3, color: THREE.Color, look: HomeLook = 'stars'): void {
     this.shake = Math.max(this.shake, 0.4);
+    if (look !== 'stars') return this[look](at.clone(), color);
     this.emit(at, color, {
       map: this.ring,
       glow: true,
@@ -487,6 +489,102 @@ export class Effects {
     );
     this.times(4, () =>
       this.emit(at, WHITE, { glow: true, speed: 0.03, up: 0.1, life: 500, size: [0.1, 0.02], opacity: 1 }),
+    );
+  }
+
+  /** Fireworks: two rockets go up and burst into glowing sparks in your colour and gold. */
+  private fireworks(at: THREE.Vector3, color: THREE.Color): void {
+    const tint = color.clone();
+    for (const [delay, dx] of [
+      [0, -0.02],
+      [260, 0.025],
+    ] as const) {
+      this.emit(at, '#fff1c0', { glow: true, speed: 0, up: 0.9, life: 300, size: [0.025, 0.01], opacity: 1 });
+      setTimeout(() => {
+        const top = at.clone().add(new THREE.Vector3(dx, 0.17, 0));
+        this.times(22, () =>
+          this.emit(top, Math.random() < 0.5 ? tint : '#ffd36a', {
+            glow: true,
+            speed: 0.35,
+            up: 0.25,
+            life: 900,
+            size: [0.03, 0],
+            opacity: 1,
+            gravity: 0.6,
+          }),
+        );
+      }, 280 + delay);
+    }
+  }
+
+  /** Confetti: a pop of little paper bits in many colours that flutter down. */
+  private confetti(at: THREE.Vector3): void {
+    const colors = ['#e94b3c', '#f5c242', '#3cb4e9', '#5ad16b', '#c45ae9', '#ffffff'];
+    this.times(30, () =>
+      this.emit(at, colors[Math.floor(Math.random() * colors.length)]!, {
+        map: this.leaf,
+        speed: 0.3,
+        up: 0.7,
+        life: 1400,
+        size: [0.02, 0.016],
+        opacity: 1,
+        gravity: 0.9,
+        spin: 8,
+      }),
+    );
+  }
+
+  /** Qahwa steam: warm curls of steam rise slowly, with a few cardamom-gold specks. */
+  private steam(at: THREE.Vector3): void {
+    this.times(14, () =>
+      this.emit(at, '#f4efe6', {
+        speed: 0.03,
+        up: 0.14,
+        life: 1800,
+        size: [0.03, 0.1],
+        opacity: 0.5,
+        spin: 1.5,
+      }),
+    );
+    this.times(6, () =>
+      this.emit(at, '#d8a84a', {
+        glow: true,
+        speed: 0.05,
+        up: 0.18,
+        life: 1100,
+        size: [0.012, 0],
+        opacity: 1,
+      }),
+    );
+  }
+
+  /** Sky lanterns: a few soft golden lights float up and fade. */
+  private lanterns(at: THREE.Vector3, color: THREE.Color): void {
+    this.times(6, () =>
+      this.emit(at, Math.random() < 0.4 ? this.toward(color, 0.5) : '#ffc35a', {
+        glow: true,
+        speed: 0.04,
+        up: 0.2,
+        life: 2000,
+        size: [0.035, 0.02],
+        opacity: 0.9,
+      }),
+    );
+  }
+
+  /** Rose petals: a burst of red and pink petals that drift down. */
+  private petals(at: THREE.Vector3): void {
+    this.times(20, () =>
+      this.emit(at, Math.random() < 0.5 ? '#d8344f' : '#f28aa0', {
+        map: this.leaf,
+        speed: 0.2,
+        up: 0.45,
+        life: 1600,
+        size: [0.022, 0.018],
+        opacity: 1,
+        gravity: 0.5,
+        spin: 4,
+      }),
     );
   }
 
