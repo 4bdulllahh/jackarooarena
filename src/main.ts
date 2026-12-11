@@ -116,6 +116,25 @@ let wonBefore: 0 | 1 | null = null;
 // Game updates play out one at a time and never overlap: the played card flies to the middle,
 // then the marbles move, then any new cards are dealt, and only then is the next player up.
 const views: GameView[] = [];
+// Replay: the last move's marbles go back and play it again (R or the button).
+let lastMove: { from: number[]; to: number[] } | null = null;
+const replayButton = document.querySelector<HTMLButtonElement>('#replay')!;
+function replay() {
+  if (!lastMove || board.moving || showing || views.length) return;
+  board.place(lastMove.from);
+  board.setPositions(lastMove.to);
+}
+replayButton.onclick = replay;
+addEventListener('keydown', (e) => {
+  if (
+    e.key.toLowerCase() === 'r' &&
+    !(e.target instanceof HTMLInputElement) &&
+    inGame &&
+    !e.ctrlKey &&
+    !e.metaKey
+  )
+    replay();
+});
 let showing: { view: GameView; stage: 'card' | 'marbles' | 'deal'; until: number } | null = null;
 let heldShown = 0;
 /** True while the table is still showing an update (bots and your clock wait for it). */
@@ -153,6 +172,11 @@ function showViews(now: number) {
   }
   const { view } = showing;
   if (showing.stage === 'card' && now >= showing.until) {
+    // Remember the move so Replay can show it again.
+    if (view.marbles.some((p, m) => p !== board.positions[m])) {
+      lastMove = { from: [...board.positions], to: [...view.marbles] };
+      replayButton.hidden = !inGame;
+    }
     board.setPositions(view.marbles);
     showing.stage = 'marbles';
   }
@@ -630,6 +654,8 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     sounds.ping();
   },
   onBackToSetup: () => {
+    lastMove = null;
+    replayButton.hidden = true;
     clearInterval(offline);
     inGame = false;
     setMenu(true);

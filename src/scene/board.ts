@@ -522,6 +522,15 @@ export class Board {
   }
 
   /** Move marbles to a new game state, animating each one along its path. Killed marbles fly home last. */
+  /** Put every marble straight into its hole, no animation (the replay rewinds with it). */
+  place(positions: readonly number[]): void {
+    positions.forEach((pos, m) => {
+      this.hops[m] = [];
+      this.positions[m] = pos;
+      this.marbles[m]!.position.copy(holeWorld(pos, m));
+    });
+  }
+
   setPositions(next: readonly number[], now = performance.now()): void {
     let latest = now;
     const before = [...this.positions];

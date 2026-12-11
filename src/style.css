@@ -1551,3 +1551,15 @@ button:disabled {
     animation: none;
   }
 }
+
+/* Replay last move: a small walnut button above Autoplay. */
+#replay {
+  position: fixed;
+  right: 1rem;
+  bottom: 4rem;
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+}
+#replay[hidden] {
+  display: none;
+}
