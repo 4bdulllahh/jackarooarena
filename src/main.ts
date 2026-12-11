@@ -15,6 +15,7 @@ import { cardTexture } from './scene/cards';
 import { Seats } from './scene/seats';
 import { TurnSpark } from './scene/spark';
 import { Effects } from './scene/effects';
+import { MarblePreview } from './scene/preview';
 import { PRESETS, QUALITIES, getQuality, setQuality } from './scene/quality';
 import { Retro } from './scene/retro';
 import { Pile } from './scene/pile';
@@ -564,12 +565,15 @@ const controls = new Controls(
 
 controls.sound = (kind) => sounds[kind]();
 
+const preview = new MarblePreview();
 const ui = startLobbyUi(document.querySelector('#lobby')!, {
+  previewTrail: (trail) => preview.show(trail),
   onSeat: (s) => {
     watching = s < 0;
     seat = Math.max(0, s) as Player; // spectators (-1) watch from seat 0
     rig.rotation.y = (seat * Math.PI) / 2;
     board.you = seat;
+    preview.setColor('#' + marbleColors[seat]!.getHexString());
     players.setSeat(s);
   },
   onGame: (view) => {
@@ -597,10 +601,12 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     board.setColors(hexes);
     controls.setColors(hexes);
     hexes.forEach((h, s) => marbleColors[s]!.set(h));
+    preview.setColor(hexes[seat]!);
     pills.forEach((el, s) => el.style.setProperty('--dot', hexes[s]!));
   },
   onTrails: (list) => (effects.chosen = list.map((t) => (isTrail(t) ? t : null))),
 });
+document.getElementById('marble-view')!.append(preview.canvas);
 sendPlay = ui.play;
 sendTaunt = ui.taunt;
 sendAuto = ui.autoplay;

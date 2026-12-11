@@ -1123,6 +1123,13 @@ button:disabled {
 #customise[hidden] {
   display: none;
 }
+/* The big marble: a small 3D view of your marble (scene/preview.ts). */
+#marble-view canvas {
+  display: block;
+  width: 100%;
+  height: 8.5rem;
+  margin: -0.5rem 0 0.4rem;
+}
 #customise h2 {
   margin: 0 0 1rem;
   color: var(--brass);

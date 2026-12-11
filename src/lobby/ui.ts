@@ -63,6 +63,8 @@ export interface TableHooks {
   onNames(names: string[]): void;
   /** The trail look each seat picked in Settings (null: a surprise mix every move). */
   onTrails(trails: (string | null)[]): void;
+  /** A trail was picked in Customise: play it on the big marble. */
+  previewTrail(trail: Trail | null): void;
   /** The room's board look and where waiting marbles rest (the host's picks). */
   onLook(board: BoardId, rest: Rest): void;
   /** Every seat's marble colour. */
@@ -198,6 +200,7 @@ export function startLobbyUi(
   customise.setAttribute('aria-label', 'Customise');
   customise.innerHTML = `
     <h2>Customise</h2>
+    <div id="marble-view"></div>
     <div class="row"><span id="colors-label">Marble colour <em id="color-name"></em></span><div id="colors" role="radiogroup" aria-labelledby="colors-label"></div></div>
     <div class="row"><span id="trails-label">Marble trail</span><div class="choice wrap" id="trails" role="radiogroup" aria-labelledby="trails-label"></div></div>
     <div class="row"><span id="board-label">Board design <em id="board-lock" hidden>the host picks</em></span><div class="choice wrap" id="board-style" role="radiogroup" aria-labelledby="board-label"></div></div>
@@ -259,6 +262,7 @@ export function startLobbyUi(
         if (t) localStorage.setItem('trail', t);
         else localStorage.removeItem('trail');
         renderTrails();
+        hooks.previewTrail(t);
         if (socket) rejoin();
         else hooks.onTrails([myTrail(), null, null, null]); // a game against bots: you are seat 0
       },

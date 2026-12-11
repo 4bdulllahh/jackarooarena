@@ -42,7 +42,7 @@ const HOLE = 0.028; // groove radius, as a fraction of the board radius
 /** Card well radius (fraction of the board radius) and depth in metres. */
 export const WELL = 0.34;
 const WELL_DEPTH = 0.006;
-const MARBLE = HOLE * BOARD_RADIUS * 0.85;
+export const MARBLE = HOLE * BOARD_RADIUS * 0.85;
 // Deep, saturated colours that stand out from the honey holes. Yellow is a bright lemon with bold
 // dark bands and a soft glow of its own: amber gold sank into the holes (user, round 6).
 export const PLAYER_COLORS = ['#c81e1e', '#1d5fd6', '#ffea2e', '#16924a'];
@@ -256,8 +256,14 @@ const edgeTexture = (style: BoardStyle) => {
   return tex;
 };
 
+/** Light colours get bold dark bands and a glow of their own, so they never melt into light holes. */
+export function isLight(color: string): boolean {
+  const { r, g, b } = new THREE.Color(color).convertSRGBToLinear();
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3;
+}
+
 /** A glass marble's colour with two pale swirls through it. */
-function marbleTexture(color: string, swirl = '255,250,235', bold = false): THREE.CanvasTexture {
+export function marbleTexture(color: string, swirl = '255,250,235', bold = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 128;
   canvas.height = 64;
@@ -419,10 +425,7 @@ export class Board {
   setColors(colors: readonly string[]): void {
     const changed = colors.join() !== this.colors.join();
     this.colors = [...colors];
-    const light = colors.map((c) => {
-      const { r, g, b } = new THREE.Color(c).convertSRGBToLinear();
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3;
-    });
+    const light = colors.map(isLight);
     const swirls = colors.map((c, p) => (light[p] ? marbleTexture(c, '45,22,0', true) : marbleTexture(c)));
     this.marbles.forEach((mesh, m) => {
       const material = mesh.material as THREE.MeshPhysicalMaterial;
