@@ -2,9 +2,9 @@
 // Picking a trail plays it for 3 s: the marble runs a loop and leaves the trail behind it.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { MARBLE, isLight, marbleTexture } from './board';
+import { MARBLE, dressMarble } from './board';
 import { Effects } from './effects';
-import type { Trail } from '../domain/lobby';
+import type { Finish, Trail } from '../domain/lobby';
 
 const SHOW_MS = 3000;
 
@@ -44,14 +44,17 @@ export class MarblePreview {
     requestAnimationFrame(frame);
   }
 
-  setColor(hex: string): void {
+  private hex = '#c81e1e';
+  private finish: Finish = 'swirl';
+
+  setColor(hex: string, finish = this.finish): void {
+    [this.hex, this.finish] = [hex, finish];
     this.color.set(hex);
-    this.material.map?.dispose();
-    const light = isLight(hex);
-    this.material.map = light ? marbleTexture(hex, '45,22,0', true) : marbleTexture(hex);
-    this.material.emissiveMap = light ? this.material.map : null;
-    this.material.emissive.setScalar(light ? 0.2 : 0);
-    this.material.needsUpdate = true;
+    dressMarble(this.material, hex, finish);
+  }
+
+  setFinish(finish: Finish): void {
+    this.setColor(this.hex, finish);
   }
 
   /** Play a trail look for 3 s (null: Surprise me, a random mix). */

@@ -171,3 +171,14 @@ test('a picked trail look is kept and shown to everyone; anything else means a s
   lobby = join(lobby, 'a', 'Sara', 'leaves') as Lobby; // changed in Settings mid-room
   expect(lobbyView(lobby, 'a').seats[0]?.trail).toBe('leaves');
 });
+
+test('picked looks are kept and shown to everyone; unknown ones are dropped', () => {
+  let lobby = ok(join(newLobby(), 'a', 'Ali', null, null, { finish: 'pearl', hack: 'x' }));
+  lobby = ok(join(lobby, 'b', 'Sara', null, null, { finish: 'lava' }));
+  expect(lobbyView(lobby, 'b').seats.map((s) => s?.looks)).toEqual([
+    { finish: 'pearl' },
+    {},
+    undefined,
+    undefined,
+  ]);
+});

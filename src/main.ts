@@ -568,6 +568,10 @@ controls.sound = (kind) => sounds[kind]();
 const preview = new MarblePreview();
 const ui = startLobbyUi(document.querySelector('#lobby')!, {
   previewTrail: (trail) => preview.show(trail),
+  onLooks: (looks) => {
+    board.setFinishes(looks.map((l) => l.finish ?? 'swirl'));
+    preview.setFinish(looks[seat]?.finish ?? 'swirl');
+  },
   onSeat: (s) => {
     watching = s < 0;
     seat = Math.max(0, s) as Player; // spectators (-1) watch from seat 0

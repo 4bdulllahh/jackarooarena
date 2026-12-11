@@ -10,8 +10,12 @@ import {
   MAX_NAME,
   RESTS,
   type Rest,
+  LOOKS,
+  type LookKind,
+  type Looks,
   TRAILS,
   type Trail,
+  cleanLooks,
   isTrail,
 } from '../domain/lobby';
 import { BOARD_STYLES } from '../scene/boards';
@@ -21,7 +25,7 @@ import { isRoomCode } from '../domain/roomCode';
 import { type ChatId, isChat } from '../domain/taunts';
 
 interface LobbyView {
-  seats: ({ name: string; you: boolean; trail?: string | null } | null)[];
+  seats: ({ name: string; you: boolean; trail?: string | null; looks?: Looks } | null)[];
   spectators: string[];
   hostSeat: number;
   isHost: boolean;
@@ -63,6 +67,8 @@ export interface TableHooks {
   onNames(names: string[]): void;
   /** The trail look each seat picked in Settings (null: a surprise mix every move). */
   onTrails(trails: (string | null)[]): void;
+  /** Each seat's looks (finish, ...), in seat order. */
+  onLooks(looks: Looks[]): void;
   /** A trail was picked in Customise: play it on the big marble. */
   previewTrail(trail: Trail | null): void;
   /** The room's board look and where waiting marbles rest (the host's picks). */
@@ -79,6 +85,9 @@ export interface TableHooks {
 
 const LEVEL_CHOICES: [string, Level][] = LEVELS.map((l) => [l[0]!.toUpperCase() + l.slice(1), l]);
 const BOARD_CHOICES: [string, BoardId][] = BOARDS.map((b) => [BOARD_STYLES[b].label, b]);
+const LOOK_TITLES: Record<LookKind, string> = { finish: 'Marble finish' };
+/** Display names where a look's id isn't the name. */
+const LOOK_NAMES: Record<string, string> = {};
 const REST_CHOICES: [string, Rest][] = [
   ['Rim', 'rim'],
   ['Box', 'box'],
@@ -203,6 +212,12 @@ export function startLobbyUi(
     <div id="marble-view"></div>
     <div class="row"><span id="colors-label">Marble colour <em id="color-name"></em></span><div id="colors" role="radiogroup" aria-labelledby="colors-label"></div></div>
     <div class="row"><span id="trails-label">Marble trail</span><div class="choice wrap" id="trails" role="radiogroup" aria-labelledby="trails-label"></div></div>
+    ${(Object.keys(LOOKS) as LookKind[])
+      .map(
+        (k) =>
+          `<div class="row"><span id="look-${k}-label">${LOOK_TITLES[k]}</span><div class="choice wrap" id="look-${k}" role="radiogroup" aria-labelledby="look-${k}-label"></div></div>`,
+      )
+      .join('')}
     <div class="row"><span id="board-label">Board design <em id="board-lock" hidden>the host picks</em></span><div class="choice wrap" id="board-style" role="radiogroup" aria-labelledby="board-label"></div></div>
     <div class="row"><span id="rest-label">Marbles wait</span><div class="choice" id="rest-style" role="radiogroup" aria-labelledby="rest-label"></div></div>`;
   root.after(customise);
@@ -269,11 +284,47 @@ export function startLobbyUi(
       true,
     );
   renderTrails();
+  // Your other looks (finish, ...): kept on this device, everyone at the table sees them.
+  const myLooks = (): Looks => {
+    try {
+      return cleanLooks(JSON.parse(localStorage.getItem('looks') ?? '{}'));
+    } catch {
+      return {}; // a broken saved value: the usual looks
+    }
+  };
+  const renderLooks = () => {
+    for (const kind of Object.keys(LOOKS) as LookKind[]) {
+      const options = LOOKS[kind].map((v): [string, string] => [
+        LOOK_NAMES[v] ?? v[0]!.toUpperCase() + v.slice(1),
+        v,
+      ]);
+      choiceRow(
+        `look-${kind}`,
+        options,
+        myLooks()[kind] ?? LOOKS[kind][0],
+        (v) => {
+          localStorage.setItem('looks', JSON.stringify({ ...myLooks(), [kind]: v }));
+          renderLooks();
+          if (socket) rejoin();
+          else hooks.onLooks([myLooks(), {}, {}, {}]);
+        },
+        true,
+      );
+    }
+  };
+  renderLooks();
+  hooks.onLooks([myLooks(), {}, {}, {}]);
   // Tell the room your name and looks (joining again with the same id only updates them).
   const rejoin = () => {
     if (socket?.readyState === WebSocket.OPEN)
       socket.send(
-        JSON.stringify({ t: 'join', name: nameInput.value.trim(), trail: myTrail(), color: myColor() }),
+        JSON.stringify({
+          t: 'join',
+          name: nameInput.value.trim(),
+          trail: myTrail(),
+          color: myColor(),
+          looks: myLooks(),
+        }),
       );
   };
 
@@ -327,6 +378,7 @@ export function startLobbyUi(
           id: localStorage.getItem(`id:${code}`),
           trail: myTrail(),
           color: myColor(),
+          looks: myLooks(),
         }),
       );
     socket.onclose = () => {
@@ -356,6 +408,7 @@ export function startLobbyUi(
         hooks.onColors(msg.colors);
         hooks.onNames([0, 1, 2, 3].map(nameOf));
         hooks.onTrails(msg.seats.map((s) => s?.trail ?? null));
+        hooks.onLooks(msg.seats.map((s) => s?.looks ?? {}));
         hooks.onSeat(msg.you);
       } else if (msg.t === 'taunt') {
         const t = msg as unknown as { seat: number; id: unknown };

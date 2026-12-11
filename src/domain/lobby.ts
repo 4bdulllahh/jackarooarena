@@ -23,6 +23,25 @@ export const TRAILS = [
 export type Trail = (typeof TRAILS)[number];
 export const isTrail = (v: unknown): v is Trail => TRAILS.includes(v as Trail);
 
+/** Personal looks everyone at the table sees; each list's first entry is the usual look. */
+export const LOOKS = {
+  finish: ['swirl', 'glossy', 'matte', 'glass', 'metal', 'pearl'],
+} as const;
+export type LookKind = keyof typeof LOOKS;
+export type Looks = { [K in LookKind]?: (typeof LOOKS)[K][number] };
+export type Finish = (typeof LOOKS)['finish'][number];
+
+/** Only the looks that exist; anything else is dropped (the usual look). */
+export function cleanLooks(raw: unknown): Looks {
+  const out: Record<string, string> = {};
+  if (raw && typeof raw === 'object')
+    for (const [kind, list] of Object.entries(LOOKS)) {
+      const v = (raw as Record<string, unknown>)[kind];
+      if ((list as readonly unknown[]).includes(v)) out[kind] = v as string;
+    }
+  return out as Looks;
+}
+
 export interface Seat {
   id: string; // private player id, kept by the client to reconnect
   name: string;
@@ -30,6 +49,7 @@ export interface Seat {
   trail?: Trail;
   /** The marble colour this player picked; missing means their seat's usual colour. */
   color?: ColorId;
+  looks?: Looks;
 }
 
 /** Board looks (scene/boards.ts paints them); the layout is the same on all. */
@@ -111,6 +131,7 @@ export function join(
   rawName: unknown,
   rawTrail?: unknown,
   rawColor?: unknown,
+  rawLooks?: unknown,
 ): LobbyResult {
   const name = cleanName(rawName);
   if (!name) return { error: `Pick a name of 1 to ${MAX_NAME} letters.` };
@@ -120,6 +141,8 @@ export function join(
     ...(isTrail(rawTrail) && { trail: rawTrail }),
     ...(isColor(rawColor) && { color: rawColor }),
   };
+  const looks = cleanLooks(rawLooks);
+  if (Object.keys(looks).length) me.looks = looks;
   const seats = [...lobby.seats];
   let spectators = [...watching(lobby)];
   const mine = seatOf(lobby, id);
@@ -194,7 +217,9 @@ export function start(lobby: Lobby, id: string): LobbyResult {
 /** What every client sees: names and who is a bot, never anyone's private id. */
 export function lobbyView(lobby: Lobby, id: string) {
   return {
-    seats: lobby.seats.map((s) => (s ? { name: s.name, you: s.id === id, trail: s.trail ?? null } : null)),
+    seats: lobby.seats.map((s) =>
+      s ? { name: s.name, you: s.id === id, trail: s.trail ?? null, looks: s.looks ?? {} } : null,
+    ),
     colors: seatColors(lobby),
     spectators: watching(lobby).map((s) => s.name),
     hostSeat: lobby.seats.findIndex((s) => s !== null && s.id === lobby.host),

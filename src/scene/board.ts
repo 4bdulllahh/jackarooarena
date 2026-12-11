@@ -30,7 +30,7 @@ import {
   trackDir,
   trackHole,
 } from './layout';
-import type { Rest } from '../domain/lobby';
+import type { Finish, Rest } from '../domain/lobby';
 import { TABLE_HEIGHT } from './majlis';
 
 export const BOARD_RADIUS = 0.7;
@@ -262,6 +262,57 @@ export function isLight(color: string): boolean {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3;
 }
 
+/**
+ * Dress a marble in its colour and finish (swirl is the usual glass with pale swirls). Light colours
+ * get a glow of their own. Returns that glow, so highlights never dim the marble below it.
+ */
+export function dressMarble(
+  material: THREE.MeshPhysicalMaterial,
+  hex: string,
+  finish: Finish,
+  turn = 0,
+): number {
+  const light = isLight(hex);
+  material.map?.dispose();
+  const swirled = finish === 'swirl' || finish === 'pearl';
+  const map = !swirled
+    ? null
+    : finish === 'pearl'
+      ? marbleTexture(hex, '255,255,255')
+      : light
+        ? marbleTexture(hex, '45,22,0', true)
+        : marbleTexture(hex);
+  if (map) {
+    map.wrapS = THREE.RepeatWrapping;
+    map.offset.x = turn; // every marble shows its swirl turned a different way
+  }
+  material.map = map;
+  material.color.set(map ? '#ffffff' : hex);
+  const [roughness, clearcoat, metalness, iridescence, opacity] = (
+    {
+      swirl: [0.15, 1, 0, 0, 1],
+      glossy: [0.08, 1, 0, 0, 1],
+      matte: [0.75, 0, 0, 0, 1],
+      glass: [0.05, 1, 0, 0, 0.62],
+      metal: [0.28, 0.4, 1, 0, 1],
+      pearl: [0.3, 1, 0, 1, 1],
+    } satisfies Record<Finish, number[]>
+  )[finish] as [number, number, number, number, number];
+  Object.assign(material, {
+    roughness,
+    clearcoat,
+    metalness,
+    iridescence,
+    opacity,
+    transparent: opacity < 1,
+  });
+  const glow = light ? 0.2 : 0;
+  material.emissiveMap = map;
+  material.emissive.set(map ? '#ffffff' : hex).multiplyScalar(glow);
+  material.needsUpdate = true;
+  return glow;
+}
+
 /** A glass marble's colour with two pale swirls through it. */
 export function marbleTexture(color: string, swirl = '255,250,235', bold = false): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -412,6 +463,13 @@ export class Board {
   }
 
   private arrows: THREE.Mesh[] = [];
+  private finishes: Finish[] = ['swirl', 'swirl', 'swirl', 'swirl'];
+  /** Each seat's marble finish. */
+  setFinishes(finishes: Finish[]): void {
+    if (finishes.join() === this.finishes.join()) return;
+    this.finishes = finishes;
+    this.setColors(this.colors);
+  }
   /** Your seat: your home arrow is bigger and pulses. */
   you: Player = 0;
 
@@ -425,22 +483,11 @@ export class Board {
   setColors(colors: readonly string[]): void {
     const changed = colors.join() !== this.colors.join();
     this.colors = [...colors];
-    const light = colors.map(isLight);
-    const swirls = colors.map((c, p) => (light[p] ? marbleTexture(c, '45,22,0', true) : marbleTexture(c)));
     this.marbles.forEach((mesh, m) => {
       const material = mesh.material as THREE.MeshPhysicalMaterial;
-      material.map?.dispose();
-      // Every marble shows its swirl turned a different way (clones share the same image).
-      const tex = swirls[ownerOf(m)]!.clone();
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.offset.x = m * 0.27;
-      material.map = tex;
-      const lit = light[ownerOf(m)]!;
-      mesh.userData.glow = lit ? 0.2 : 0;
-      mesh.userData.wide = lit;
-      material.emissiveMap = lit ? tex : null;
-      material.emissive.setScalar(mesh.userData.glow as number);
-      material.needsUpdate = true;
+      const owner = ownerOf(m);
+      mesh.userData.glow = dressMarble(material, colors[owner]!, this.finishes[owner] ?? 'swirl', m * 0.27);
+      mesh.userData.wide = isLight(colors[owner]!);
     });
     this.arrows.forEach((a, p) => (a.material as THREE.MeshBasicMaterial).color.set(colors[p]!));
     this.setBlobs(this.lowBlobs);
