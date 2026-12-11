@@ -385,9 +385,29 @@ export class Board {
       this.marbles.push(mesh);
       this.group.add(mesh);
     }
+    // A small arrow in each owner's colour past the end of their home lane, pointing into it.
+    const a = STEP * 0.32 * BOARD_RADIUS;
+    const arrow = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(a, 0, 0),
+      new THREE.Vector3(-a * 0.7, 0, -a * 0.8),
+      new THREE.Vector3(-a * 0.7, 0, a * 0.8),
+    ]);
+    for (const p of PLAYERS) {
+      const mesh = new THREE.Mesh(arrow, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+      const [x, z] = homeHole(p, 3.95);
+      const [ix, iz] = homeHole(p, 0);
+      mesh.position.set(x * BOARD_RADIUS, BOARD_TOP + 0.0015, z * BOARD_RADIUS);
+      mesh.rotation.y = Math.atan2(-(iz - z), ix - x);
+      this.arrows.push(mesh);
+      this.group.add(mesh);
+    }
     this.lowBlobs = blobs;
     this.setColors(PLAYER_COLORS);
   }
+
+  private arrows: THREE.Mesh[] = [];
+  /** Your seat: your home arrow is bigger and pulses. */
+  you: Player = 0;
 
   private colors: readonly string[] = PLAYER_COLORS;
   private lowBlobs = false;
@@ -419,6 +439,7 @@ export class Board {
       material.emissive.setScalar(mesh.userData.glow as number);
       material.needsUpdate = true;
     });
+    this.arrows.forEach((a, p) => (a.material as THREE.MeshBasicMaterial).color.set(colors[p]!));
     this.setBlobs(this.lowBlobs);
     if (changed && this.style) this.paint();
   }
@@ -535,6 +556,7 @@ export class Board {
   }
 
   update(now = performance.now()): void {
+    this.arrows.forEach((a, p) => a.scale.setScalar(p === this.you ? 1.5 + 0.15 * Math.sin(now / 300) : 1));
     // A white blink: clearly on, then nearly off, so the marbles you can move stand out.
     const wave = 0.5 + 0.5 * Math.sin(now / 170);
     const glow = 0.05 + 0.75 * wave * wave;

@@ -569,6 +569,7 @@ const ui = startLobbyUi(document.querySelector('#lobby')!, {
     watching = s < 0;
     seat = Math.max(0, s) as Player; // spectators (-1) watch from seat 0
     rig.rotation.y = (seat * Math.PI) / 2;
+    board.you = seat;
     players.setSeat(s);
   },
   onGame: (view) => {
