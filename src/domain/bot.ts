@@ -32,6 +32,119 @@ export function score(game: Game, player: Player): number {
   return team(player % 2) - team((player + 1) % 2);
 }
 
+/**
+ * What a bot cares about, as weights on parts of the table (all from its team's side). Tuned by
+ * self-play (`npx tsx tools/tune-bots.ts`); personalities (Racer, Helper...) scale them.
+ */
+export interface Weights {
+  progress: number; // how far our marbles have got, minus theirs
+  partner: number; // extra for the team member who is behind (a team only wins with all 8 home)
+  home: number; // marbles in a home lane
+  out: number; // marbles out of base
+  danger: number; // our marbles an opponent could land on next turn
+  threat: number; // their marbles we could land on next turn
+  block: number; // our marbles on our own start with enemies stuck behind them
+  keep: number; // saving good cards (A, K, 5, 7, red specials) for later
+  burn: number; // making an opponent burn a card (red 10 / Q)
+}
+
+/** Tuned by tools/tune-bots.ts (self-play against the weights before). */
+export const WEIGHTS: Weights = {
+  progress: 1,
+  partner: 0.5,
+  home: 0,
+  out: 0,
+  danger: 1.5,
+  threat: 0,
+  block: 0,
+  keep: 1,
+  burn: 8,
+};
+
+/**
+ * Bot personalities, each a twist on the tuned weights. Every bot still attacks and defends at once;
+ * a style only leans one way. Racer rushes home, Helper drags the partner along, Blocker sits on
+ * its start and plays safe, Hunter goes after exposed marbles.
+ */
+export const STYLES = ['racer', 'helper', 'blocker', 'hunter'] as const;
+export type Style = (typeof STYLES)[number];
+
+export function styled(w: Weights, style?: Style): Weights {
+  switch (style) {
+    case 'racer':
+      return {
+        ...w,
+        progress: w.progress * 1.2,
+        home: w.home + 6,
+        danger: w.danger * 0.6,
+        threat: w.threat * 0.5,
+      };
+    case 'helper':
+      return { ...w, partner: w.partner + 1.5, burn: w.burn * 0.8 };
+    case 'blocker':
+      return { ...w, block: w.block + 4, danger: w.danger * 1.3, threat: w.threat * 0.8 };
+    case 'hunter':
+      return { ...w, threat: w.threat + 1.2, danger: w.danger * 0.8, burn: w.burn * 1.3 };
+    default:
+      return w;
+  }
+}
+
+/**
+ * Adaptive bots pick the style that counters the people across the table (their read): reckless
+ * players get hunted, careful ones get outrun, strong ones get blocked, and otherwise it helps its
+ * partner. Before it has a read, it plays balanced.
+ */
+export function counterStyle(player: Player, reads?: readonly Read[]): Style | undefined {
+  const them = [(player + 1) % 4, (player + 3) % 4].map((p) => reads?.[p]).filter((r) => r && r.plays >= 4);
+  if (!them.length) return undefined;
+  const caution = them.reduce((s, r) => s + r!.caution, 0) / them.length;
+  const quality = them.reduce((s, r) => s + r!.quality, 0) / them.length;
+  if (caution < 0.4) return 'hunter';
+  if (caution > 0.65) return 'racer';
+  if (quality > 0.7) return 'blocker';
+  return 'helper';
+}
+
+const count = (game: Game, p: Player, test: (pos: number) => boolean) =>
+  marblesOf(p).filter((m) => test(game.marbles[m]!)).length;
+
+/** Our marbles sitting on our own start with an enemy marble 1 to 12 holes behind (stuck). */
+function blocking(game: Game, player: Player): number {
+  let n = 0;
+  for (const p of PLAYERS.filter((q) => sameTeam(q, player)))
+    for (const m of marblesOf(p)) {
+      if (game.marbles[m] !== startOf(p)) continue;
+      for (const e of PLAYERS.filter((q) => !sameTeam(q, player)))
+        for (const em of marblesOf(e)) {
+          const pos = game.marbles[em]!;
+          const behind = (startOf(p) - pos + TRACK) % TRACK;
+          if (isTrack(pos) && behind >= 1 && behind <= 12) n++;
+        }
+    }
+  return n;
+}
+
+/** The whole table from `player`'s team's side, weighed by `w`. */
+export function evaluate(game: Game, player: Player, w: Weights, odds?: (steps: number) => number): number {
+  if (game.winner !== null) return game.winner === player % 2 ? 1e6 : -1e6;
+  const each = PLAYERS.map((p) => marblesOf(p).reduce((sum, m) => sum + progress(game.marbles[m]!, p), 0));
+  const team = (t: number) => each[t]! + each[t + 2]! + w.partner * Math.min(each[t]!, each[t + 2]!);
+  const us = player % 2;
+  const diff = (test: (pos: number) => boolean) =>
+    count(game, us as Player, test) +
+    count(game, (us + 2) as Player, test) -
+    count(game, (us + 1) as Player, test) -
+    count(game, ((us + 3) % 4) as Player, test);
+  let v = w.progress * (team(us) - team(1 - us));
+  if (w.home) v += w.home * diff((pos) => pos >= HOME);
+  if (w.out) v += w.out * diff((pos) => pos !== BASE);
+  if (w.danger) v -= w.danger * danger(game, player, odds);
+  if (w.threat) v += w.threat * danger(game, ((player + 1) % 4) as Player);
+  if (w.block) v += w.block * blocking(game, player);
+  return v;
+}
+
 // Cards worth keeping: exits (A, K), the flexible 5 and 7, the red specials.
 function keepValue(card: Card): number {
   return [0, 6, 1, 1, 3, 5, 1, 4, 1, 1, 2, 2, 2, 6][rankOf(card)]!;
@@ -97,6 +210,8 @@ export function botPlay(
   random: () => number,
   level: Level = 'hard',
   reads?: readonly Read[],
+  style?: Style,
+  weights: Weights = WEIGHTS,
 ): Play {
   const plays = legalPlays(game, player);
   if (plays.length === 0) throw new Error(`Player ${player} has nothing to play`);
@@ -109,14 +224,17 @@ export function botPlay(
   if (plays[0]!.kind === 'pickBurn' || (level === 'easy' && random() < 0.6)) return any();
   if (level === 'adaptive' && random() < Math.max(0, 0.3 - strength)) return any(); // a weak moment
   const odds = level === 'adaptive' && strength > 0.75 ? cardOdds(game, player) : undefined;
-  const careful = level === 'hard' ? 1.5 : level === 'adaptive' ? 1.8 * strength : 0;
+  // Medium doesn't look at danger; adaptive weighs it more the stronger it plays.
+  const careful = level === 'hard' ? 1 : level === 'adaptive' ? 1.2 * strength : 0;
+  const leaned = styled(weights, level === 'adaptive' ? counterStyle(player, reads) : style);
+  const w = { ...leaned, danger: leaned.danger * careful };
   const noise = level === 'hard' ? 0.5 : level === 'adaptive' ? 0.5 + 11.5 * (1 - strength) : 12;
 
   let best: Play = plays[0]!;
   let bestValue = -Infinity;
   for (const play of plays) {
     const after = applyPlay(game, player, play, random)!;
-    let value = score(after, player);
+    let value = evaluate(after, player, w, odds);
     if (play.kind === 'burnNext' || play.kind === 'pickNext') {
       const victim =
         after.pending?.kind === 'pick'
@@ -124,12 +242,12 @@ export function botPlay(
           : after.pending?.kind === 'mustBurn'
             ? after.turn
             : null;
-      if (victim !== null) value += sameTeam(victim, player) ? -8 : 8;
+      if (victim !== null) value += sameTeam(victim, player) ? -w.burn : w.burn;
     }
-    value -= 'card' in play ? keepValue(play.card) : 0;
+    value -= 'card' in play ? w.keep * keepValue(play.card) : 0;
     // Burning the whole hand gives up the round: only when every card is worth nothing anyway.
-    if (play.kind === 'burnAll') value -= 1 + game.hands[player]!.reduce((sum, c) => sum + keepValue(c), 0);
-    if (careful) value -= danger(after, player, odds) * careful;
+    if (play.kind === 'burnAll')
+      value -= w.keep * (1 + game.hands[player]!.reduce((sum, c) => sum + keepValue(c), 0));
     value += random() * noise; // ties broken at random; lower levels misjudge
     if (value > bestValue) [best, bestValue] = [play, value];
   }

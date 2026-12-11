@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import type { Player } from './board';
-import { adaptiveStrength, botPlay, cardOdds } from './bot';
+import { WEIGHTS, adaptiveStrength, botPlay, cardOdds, counterStyle, styled } from './bot';
 import { cardOf } from './cards';
 import { type Game, applyPlay, legalPlays, newGame } from './game';
 import { newMarbles } from './move';
@@ -106,4 +106,24 @@ test('adaptive bots facing strong players beat easy bots most of the time', () =
     if (g.winner === 0) wins++;
   }
   expect(wins).toBeGreaterThan(games * 0.6);
+});
+
+describe('personalities', () => {
+  test('each style leans one way from the same weights', () => {
+    expect(styled(WEIGHTS, 'racer').home).toBeGreaterThan(WEIGHTS.home);
+    expect(styled(WEIGHTS, 'helper').partner).toBeGreaterThan(WEIGHTS.partner);
+    expect(styled(WEIGHTS, 'blocker').block).toBeGreaterThan(WEIGHTS.block);
+    expect(styled(WEIGHTS, 'hunter').threat).toBeGreaterThan(WEIGHTS.threat);
+    expect(styled(WEIGHTS)).toBe(WEIGHTS);
+  });
+
+  test('adaptive counters the people across the table once it has a read', () => {
+    const read = (caution: number, quality = 0.5) => ({ plays: 6, quality, caution });
+    const reads = (r: ReturnType<typeof read>) => [read(0.5), r, read(0.5), r];
+    expect(counterStyle(0)).toBeUndefined();
+    expect(counterStyle(0, reads(read(0.2)))).toBe('hunter');
+    expect(counterStyle(0, reads(read(0.8)))).toBe('racer');
+    expect(counterStyle(0, reads(read(0.5, 0.9)))).toBe('blocker');
+    expect(counterStyle(0, reads(read(0.5, 0.3)))).toBe('helper');
+  });
 });

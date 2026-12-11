@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { HOME, type Player, ownerOf } from './domain/board';
 import { freshReads, observe } from './domain/adaptive';
-import { type Level, botPlay } from './domain/bot';
+import { type Level, STYLES, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, countBlocks, legalPlays, newGame, viewFor } from './domain/game';
 import { type HomeLook, type KillLook, type Looks, type Pose, isTrail } from './domain/lobby';
 import { CARD_MS, COUNTDOWN_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
@@ -788,6 +788,8 @@ function startOffline(level: Level, auto = false) {
   if (!auto) startCountdown(COUNTDOWN_MS);
   let game: Game = newGame(Math.random);
   let reads = freshReads();
+  // Each bot gets a personality for this game (adaptive picks its own as it reads you).
+  const styles = [0, 1, 2, 3].map((p) => (p ? STYLES[Math.floor(Math.random() * STYLES.length)] : undefined));
   // The bots' reactions to a play (you are seat 0, the rest are bots).
   const moods = (before: Game, by: Player, play: Play) =>
     botMoods(before, game, by, play, [false, true, true, true], Math.random).forEach((m) =>
@@ -849,7 +851,7 @@ function startOffline(level: Level, auto = false) {
     botAt = 0;
     deadline = null;
     const before = game;
-    const play = botPlay(game, actor, Math.random, level, reads);
+    const play = botPlay(game, actor, Math.random, level, reads, styles[actor]);
     const next = applyPlay(game, actor, play, Math.random)!;
     countBlocks(game, actor, next);
     game = next;

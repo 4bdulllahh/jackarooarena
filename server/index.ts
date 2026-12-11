@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import type { Player } from '../src/domain/board';
 import { type Read, freshReads, observe } from '../src/domain/adaptive';
-import { botPlay } from '../src/domain/bot';
+import { STYLES, type Style, botPlay } from '../src/domain/bot';
 import { COUNTDOWN_MS, TURN_MS, missTurn, tableMs, thinkMs } from '../src/domain/timing';
 import {
   type Game,
@@ -43,6 +43,8 @@ interface Attachment {
 interface Match {
   game: Game;
   bots: boolean[]; // seats nobody sat in at the start
+  /** Each bot seat's personality for this match (missing in older saves: balanced). */
+  styles?: (Style | undefined)[];
   /** The adaptive bots' read on each seat's play (missing in matches saved before round 6). */
   reads?: Read[];
   deadline: number; // when the current human's turn runs out (ms since epoch)
@@ -293,7 +295,14 @@ export class Room extends DurableObject<Env> {
         if (miss.auto) (match.auto ??= [false, false, false, false])[actor] = true;
       }
       const before = match.game;
-      const play = botPlay(match.game, actor, random, settingsOf(this.lobby!).bots, match.reads);
+      const play = botPlay(
+        match.game,
+        actor,
+        random,
+        settingsOf(this.lobby!).bots,
+        match.reads,
+        match.styles?.[actor],
+      );
       const next = applyPlay(match.game, actor, play, random)!;
       countBlocks(match.game, actor, next);
       this.advance(next);
@@ -316,6 +325,7 @@ export class Room extends DurableObject<Env> {
       auto: [false, false, false, false],
       missed: [0, 0, 0, 0],
       reads: freshReads(), // bots learn within one match, then forget (user, round 6)
+      styles: bots.map((b) => (b ? STYLES[Math.floor(random() * STYLES.length)] : undefined)),
       startedAt: Date.now(),
     };
     this.advance(this.match.game);
