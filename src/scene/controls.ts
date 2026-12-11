@@ -732,6 +732,10 @@ export class Controls {
       only[0]!.kind !== 'swap'
     )
       return this.play(only[0]!);
+    // A 7's second marble: the rest of the steps is fixed, so clicking it again moves both.
+    const rest = this.secondHalf ? this.open.filter((p) => this.landingOf(p)?.marble === marble) : [];
+    if (marble !== undefined && marble === this.clicked && marble === this.marble && rest.length === 1)
+      return this.play(rest[0]!);
     this.pickMarble(marble);
   }
 
