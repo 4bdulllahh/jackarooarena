@@ -3,7 +3,7 @@ import { HOME, type Player, ownerOf } from './domain/board';
 import { freshReads, observe } from './domain/adaptive';
 import { type Level, botPlay } from './domain/bot';
 import { type Game, type Play, applyPlay, legalPlays, newGame, viewFor } from './domain/game';
-import { isTrail } from './domain/lobby';
+import { type KillLook, type Looks, isTrail } from './domain/lobby';
 import { CARD_MS, TURN_MS, missTurn, thinkMs } from './domain/timing';
 import { type GameView, startLobbyUi } from './lobby/ui';
 import { BOARD_TOP, Board, PLAYER_COLORS } from './scene/board';
@@ -16,6 +16,7 @@ import { Seats } from './scene/seats';
 import { TurnSpark } from './scene/spark';
 import { Effects } from './scene/effects';
 import { MarblePreview } from './scene/preview';
+import { KillShow } from './scene/kills';
 import { PRESETS, QUALITIES, getQuality, setQuality } from './scene/quality';
 import { Retro } from './scene/retro';
 import { Pile } from './scene/pile';
@@ -75,8 +76,12 @@ board.onLand = (m, final) => {
 };
 players.onDeal = (ms) => sounds.deal(ms / 1000);
 pile.onDrop = () => sounds.land();
-board.onKill = (m) => {
-  effects.kill(marbleAt(m), marbleColors[ownerOf(m)]!);
+const kills = new KillShow(effects);
+scene.add(kills.group);
+let seatLooks: Looks[] = [{}, {}, {}, {}]; // each seat's picked looks (kill animation, ...)
+board.onKill = (m, killer) => {
+  const look = killer === undefined ? 'surprise' : (seatLooks[ownerOf(killer)]?.kill ?? 'surprise');
+  kills.play(look, marbleAt(m), marbleColors[ownerOf(m)]!);
   sounds.kill();
 };
 // Every frame a marble moves, it leaves this move's trail.
@@ -361,6 +366,7 @@ function frame(t: number, draw: boolean) {
   board.update(t);
   marbleTrails();
   effects.update(t, Math.min(50, t - frameBefore));
+  kills.update(t);
   frameBefore = t;
   pile.update(t, camera);
   spark.update(t);
@@ -568,7 +574,9 @@ controls.sound = (kind) => sounds[kind]();
 const preview = new MarblePreview();
 const ui = startLobbyUi(document.querySelector('#lobby')!, {
   previewTrail: (trail) => preview.show(trail),
+  previewLook: (kind, value) => kind === 'kill' && preview.showKill(value as KillLook),
   onLooks: (looks) => {
+    seatLooks = looks;
     board.setFinishes(looks.map((l) => l.finish ?? 'swirl'));
     preview.setFinish(looks[seat]?.finish ?? 'swirl');
   },
@@ -738,4 +746,6 @@ if (params.has('demo')) startOffline('hard', params.get('demo') === 'auto');
 
 // Development only: reach the table from the browser console (and tools/shot.mjs `eval:` steps).
 if (import.meta.env.DEV)
-  Object.assign(window, { dev: { board, controls, players, pile, ui, cardTexture, effects } });
+  Object.assign(window, {
+    dev: { board, controls, players, pile, ui, cardTexture, effects, preview, kills },
+  });

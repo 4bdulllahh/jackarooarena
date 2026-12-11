@@ -183,7 +183,7 @@ browser and take a screenshot.
 | Round 5 S1-S13, release 0.7.0, README screenshots | 6 x S + 7 x M | 20% | 35% (about 1.1% per milestone); README screenshots + CI fix after it: 35% to 39% |
 | Round 6 F1-F21, release 0.8.0, README screenshots | 21 milestones (S/M) | 3% | 41% before release; release, screenshots, deploy about 3% |
 | Round 7 H1 | S | 1% | 2% |
-| Round 7 H2-H10 | 4 x S + 5 x M | 2% | ? |
+| Round 7 H2-H10 | 4 x S + 5 x M | 2% | 14% (about 1.3% per milestone) |
 | Round 4 R1-R15, release 0.6.0 (new weekly usage) | 6 x S + 9 x M | 3% | 20% (about 1.1% per milestone; browser checks and screenshots cost the most) |
 
 ## Redesign 2026-12-03 (0.4.0): the plan, finished

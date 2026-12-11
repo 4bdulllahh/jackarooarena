@@ -21,7 +21,7 @@ interface Particle {
   spin: number;
 }
 
-interface Emit {
+export interface Emit {
   map?: THREE.Texture;
   glow?: boolean;
   speed: number;
@@ -131,7 +131,7 @@ export class Effects {
     });
   }
 
-  private emit(at: THREE.Vector3, color: THREE.ColorRepresentation, o: Emit): void {
+  emit(at: THREE.Vector3, color: THREE.ColorRepresentation, o: Emit): void {
     const sprite = this.free.pop();
     if (!sprite) return;
     const material = sprite.material;
@@ -161,7 +161,7 @@ export class Effects {
     });
   }
 
-  private times(n: number, fn: () => void): void {
+  times(n: number, fn: () => void): void {
     for (let i = 0; i < Math.max(1, Math.round(n * this.amount)); i++) fn();
   }
 

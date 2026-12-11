@@ -4,13 +4,19 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { MARBLE, dressMarble } from './board';
 import { Effects } from './effects';
-import type { Finish, Trail } from '../domain/lobby';
+import { KillShow } from './kills';
+import type { Finish, KillLook, Trail } from '../domain/lobby';
 
 const SHOW_MS = 3000;
 
 export class MarblePreview {
   readonly canvas = document.createElement('canvas');
-  private renderer = new THREE.WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: true });
+  private renderer = new THREE.WebGLRenderer({
+    canvas: this.canvas,
+    alpha: true,
+    antialias: true,
+    preserveDrawingBuffer: true, // tiny canvas: screenshots and the compositor always get the last frame
+  });
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(30, 1.6, MARBLE, MARBLE * 100);
   private material = new THREE.MeshPhysicalMaterial({
@@ -20,6 +26,8 @@ export class MarblePreview {
   });
   private marble = new THREE.Mesh(new THREE.SphereGeometry(MARBLE, 48, 32), this.material);
   private effects = new Effects(1);
+  private kills = new KillShow(this.effects);
+  private killAt = -Infinity;
   private color = new THREE.Color();
   private shownAt = -Infinity;
   private before = 0;
@@ -34,12 +42,19 @@ export class MarblePreview {
     this.scene.environmentIntensity = 0.6;
     const sun = new THREE.DirectionalLight('#ffe2b0', 2.2);
     sun.position.set(1, 2, 2);
-    this.scene.add(sun, new THREE.AmbientLight('#8a6040', 0.6), this.marble, this.effects.group);
+    this.scene.add(
+      sun,
+      new THREE.AmbientLight('#8a6040', 0.6),
+      this.marble,
+      this.effects.group,
+      this.kills.group,
+    );
     this.camera.position.set(0, MARBLE * 1.2, MARBLE * 6);
     this.camera.lookAt(0, 0, 0);
-    const frame = (t: number) => {
+    const frame = () => {
       requestAnimationFrame(frame);
-      if (this.canvas.offsetParent !== null) this.draw(t); // only while Customise is on screen
+      // Only while Customise is on screen. performance.now(): the same clock the shows start on.
+      if (this.canvas.offsetParent !== null) this.draw(performance.now());
     };
     requestAnimationFrame(frame);
   }
@@ -64,7 +79,18 @@ export class MarblePreview {
     this.shownAt = performance.now();
   }
 
+  /** Play a kill animation on the marble: the view pulls back, the marble is hit, then pops back. */
+  showKill(look: KillLook): void {
+    this.killAt = performance.now();
+    this.kills.play(look, this.marble.position.clone().setY(-MARBLE), this.color);
+  }
+
   private draw(t: number): void {
+    const since = (t - this.killAt) / 1000;
+    const zoom = since < 2 ? Math.sin(Math.min(1, since / 2) * Math.PI) : 0;
+    this.camera.position.set(0, MARBLE * (1.2 + zoom * 3), MARBLE * (6 + zoom * 9));
+    this.camera.lookAt(0, 0, 0);
+    this.marble.visible = !(since > 0 && since < 1.3);
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (this.canvas.width !== Math.round(w * this.renderer.getPixelRatio())) {
       this.renderer.setSize(w, h, false);
@@ -79,6 +105,7 @@ export class MarblePreview {
     if (k < 1) this.effects.trail(this.marble.position, this.color, 0);
     this.marble.rotation.y = t / 2500;
     this.effects.update(t, Math.min(50, t - this.before));
+    this.kills.update(t);
     this.before = t;
     this.renderer.render(this.scene, this.camera);
   }

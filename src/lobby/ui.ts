@@ -77,6 +77,8 @@ export interface TableHooks {
   onTrails(trails: (string | null)[]): void;
   /** Each seat's looks (finish, ...), in seat order. */
   onLooks(looks: Looks[]): void;
+  /** A look was picked in Customise: show it on the big marble. */
+  previewLook(kind: LookKind, value: string): void;
   /** A trail was picked in Customise: play it on the big marble. */
   previewTrail(trail: Trail | null): void;
   /** The room's board look and where waiting marbles rest (the host's picks). */
@@ -93,9 +95,18 @@ export interface TableHooks {
 
 const LEVEL_CHOICES: [string, Level][] = LEVELS.map((l) => [l[0]!.toUpperCase() + l.slice(1), l]);
 const BOARD_CHOICES: [string, BoardId][] = BOARDS.map((b) => [BOARD_STYLES[b].label, b]);
-const LOOK_TITLES: Record<LookKind, string> = { finish: 'Marble finish' };
+const LOOK_TITLES: Record<LookKind, string> = { finish: 'Marble finish', kill: 'Kill animation' };
 /** Display names where a look's id isn't the name. */
-const LOOK_NAMES: Record<string, string> = {};
+const LOOK_NAMES: Record<string, string> = {
+  surprise: 'Surprise me',
+  stomp: 'Camel Stomp',
+  slipper: 'The Slipper',
+  puff: 'Bakhoor Puff',
+  cannon: 'Iftar Cannon',
+  pestle: 'Mortar & Pestle',
+  quicksand: 'Quicksand',
+  sinkhole: 'Sinkhole',
+};
 const QH = 24; // the queen of hearts and king of spades show off each card design (cardOf in domain/cards)
 const KS = 12;
 const REST_CHOICES: [string, Rest][] = [
@@ -347,6 +358,7 @@ export function startLobbyUi(
         (v) => {
           localStorage.setItem('looks', JSON.stringify({ ...myLooks(), [kind]: v }));
           renderLooks();
+          hooks.previewLook(kind, v);
           if (socket) rejoin();
           else hooks.onLooks([myLooks(), {}, {}, {}]);
         },
