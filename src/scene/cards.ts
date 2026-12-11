@@ -371,7 +371,16 @@ function courtHalf(
 }
 
 /** Card face designs (the back never changes). Each player picks one on their own device. */
-export const CARD_STYLES = ['classic', 'minimal', 'bold', 'noir', 'vintage'] as const;
+export const CARD_STYLES = [
+  'classic',
+  'minimal',
+  'bold',
+  'noir',
+  'vintage',
+  'majlis',
+  'neon',
+  'sand',
+] as const;
 export type CardStyle = (typeof CARD_STYLES)[number];
 export const CARD_STYLE_NAMES: Record<CardStyle, string> = {
   classic: 'Classic',
@@ -379,6 +388,9 @@ export const CARD_STYLE_NAMES: Record<CardStyle, string> = {
   bold: 'Big & Bold',
   noir: 'Noir',
   vintage: 'Vintage',
+  majlis: 'Majlis Gold',
+  neon: 'Neon Night',
+  sand: 'Desert Sand',
 };
 export const isCardStyle = (v: unknown): v is CardStyle => CARD_STYLES.includes(v as CardStyle);
 let faceStyle: CardStyle = 'classic';
@@ -418,7 +430,7 @@ function blank(g: CanvasRenderingContext2D, paper: string): void {
 
 function paintFace(g: CanvasRenderingContext2D, card: Card, style: CardStyle): void {
   g.save();
-  ({ classic, minimal, bold, noir, vintage })[style](g, card);
+  ({ classic, minimal, bold, noir, vintage, majlis, neon, sand })[style](g, card);
   g.restore();
 }
 
@@ -612,6 +624,143 @@ function vintage(g: CanvasRenderingContext2D, card: Card): void {
   }
   for (const [px, py] of PIPS[Number(rank)] ?? [])
     suit(g, mark, box[0]! + px * box[2]!, box[1]! + py * box[3]!, 9, py > 0.5);
+}
+
+/** An eight-pointed star (two squares, one turned 45 degrees), as a path. */
+function star8(g: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  g.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8 - Math.PI / 2;
+    const d = i % 2 ? r * 0.76 : r;
+    g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+  }
+  g.closePath();
+}
+
+/** The centre of a court card in the newer designs: the letter big, with a small suit under it. */
+function courtLetter(g: CanvasRenderingContext2D, card: Card, font: string, y = H / 2 + 1, stroke = 0): void {
+  const name = cardName(card);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = font;
+  if (stroke) {
+    g.lineWidth = stroke;
+    g.strokeStyle = g.fillStyle;
+    g.strokeText(name.slice(0, -1), W / 2, y);
+  } else g.fillText(name.slice(0, -1), W / 2, y);
+}
+
+/** Majlis Gold: cream card, a gold border set with small stars, deep red and teal, courts in a star. */
+function majlis(g: CanvasRenderingContext2D, card: Card): void {
+  blank(g, '#f6eedb');
+  const gold = '#b8862f';
+  g.strokeStyle = gold;
+  for (const [inset, w] of [
+    [2.3, 0.5],
+    [4.7, 0.35],
+  ]) {
+    g.lineWidth = w!;
+    g.beginPath();
+    g.roundRect(inset!, inset!, W - inset! * 2, H - inset! * 2, 2.5);
+    g.stroke();
+  }
+  g.fillStyle = gold;
+  for (let x = 9; x < W - 6; x += 7.5)
+    for (const y of [3.5, H - 3.5]) {
+      star8(g, x, y, 0.8);
+      g.fill();
+    }
+  for (let y = 10; y < H - 6; y += 7.5)
+    for (const x of [3.5, W - 3.5]) {
+      star8(g, x, y, 0.8);
+      g.fill();
+    }
+  const name = cardName(card);
+  const [rank, mark] = [name.slice(0, -1), name.slice(-1)];
+  const ink = isRed(card) ? '#9e1b1b' : '#173c3a';
+  corners(g, card, ink, `600 ${rank.length > 1 ? 11 : 13}px Rubik, Georgia, serif`, [10, 17, 23.5, 6.5]);
+  if (rank === 'A' || 'JQK'.includes(rank)) {
+    g.fillStyle = 'rgba(184,134,47,0.16)';
+    star8(g, W / 2, H / 2, 21);
+    g.fill();
+    g.lineWidth = 0.7;
+    g.strokeStyle = gold;
+    g.stroke();
+    g.fillStyle = ink;
+    if (rank === 'A') return suit(g, mark, W / 2, H / 2, 16);
+    courtLetter(g, card, '700 26px Georgia, "Times New Roman", serif', H / 2 - 2);
+    return suit(g, mark, W / 2, H / 2 + 12, 6);
+  }
+  g.fillStyle = ink;
+  const [bx, by, bw, bh] = [17, 16, W - 34, H - 32];
+  for (const [px, py] of PIPS[Number(rank)] ?? []) suit(g, mark, bx + px * bw, by + py * bh, 8, py > 0.5);
+}
+
+/** Neon Night: a dark card with glowing outline suits, pink for red, cyan for black. */
+function neon(g: CanvasRenderingContext2D, card: Card): void {
+  blank(g, '#121022');
+  const name = cardName(card);
+  const [rank, mark] = [name.slice(0, -1), name.slice(-1)];
+  const ink = isRed(card) ? '#ff3d7f' : '#3de0ff';
+  g.shadowColor = ink;
+  g.shadowBlur = 2.2 * g.getTransform().a; // blur is in canvas pixels, not card units
+  g.strokeStyle = ink;
+  g.lineWidth = 0.4;
+  g.beginPath();
+  g.roundRect(3, 3, W - 6, H - 6, 2.5);
+  g.stroke();
+  corners(g, card, ink, `600 ${rank.length > 1 ? 11 : 13}px Rubik, Arial, sans-serif`, [9, 15.5, 22, 6], 0.5);
+  g.fillStyle = ink;
+  if (rank === 'A') return suit(g, mark, W / 2, H / 2, 26, false, 0.8);
+  if ('JQK'.includes(rank)) {
+    courtLetter(g, card, '600 40px Rubik, Arial, sans-serif', H / 2 - 1, 0.8);
+    return suit(g, mark, W / 2, H / 2 + 22, 7, false, 0.6);
+  }
+  const [bx, by, bw, bh] = [16, 15, W - 32, H - 30];
+  for (const [px, py] of PIPS[Number(rank)] ?? [])
+    suit(g, mark, bx + px * bw, by + py * bh, 8, py > 0.5, 0.6);
+}
+
+/** Desert Sand: warm sand paper, terracotta and dark brown suits painted twice like watercolour. */
+function sand(g: CanvasRenderingContext2D, card: Card): void {
+  blank(g, '#e9d3a6');
+  const dune = g.createLinearGradient(0, 0, 0, H);
+  dune.addColorStop(0, '#f2e1bd');
+  dune.addColorStop(1, '#dcbd86');
+  g.fillStyle = dune;
+  g.fillRect(0, 0, W, H);
+  const name = cardName(card);
+  const [rank, mark] = [name.slice(0, -1), name.slice(-1)];
+  const ink = isRed(card) ? '#c0502e' : '#4a3426';
+  const painted = (x: number, y: number, size: number, flip = false) => {
+    g.globalAlpha = 0.6;
+    suit(g, mark, x, y, size, flip);
+    g.globalAlpha = 0.35;
+    suit(g, mark, x + size * 0.05, y + size * 0.04, size * 1.06, flip);
+    g.globalAlpha = 1;
+  };
+  corners(g, card, ink, `500 ${rank.length > 1 ? 11 : 13}px Rubik, Georgia, serif`, [8, 15, 21.5, 6.5]);
+  g.fillStyle = ink;
+  if (rank === 'A' || 'JQK'.includes(rank)) {
+    // A low sun over two dune lines.
+    g.fillStyle = 'rgba(232,150,70,0.35)';
+    g.beginPath();
+    g.arc(W / 2, H / 2 - 3, 15, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = 'rgba(120,80,40,0.45)';
+    g.lineWidth = 0.5;
+    for (const y of [H / 2 + 14, H / 2 + 18]) {
+      g.beginPath();
+      g.moveTo(12, y);
+      g.bezierCurveTo(W / 3, y - 5, (W * 2) / 3, y + 4, W - 12, y - 2);
+      g.stroke();
+    }
+    g.fillStyle = ink;
+    if (rank === 'A') return painted(W / 2, H / 2 - 3, 18);
+    return courtLetter(g, card, 'italic 600 28px Georgia, "Times New Roman", serif', H / 2 - 3);
+  }
+  const [bx, by, bw, bh] = [16, 15, W - 32, H - 30];
+  for (const [px, py] of PIPS[Number(rank)] ?? []) painted(bx + px * bw, by + py * bh, 8.5, py > 0.5);
 }
 
 /** The rank and suit in two opposite corners (the second turned round). */
